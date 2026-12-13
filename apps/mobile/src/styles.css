@@ -495,3 +495,4 @@ header.top h1 small:empty{display:none}
 :root[data-theme="light"] .useico.usedel{color:#c62a2f}
 .useico:disabled{opacity:.45} .useico.busy{animation:usebusy 1s ease-in-out infinite}
 @keyframes usebusy{50%{opacity:.4}}
+.iconbtn.busy,button.danger.busy{animation:usebusy 1s ease-in-out infinite}

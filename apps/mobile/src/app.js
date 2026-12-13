@@ -1620,17 +1620,18 @@ $("p-done").onclick = async () => {
     "미리보기와 렌더본 다운로드는 그대로 남습니다.",
     "완료해야 다음 프로젝트를 시작할 수 있습니다."]});
   if (!ok) return;
-  const btn = $("p-done"); btn.disabled = true; let failed = 0;
+  const btn = $("p-done"), say = busyBtn(btn, () => cur === p.id); let failed = 0;
   try {
-    let n = 0; btn.textContent = `지우는 중 0/${ids.length}`;
+    let n = 0; say(`지우는 중 0/${ids.length}`);
     if (assets) for (let i = 0; i < ids.length; i += 6) await Promise.all(ids.slice(i, i + 6).map(async id => {
       try { await assets.delete(id); } catch (e) { if (e?.code !== "not_found") failed++; }
-      btn.textContent = `지우는 중 ${++n}/${ids.length}`; }));
+      say(`지우는 중 ${++n}/${ids.length}`); }));
     const src = p.source ? {...p.source} : null; if (src) delete src.pieces;
     await db.doc("projects/" + p.id).update({closed: true, closedAt: Date.now(), source: src, media: null, renderSrc: null, proxyAsset: null, workPack: null,
       statusText: "완료 · 분석 영상 삭제됨", updatedAt: Date.now()});
     toast(failed ? `완료했습니다 (영상 ${failed}개는 못 지움)` : "완료했습니다");
-  } catch (e) { toast("완료하지 못했습니다: " + (e.code || e.message)); btn.disabled = false; btn.textContent = "완료"; }
+    say(null); const q = projects.find(x => x.id === cur); if (q) { btn.textContent = q.closed || q.id === p.id ? "완료됨" : "완료"; btn.disabled = q.closed || q.id === p.id; }
+  } catch (e) { toast("완료하지 못했습니다: " + (e.code || e.message)); say(null); }
 };
 function assetIds(d) {
   const ids = [d.previewAsset, d.posterAsset, d.finalAsset, d.up4k?.asset, d.up4k?.old, d.proxyAsset, ...(d.renderSrc || []), ...(d.workPack?.ids || []),
@@ -1746,17 +1747,23 @@ async function removeItem(col, d, label, btn, back = "home") {
   const name = d.title || d.name || "이름 없음", ids = assetIds(d);
   const ok = await sheet({title: `${label} 삭제`, text: `'${name}'을(를) 지우고, 올린 파일 ${ids.length}개도 함께 지웁니다. 되돌릴 수 없습니다.`, ok: "삭제"});
   if (!ok) return;
-  btn.disabled = true; let failed = 0;
+  const now = {projects: () => cur, presets: () => curPre, highlights: () => curHl}[col] || (() => null);
+  const say = busyBtn(btn, () => now() === d.id); let failed = 0;
   try {
-    let n = 0; btn.textContent = `지우는 중 0/${ids.length}`;
+    let n = 0; say(`지우는 중 0/${ids.length}`);
     if (assets) for (let i = 0; i < ids.length; i += 6) await Promise.all(ids.slice(i, i + 6).map(async id => {
       try { await assets.delete(id); } catch (e) { if (e?.code !== "not_found") failed++; }
-      btn.textContent = `지우는 중 ${++n}/${ids.length}`; }));
+      say(`지우는 중 ${++n}/${ids.length}`); }));
     await db.doc(col + "/" + d.id).delete();
     location.hash = back;
     toast(failed ? `삭제했습니다 (파일 ${failed}개는 못 지움)` : "삭제했습니다");
   } catch (e) { toast("삭제하지 못했습니다: " + (e.code || e.message)); }
-  finally { btn.disabled = false; }
+  finally { say(null); }
+}
+function busyBtn(btn, mine) {
+  const html = btn.innerHTML, dis = btn.disabled;
+  return t => { if (t != null && mine()) { if (btn.firstElementChild) btn.title = t; else btn.textContent = t; btn.classList.add("busy"); btn.disabled = true; return; }
+    btn.innerHTML = html; btn.title = ""; btn.classList.remove("busy"); btn.disabled = t == null ? false : dis; };
 }
 async function rename(col, d, field, label) {
   const old = d[field] || "", v = await sheet({title: `${label} 이름 바꾸기`, input: old, ok: "저장"});
