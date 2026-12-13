@@ -1056,19 +1056,49 @@ function render() { renderJobs(); if (!$("v-hl").hidden) renderHlList(); if (!$(
 ["n-preset", "hd-preset"].forEach(id => $(id).addEventListener("change", e => { e.target.dataset.touched = "1"; }));
 const BUILTIN = [["none", "없음"], ["gibon-shorts-all", "기본 쇼츠"], ["dance-cs-shorts", "dance-cs-shorts (댄스)"], ["triptych-1080p", "삼분할 1080p (가로)"]];
 const presetOptions = () => [...BUILTIN, ...presets.filter(s => s.status === "done" && s.presetId && !BUILTIN.some(b => b[0] === s.presetId)).map(s => [s.presetId, s.name])];
+const BP_SLOTS = [["layout", "화면 배치"], ["brand", "배경·로고"], ["captions", "자막"], ["title", "제목"], ["chat", "채팅·후원"], ["effects", "효과"], ["pacing", "편집 호흡"]];
+const bpBase = v => typeof v === "string" ? v : v?.base || "gibon-shorts-all";
+const bpParts = v => v && typeof v === "object" ? {...(v.parts || {})} : {};
+const bpVal = (base, parts) => { const P = Object.fromEntries(BP_SLOTS.map(([k]) => [k, parts[k]]).filter(([, x]) => x && x !== base)); return Object.keys(P).length ? {bp: 1, base, parts: P} : base; };
+const bpKey = v => JSON.stringify(bpVal(bpBase(v), bpParts(v)));
+const presetName = id => (presetOptions().find(o => o[0] === id) || [id, id])[1];
+function bpEditor(base, parts, onChange, disabled) {
+  const w = el("div", "bp"), opts = presetOptions();
+  const bn = el("div", "bp-node base"); bn.append(el("span", "bp-k", "기본"), el("b", null, presetName(base))); w.append(bn);
+  for (const [k, t] of BP_SLOTS) {
+    const n = el("div", "bp-node" + (parts[k] && parts[k] !== base ? " on" : "")), sel = el("select"); sel.disabled = !!disabled; sel.setAttribute("aria-label", t);
+    const o0 = el("option", null, "기본 따름"); o0.value = ""; sel.append(o0);
+    for (const [v, tt] of opts) if (v !== base) { const o = el("option", null, tt); o.value = v; sel.append(o); }
+    sel.value = parts[k] && parts[k] !== base && opts.some(o => o[0] === parts[k]) ? parts[k] : "";
+    sel.onchange = () => { const P = {...parts, [k]: sel.value || undefined}; onChange(bpVal(base, P)); };
+    n.append(el("span", "bp-k", t), sel); w.append(n);
+  }
+  return w;
+}
+function bpDetails(id, base, parts, onChange) {
+  const box = $(id), sig = JSON.stringify([base, parts, presetOptions()]); if (box.dataset.sig === sig) return; box.dataset.sig = sig;
+  const open = box.querySelector("details")?.open, n = Object.keys(bpParts(bpVal(base, parts))).length, d = el("details", "bp-d");
+  d.open = !!open; d.append(el("summary", null, "블루프린트" + (n ? ` · ${n}개 조합` : ""))); d.append(bpEditor(base, parts, onChange)); box.replaceChildren(d);
+}
+let nParts = {}, hdParts = {};
+const paintNBp = () => bpDetails("n-bp", $("n-preset").value, nParts, v => { nParts = bpParts(v); paintNBp(); });
+const paintHdBp = () => bpDetails("hd-bp", $("hd-preset").value, hdParts, v => { hdParts = bpParts(v); paintHdBp(); });
+$("n-preset").addEventListener("change", paintNBp); $("hd-preset").addEventListener("change", paintHdBp);
 function renderPresetTab(p) {
-  const box = $("p-presets"), curP = p.preset || "gibon-shorts-all", pick = draft.preset || curP, opts = presetOptions();
-  if (!opts.some(o => o[0] === curP)) opts.push([curP, curP]);
+  const box = $("p-presets"), curP = p.preset || "gibon-shorts-all", pick = draft.preset || curP, opts = presetOptions(), cb = bpBase(curP), pb = bpBase(pick);
+  if (!opts.some(o => o[0] === cb)) opts.push([cb, cb]);
   const sig = JSON.stringify([opts, curP, pick, !!p.closed, p.look?.v, (p.look?.sit || []).length, p.id]); if (box.dataset.sig === sig) return; box.dataset.sig = sig;
+  const setPick = v => { draft.preset = bpKey(v) === bpKey(curP) ? undefined : v; renderPresetTab(p); };
   box.replaceChildren(...opts.map(([v, t]) => {
-    const b = el("button"); b.type = "button"; b.disabled = !!p.closed; b.setAttribute("aria-pressed", String(v === pick));
-    b.append(el("b", null, t), el("span", "small", v === curP ? "지금 프리셋" : BUILTIN.some(x => x[0] === v) ? "기본" : "분석한 프리셋"));
-    b.onclick = () => { draft.preset = v === curP ? undefined : v; renderPresetTab(p); };
+    const b = el("button"); b.type = "button"; b.disabled = !!p.closed; b.setAttribute("aria-pressed", String(v === pb));
+    b.append(el("b", null, t), el("span", "small", v === cb ? "지금 프리셋" : BUILTIN.some(x => x[0] === v) ? "기본" : "분석한 프리셋"));
+    b.onclick = () => setPick(bpVal(v, bpParts(pick)));
     return b; }));
-  $("p-design").replaceChildren(designSection(p));
+  const bp = el("div", "bp-wrap"); bp.append(el("h3", null, "블루프린트"), bpEditor(pb, bpParts(pick), setPick, !!p.closed));
+  $("p-design").replaceChildren(bp, designSection(p));
   $("p-preset-note").textContent = draft.preset ? "AI 재편집을 누르면 이 프리셋으로 다시 편집합니다." : "";
 }
-function fillPresetSelect() {
+function fillPresetOpts() {
   const sel = $("n-preset"), keep = sel.value;
   const want = presetOptions();
   const hs = $("hd-preset"), hk = hs.value;
@@ -1080,6 +1110,7 @@ function fillPresetSelect() {
   for (const [v, t] of want) { const o = el("option", null, t); o.value = v; sel.append(o); }
   sel.value = want.some(w => w[0] === keep) && sel.dataset.touched ? keep : "none";
 }
+function fillPresetSelect() { fillPresetOpts(); paintNBp(); paintHdBp(); }
 
 let jobs = [];
 const BUSY = new Set(["pending", "taken"]);
@@ -1572,7 +1603,7 @@ function paintHlSrc() {
   $("n-range").hidden = on;
   const sw = $("box-url").nextElementSibling; if (sw?.classList.contains("swap")) sw.hidden = on;
   if (!on) { $("n-hl-v").removeAttribute("src"); return; }
-  $("n-hl-t").textContent = `${hlSrc.title} · ${hms(hlSrc.s)} ~ ${hms(hlSrc.e)}`;
+  $("n-hl-t").textContent = `${hlSrc.title} · ${hms(hlSrc.s)} ~ ${hms(hlSrc.e)}` + (hlSrc.cb ? ` · 합방 ${hlSrc.cb + 1}명 교차 편집` : "");
   const v = $("n-hl-v"), want = hlSrc.pv ? blob(hlSrc.pv) : "";
   v.hidden = !want; if (want && v.getAttribute("src") !== want) v.src = want;
 }
@@ -1646,7 +1677,7 @@ $("n-go").onclick = async () => {
   if (!db) return toast("저장소에 연결되지 않았습니다");
   if (blockNew()) return;
   const title = $("n-title").value.trim() || "새 편집";
-  const base = {title, range: [$("n-from").value.trim(), $("n-to").value.trim()], preset: $("n-preset").value, prompt: $("n-prompt").value.trim()};
+  const base = {title, range: [$("n-from").value.trim(), $("n-to").value.trim()], preset: bpVal($("n-preset").value, nParts), prompt: $("n-prompt").value.trim()};
   const pid = uid(); let source;
   const upf = f => ({name: f.name, size: f.size, type: typeOf(f), kind: kindOf(f), pieces: [], enc: "raw"});
   const up = {src: null, media: [...$("n-media").files].map(upf), ...(hlSrc ? {hl: true} : {})};
@@ -1686,7 +1717,7 @@ $("n-go").onclick = async () => {
     const fromHl = !!hlSrc; if (fromHl) base.range = ["", ""];
     await db.doc("projects/" + pid).set({...base, source, ...(media.length ? {media} : {}), status: "queued", statusText: fromHl ? "첫 편집 대기 · 하이라이트 구간 받는 중" : "첫 편집 대기", createdAt: Date.now(), updatedAt: Date.now()});
     hlSrc = null; paintHlSrc();
-    $("up").hidden = true; $("n-file").value = ""; $("n-media").value = ""; $("n-media-list").replaceChildren(); $("n-file-info").textContent = ""; $("n-title").value = $("n-prompt").value = $("n-url").value = "";
+    nParts = {}; paintNBp(); $("up").hidden = true; $("n-file").value = ""; $("n-media").value = ""; $("n-media-list").replaceChildren(); $("n-file-info").textContent = ""; $("n-title").value = $("n-prompt").value = $("n-url").value = "";
     location.hash = "p-" + pid;
     const rid = uid(); await db.doc("requests/" + rid).set({pid, kind: "new", state: "pending", createdAt: Date.now()});
     await wake(rid, "new");
@@ -2483,10 +2514,14 @@ async function hlEdit(d, it, btn) {
   const r = hlR(it); btn.disabled = true; clearTimeout(hlSaveT);
   try {
     await db.doc("highlights/" + d.id).update({edits: structuredClone(hlEd), updatedAt: Date.now()});
-    hlSrc = {title: it.title || `구간 ${hms(r.s)}`, pv: it.pv || null, s: r.s, e: r.e,
-      source: {kind: "vod", platform: d.platform || "chzzk", vod: d.vod, s: r.s, e: r.e, hid: d.id, item: it.id}};
+    const cb = PLAN === "pro" ? (d.members || []).filter(m => m.sync?.state === "ok" && m.voice?.state === "ok").map(m => m.id) : [];
+    if (PLAN === "pro" && (d.members || []).length && cb.length < d.members.length && !await sheet({title: "합방 멤버", text: `싱크와 목소리가 준비된 멤버 ${cb.length}명만 넣습니다. 계속할까요?`, ok: "계속"})) return;
+    if (cb.length && d.mainVoice?.state !== "ok") return toast("메인 목소리를 아직 찾는 중입니다");
+    hlSrc = {title: it.title || `구간 ${hms(r.s)}`, pv: it.pv || null, s: r.s, e: r.e, ...(cb.length ? {cb: cb.length} : {}),
+      source: {kind: "vod", platform: d.platform || "chzzk", vod: d.vod, s: r.s, e: r.e, hid: d.id, item: it.id, ...(cb.length ? {collab: cb} : {})}};
     $("n-title").value = hlSrc.title;
     if ([...$("n-preset").options].some(o => o.value === $("hd-preset").value)) $("n-preset").value = $("hd-preset").value;
+    nParts = {...hdParts}; paintNBp();
     hlVid.pause(); paintHlSrc(); location.hash = "new";
     toast("편집에 영상을 넣었습니다");
   } catch (e) { toast("편집에 넣지 못했습니다: " + (e.code || e.message)); }
@@ -2513,6 +2548,47 @@ async function hlSaveFile(d, it, btn) {
   } catch (e) { toast("받지 못했습니다: " + (e.code || e.message)); }
   finally { btn.disabled = false; btn.textContent = lab; }
 }
+const CB_MAX = 3, CB_FROM = {auto: "자동", start: "방송 시작", end: "방송 끝"};
+function cbSt(o, k) {
+  const x = o?.[k]; if (!x || x.state === "pending") return k === "sync" ? "싱크 맞추는 중" : "목소리 찾는 중";
+  if (x.state === "error") return (k === "sync" ? "싱크 실패" : "목소리 못 찾음") + (x.why ? ": " + x.why : "");
+  return k === "sync" ? `싱크 ${x.offset >= 0 ? "+" : ""}${(+x.offset).toFixed(2)}초` : `목소리 ${CB_FROM[x.from] || x.from || ""} · ${x.n || 0}조각`;
+}
+async function cbSave(d, patch, ask = true) {
+  try { await db.doc("highlights/" + d.id).update({...patch, updatedAt: Date.now()}); Object.assign(d, patch); if (ask) await hlRequest(d.id, {step: "members"}); renderHl(true); return true; }
+  catch (e) { toast("저장 못 함: " + (e.code || e.message)); return false; }
+}
+function cbWhere(cur, on) {
+  const s = el("select", "cb-w"); s.setAttribute("aria-label", "목소리 기준");
+  for (const [v, t] of Object.entries(CB_FROM)) { const o = el("option", null, "목소리 " + t); o.value = v; s.append(o); }
+  s.value = cur || "auto"; s.onchange = () => on(s.value); return s;
+}
+function renderCollab(d) {
+  const box = $("hd-collab"), on = PLAN === "pro" && !!d.items?.length; box.hidden = !on; if (!on) return;
+  const M = d.members || [], sig = JSON.stringify([M, d.mainVoice, d.mainName]); $("hd-cb-n").textContent = `${M.length}/${CB_MAX}`;
+  $("hd-cb-go").disabled = M.length >= CB_MAX;
+  const L = $("hd-cb-list"); if (L.dataset.sig === sig) return; L.dataset.sig = sig; L.replaceChildren();
+  const row = (name, sub, where, onWhere, onX) => { const r = el("div", "cb-row"), t = el("div", "cb-t");
+    t.append(el("b", null, name)); for (const x of sub) t.append(el("span", "small", x)); r.append(t, cbWhere(where, onWhere));
+    if (onX) { const x = el("button", "cb-x"); x.type = "button"; x.innerHTML = ICON("x"); x.setAttribute("aria-label", name + " 빼기"); x.onclick = onX; r.append(x); }
+    L.append(r); };
+  row((d.mainName || "메인") + " · 메인", M.length ? [cbSt(d, "mainVoice")] : ["멤버를 넣으면 목소리를 찾습니다"], d.mainVoice?.where,
+    w => cbSave(d, {mainVoice: {...(d.mainVoice || {}), where: w, state: "pending"}}, M.length > 0));
+  M.forEach((m, i) => row(m.name || `${PLAT[m.platform]} ${m.vod}`, [cbSt(m, "sync"), cbSt(m, "voice")], m.where,
+    w => cbSave(d, {members: M.map((x, j) => j === i ? {...x, where: w, voice: {state: "pending"}} : x)}),
+    () => cbSave(d, {members: M.filter((_, j) => j !== i)}, false)));
+}
+$("hd-cb-go").onclick = async () => {
+  const d = highlights.find(x => x.id === curHl); if (!d || PLAN !== "pro") return;
+  const v = vodNo($("hd-cb-url").value, d.platform || "chzzk"); if (!v) return toast("치지직이나 SOOP 다시보기 링크를 넣어 주세요");
+  const M = d.members || []; if (M.length >= CB_MAX) return toast(`멤버는 ${CB_MAX}명까지 넣을 수 있습니다`);
+  if (v.no === String(d.vod) || M.some(m => m.vod === v.no)) return toast("이미 들어 있는 다시보기입니다");
+  const m = {id: uid().slice(0, 8), platform: v.platform, vod: v.no, name: $("hd-cb-name").value.trim(), where: "auto", sync: {state: "pending"}, voice: {state: "pending"}};
+  const mv = d.mainVoice?.state === "ok" ? d.mainVoice : {...(d.mainVoice || {}), state: "pending"};
+  $("hd-cb-go").disabled = true;
+  if (await cbSave(d, {members: [...M, m], mainVoice: mv})) { $("hd-cb-url").value = $("hd-cb-name").value = ""; toast("멤버를 넣었습니다 · 싱크와 목소리를 찾는 중"); }
+  $("hd-cb-go").disabled = false;
+};
 function renderHl(force) {
   const d = highlights.find(x => x.id === curHl);
   if (!d) { $("hd-title").textContent = db ? "불러오는 중" : "연결 안 됨"; return; }
@@ -2522,11 +2598,12 @@ function renderHl(force) {
   $("hd-text").textContent = d.statusText || ""; $("hd-time").textContent = ago(d.updatedAt);
   $("hd-vod").textContent = vodUrl(d.vod, null, d.platform); $("hd-vod").href = vodUrl(d.vod, null, d.platform);
   $("hd-req").textContent = `${d.from ?? 0}~${d.to ?? 100}%` + (d.prompt ? "\n" + d.prompt : "");
+  renderCollab(d);
   const heat = d.heat || [], svg = $("hd-heat"); svg.toggleAttribute("hidden", heat.length < 2);
   if (heat.length > 1) { const mx = Math.max(...heat, 1);
     svg.querySelector("path").setAttribute("d", "M0 40 " + heat.map((v, i) => `L${(i / (heat.length - 1) * 100).toFixed(2)} ${(40 - v / mx * 36).toFixed(2)}`).join(" ") + " L100 40Z"); }
   const all = d.items || [], box = $("hd-items");
-  $("hd-opts").hidden = $("hd-tools").hidden = !all.length;
+  $("hd-opts").hidden = $("hd-tools").hidden = $("hd-bp").hidden = !all.length;
   const fun = it => it.level ?? (it.hot ? 1 : 0);
   const sorted = [...all].sort(hlSort === "fun" ? (a, b) => fun(b) - fun(a) || a.s - b.s : (a, b) => a.s - b.s);
   const per = hlN || all.length || 1, pages = Math.max(1, Math.ceil(all.length / per));

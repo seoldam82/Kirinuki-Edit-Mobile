@@ -517,3 +517,22 @@ header.top h1 small:empty{display:none}
 .sw::before{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:transform .2s}
 .sw:checked{background:var(--on)} .sw:checked::before{transform:translateX(16px)}
 .sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.collab .cb-list{display:flex;flex-direction:column;gap:6px}
+.cb-row{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2)}
+.cb-t{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1} .cb-t b{font-size:14px;overflow-wrap:anywhere} .cb-t .small{font-size:12px;color:var(--dim)}
+.cb-w{flex:none;width:auto;max-width:42%;padding:6px 8px;font-size:12px}
+.cb-x{flex:none;width:32px;height:32px;padding:0;display:grid;place-items:center;background:none;border:0;color:var(--dim)} .cb-x svg{width:18px;height:18px}
+.cb-add{display:grid;grid-template-columns:1fr 84px auto;gap:6px} .cb-add input{min-width:0} .cb-add .ghost{padding:8px 12px}
+.bp{position:relative;display:flex;flex-direction:column;gap:6px;padding-left:16px}
+.bp::before{content:"";position:absolute;left:5px;top:14px;bottom:14px;width:2px;background:var(--line);border-radius:1px}
+.bp-node{position:relative;display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2)}
+.bp-node::before{content:"";position:absolute;left:-15px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--panel);border:2px solid var(--line)}
+.bp-node.base{background:var(--panel);border-color:color-mix(in srgb,var(--on) 55%,var(--line))}
+.bp-node.base::before,.bp-node.on::before{background:var(--on);border-color:var(--on)}
+.bp-node.on{border-color:var(--on)}
+.bp-k{flex:none;width:72px;font-size:12px;color:var(--dim)} .bp-node b{font-size:14px;min-width:0;overflow-wrap:anywhere}
+.bp-node select{flex:1;min-width:0;padding:6px 8px;font-size:13px}
+.bp-d{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--panel)} .bp-d summary{cursor:pointer;font-size:14px;font-weight:600;padding:2px 0}
+.bp-d[open] summary{margin-bottom:8px}
+.bp-wrap{display:flex;flex-direction:column;gap:8px;margin-bottom:14px} .bp-wrap h3{margin:4px 0 0;font-size:15px}
+.hd-bp{margin-top:-4px}

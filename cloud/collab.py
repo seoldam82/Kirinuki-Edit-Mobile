@@ -1,0 +1,315 @@
+import json, os, subprocess, sys, tempfile, urllib.request
+from datetime import datetime, timedelta, timezone
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+UA = {"User-Agent": "Mozilla/5.0"}
+RATE = 16000
+KST = timezone(timedelta(hours=9))
+CHZZK_MAX = 61200
+
+
+def jget(url):
+    return json.loads(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=20).read())
+
+
+def chzzk_detail(no):
+    return jget(f"https://api.chzzk.naver.com/service/v2/videos/{no}")["content"]
+
+
+def start_ms(platform, vod):
+    if platform != "chzzk":
+        return None
+    d = chzzk_detail(vod)
+    if not d.get("liveOpenDate"):
+        return None
+    t = datetime.strptime(d["liveOpenDate"], "%Y-%m-%d %H:%M:%S").replace(tzinfo=KST).timestamp()
+    pv = d.get("livePv")
+    for k in ("prevVideo", "nextVideo"):
+        o = d.get(k) or {}
+        if pv and o.get("livePv") == pv and abs((o.get("duration") or 0) - CHZZK_MAX) <= 1:
+            t += o["duration"]
+    return int(t * 1000)
+
+
+def vod_len(platform, vod):
+    if platform == "chzzk":
+        return chzzk_detail(vod).get("duration")
+    out = subprocess.run(["yt-dlp", "-J", f"https://vod.sooplive.co.kr/player/{vod}"], capture_output=True, text=True)
+    return json.loads(out.stdout).get("duration") if out.returncode == 0 else None
+
+
+def media_url(platform, vod, height=360):
+    if platform == "chzzk":
+        import chzzk_clip
+        r = chzzk_clip.renditions(vod)
+        return next((x for x in r if x[0] >= height), r[-1])[1]
+    out = subprocess.run(["yt-dlp", "-g", "-f", "worst", f"https://vod.sooplive.co.kr/player/{vod}"], capture_output=True, text=True, check=True)
+    return out.stdout.split()[0]
+
+
+_URL = {}
+
+
+def audio(platform, vod, s, e, rate=RATE):
+    key = (platform, vod)
+    if key not in _URL:
+        _URL[key] = media_url(platform, vod)
+    s0 = max(0.0, s)
+    r = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{s0:.3f}", "-i", _URL[key], "-t", f"{max(0.1, e - s0):.3f}", "-vn", "-ac", "1",
+                        "-ar", str(rate), "-f", "f32le", "-"], capture_output=True, check=True)
+    x = np.frombuffer(r.stdout, np.float32).astype(np.float64)
+    pad = int(round((s0 - s) * rate))
+    return np.concatenate([np.zeros(pad), x]) if pad > 0 else x
+
+
+def xcorr(a, b, rate=RATE):
+    a = a - a.mean(); b = b - b.mean()
+    n = len(a) + len(b) - 1
+    N = 1 << (n - 1).bit_length()
+    c = np.fft.irfft(np.fft.rfft(b, N) * np.conj(np.fft.rfft(a, N)), N)
+    lags = np.arange(len(b) - len(a) + 1)
+    seg = c[lags]
+    cs = np.concatenate([[0.0], np.cumsum(b * b)])
+    win = np.sqrt(np.maximum(cs[len(a):] - cs[:len(b) - len(a) + 1], 0)) * np.sqrt((a * a).sum()) + 1e-12
+    score = seg / win
+    i = int(np.argmax(score))
+    med = np.median(score); mad = np.median(np.abs(score - med)) + 1e-9
+    xcorr.z = float((score[i] - med) / mad)
+    return float(score[i]), i / rate
+
+
+def find_offset(main, member, anchors, off0=None, win=20.0, span=15.0, wide=900.0):
+    res = []
+    for t in anchors:
+        a = audio(main["platform"], main["vod"], t, t + win)
+        if np.sqrt((a * a).mean()) < 1e-4:
+            continue
+        reach = span if off0 is not None else wide
+        c = (off0 or 0.0) + t
+        rate = RATE if off0 is not None else 4000
+        if rate != RATE:
+            k = RATE // rate
+            a = a[:len(a) // k * k].reshape(-1, k).mean(1)
+        b = audio(member["platform"], member["vod"], c - reach, c + reach + win, rate)
+        sc, lag = xcorr(a, b, rate)
+        res.append({"t": t, "off": round(c - reach + lag - t, 3), "score": round(sc, 3)})
+        if off0 is None and sc >= 0.10:
+            off0 = res[-1]["off"]
+    good = [r for r in res if r["score"] >= 0.10]
+    if len(good) < 3:
+        return {"ok": False, "checks": res, "why": "같은 소리를 3곳 이상에서 찾지 못했습니다"}
+    offs = sorted(r["off"] for r in good)
+    med = offs[len(offs) // 2]
+    near = [o for o in offs if abs(o - med) <= 0.3]
+    if len(near) < 3:
+        return {"ok": False, "checks": res, "why": "구간마다 맞는 위치가 달라 싱크를 정하지 못했습니다"}
+    return {"ok": True, "offset": round(float(np.median(near)), 3), "checks": res}
+
+
+def sync(main, member, anchors):
+    a, b = start_ms(main["platform"], main["vod"]), start_ms(member["platform"], member["vod"])
+    off0 = (a - b) / 1000 if a is not None and b is not None else None
+    r = find_offset(main, member, anchors, off0)
+    r["meta"] = off0
+    if not r["ok"] and off0 is not None:
+        r2 = find_offset(main, member, anchors, None)
+        if r2["ok"]:
+            r2["meta"] = off0
+            return r2
+    return r
+
+
+_SPK = None
+
+
+def spk_model():
+    global _SPK
+    if _SPK is None:
+        import torch
+        from transformers import AutoFeatureExtractor, WavLMForXVector
+        d = os.path.expanduser("~/models/spk")
+        if not os.path.exists(os.path.join(d, "pytorch_model.bin")):
+            subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "get_models.py"), "spk"], check=True)
+        torch.set_num_threads(max(1, os.cpu_count() or 1))
+        _SPK = (AutoFeatureExtractor.from_pretrained(d), WavLMForXVector.from_pretrained(d).eval())
+    return _SPK
+
+
+def embed(chunks):
+    import torch
+    fe, m = spk_model()
+    out = []
+    for i in range(0, len(chunks), 16):
+        x = fe([c.astype(np.float32) for c in chunks[i:i + 16]], sampling_rate=RATE, return_tensors="pt", padding=True)
+        with torch.no_grad():
+            e = m(**x).embeddings
+        out.append(torch.nn.functional.normalize(e, dim=-1).numpy())
+    return np.concatenate(out) if out else np.zeros((0, 512))
+
+
+def speech_chunks(x, sec=3.0, rate=RATE, top=0.5):
+    n = int(sec * rate)
+    C = [x[i:i + n] for i in range(0, len(x) - n + 1, n)]
+    if not C:
+        return []
+    db = np.array([10 * np.log10((c * c).mean() + 1e-12) for c in C])
+    act = np.array([(np.abs(c) > 0.02).mean() for c in C])
+    ok = (db > np.percentile(db, 100 * (1 - top)) - 3) & (act > 0.2) & (db > -45)
+    return [c for c, k in zip(C, ok) if k]
+
+
+def dominant(E, thr=0.6):
+    if len(E) == 0:
+        return None, 0
+    S = E @ E.T
+    i = int(np.argmax((S > thr).sum(1)))
+    grp = E[S[i] > thr]
+    c = grp.mean(0)
+    return c / np.linalg.norm(c), len(grp)
+
+
+def solo_at(ch, others, t0, t1):
+    for o in others:
+        if o.get("offset") is None:
+            continue
+        a = audio(ch["platform"], ch["vod"], t0, t0 + 20)
+        b = audio(o["platform"], o["vod"], t0 + o["offset"] - 5, t0 + o["offset"] + 25)
+        if len(b) < len(a) or np.sqrt((b * b).mean()) < 1e-4:
+            continue
+        if xcorr(a, b)[0] >= 0.10:
+            return False
+    return True
+
+
+def enroll(ch, others=(), where="auto", length=600.0):
+    dur = vod_len(ch["platform"], ch["vod"]) or 0
+    spans = {"start": (min(180.0, dur * 0.05), min(180.0, dur * 0.05) + length), "end": (max(0.0, dur - 60 - length), max(0.0, dur - 60))}
+    order = ["start", "end"] if where == "auto" else [where]
+    tried = []
+    for w in order:
+        s, e = spans[w]
+        if e - s < 60:
+            continue
+        rel = [{**o, "offset": o.get("offset_to_ch")} for o in others]
+        if where == "auto" and not solo_at(ch, rel, s + (e - s) / 2, e):
+            tried.append(f"{w}: 합방 중")
+            continue
+        x = audio(ch["platform"], ch["vod"], s, e)
+        C = speech_chunks(x)
+        c, n = dominant(embed(C))
+        if c is not None and n >= 10:
+            return {"ok": True, "from": w, "s": round(s), "e": round(e), "n": n, "emb": [round(float(v), 5) for v in c]}
+        tried.append(f"{w}: 목소리 {n}조각")
+    return {"ok": False, "why": "솔로 구간에서 목소리를 충분히 찾지 못했습니다 (" + ", ".join(tried) + ")"}
+
+
+def wav_of(path, rate=RATE):
+    r = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vn", "-ac", "1", "-ar", str(rate), "-f", "f32le", "-"], capture_output=True, check=True)
+    return np.frombuffer(r.stdout, np.float32).astype(np.float64)
+
+
+def read_csv(p):
+    import csv
+    with open(p, newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def cross_cut(ep, cfg, min_run=1.2):
+    E = json.load(open(os.path.join(ep, "edit.json"), encoding="utf-8"))
+    rows = read_csv(os.path.join(ep, E.get("captions", "captions.csv")))
+    chans = cfg["channels"]
+    voices = np.array([c["emb"] for c in chans], dtype=np.float64)
+    voices /= np.linalg.norm(voices, axis=1, keepdims=True)
+    main = wav_of(os.path.join(ep, E["source"]))
+    own = [main] + [wav_of(os.path.join(ep, c["file"])) for c in chans[1:]]
+    lines = []
+    for r in rows:
+        s, e = float(r["start"]), float(r["end"])
+        a, b = int(max(0, s - 0.15) * RATE), int((e + 0.15) * RATE)
+        if b - a < RATE * 0.6:
+            c = (a + b) // 2; a, b = max(0, c - int(0.3 * RATE)), c + int(0.3 * RATE)
+        lines.append((s, e, a, b, r))
+    emb = embed([main[a:b] for _, _, a, b, _ in lines])
+    base = [np.median([20 * np.log10(np.sqrt((w[a:b] ** 2).mean()) + 1e-9) for _, _, a, b, _ in lines]) for w in own]
+    who = []
+    for k, (s, e, a, b, r) in enumerate(lines):
+        cos = voices @ emb[k]
+        lv = np.array([20 * np.log10(np.sqrt((w[a:b] ** 2).mean()) + 1e-9) - base[j] if b <= len(w) else -99 for j, w in enumerate(own)])
+        order, lo = np.argsort(-cos), np.argsort(-lv)
+        j = int(order[0])
+        if len(order) > 1 and (cos[order[0]] < 0.7 or cos[order[0]] - cos[order[1]] < 0.05):
+            j = int(lo[0]) if lv[lo[0]] - lv[lo[1]] >= 3 else (who[-1]["ch"] if who else j)
+        who.append({"s": s, "e": e, "ch": j, "cos": [round(float(v), 3) for v in cos], "lv": [round(float(v), 1) for v in lv]})
+    runs = []
+    for w in who:
+        if runs and runs[-1]["ch"] == w["ch"]:
+            runs[-1]["e"] = w["e"]; runs[-1]["n"] += 1
+        else:
+            runs.append({"s": w["s"], "e": w["e"], "ch": w["ch"], "n": 1})
+    merged = []
+    for r in runs:
+        if merged and r["e"] - r["s"] < min_run:
+            merged[-1]["e"] = r["e"]
+            continue
+        if merged and merged[-1]["ch"] == r["ch"]:
+            merged[-1]["e"] = r["e"]
+        else:
+            merged.append(dict(r))
+    edge = lambda p, q: (p["e"] + q["s"]) / 2 if q["s"] > p["e"] else q["s"] - 0.05
+    cuts = []
+    for i, r in enumerate(merged):
+        s = edge(merged[i - 1], r) if i else 0.0
+        e = edge(r, merged[i + 1]) if i + 1 < len(merged) else 1e9
+        if r["ch"]:
+            lim = len(own[r["ch"]]) / RATE - 0.05
+            cuts.append({"s": round(max(0.0, s), 3), "e": round(min(e, lim), 3), "angle": chans[r["ch"]]["id"]})
+    E["angles"] = {c["id"]: {"file": c["file"], "name": c["name"], **({"crop": c["crop"]} if c.get("crop") else {})} for c in chans[1:]}
+    E["angleCuts"] = [c for c in cuts if c["e"] - c["s"] > 0.3]
+    with open(os.path.join(ep, "edit.json"), "w", encoding="utf-8") as f:
+        json.dump(E, f, ensure_ascii=False, indent=1)
+    for w, (_, _, _, _, r) in zip(who, lines):
+        if chans[w["ch"]].get("name"):
+            r["speaker"] = chans[w["ch"]]["name"]
+    import csv
+    with open(os.path.join(ep, E.get("captions", "captions.csv")), "w", newline="", encoding="utf-8") as f:
+        wr = csv.DictWriter(f, fieldnames=list(rows[0].keys()) if rows else ["start", "end", "speaker", "text", "kind", "tf"])
+        wr.writeheader(); wr.writerows(rows)
+    json.dump(who, open(os.path.join(ep, "collab_who.json"), "w"), ensure_ascii=False)
+    mw = os.path.join(ep, "mobile_words.json")
+    if os.path.exists(mw):
+        W = json.load(open(mw, encoding="utf-8"))
+        free = [r for r in rows]
+        for L in W.get("capLines") or []:
+            r = next((x for x in free if x.get("text") == L.get("text")), None)
+            if r:
+                free.remove(r)
+                L["spk"] = r.get("speaker") or L.get("spk")
+        W["mainSpeaker"] = chans[0].get("name") or W.get("mainSpeaker")
+        json.dump(W, open(mw, "w", encoding="utf-8"), ensure_ascii=False)
+    n = {c["name"]: sum(1 for w in who if chans[w["ch"]]["name"] == c["name"]) for c in chans}
+    return {"ok": True, "lines": n, "cuts": len(E["angleCuts"])}
+
+
+def cut_member(m, s, e, out, height=1080):
+    if m["platform"] == "chzzk":
+        import chzzk_clip
+        chzzk_clip.cut(m["vod"], s + m["offset"], e + m["offset"], out, height, copy=False)
+    else:
+        subprocess.run(["yt-dlp", "-q", "-f", f"bv*[height<={height}]+ba/b", "--download-sections", f"*{s + m['offset']:.2f}-{e + m['offset']:.2f}",
+                        "--force-keyframes-at-cuts", "-o", out, f"https://vod.sooplive.co.kr/player/{m['vod']}"], check=True)
+    return {"ok": True, "file": out}
+
+
+if __name__ == "__main__":
+    cmd, arg = sys.argv[1], json.loads(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].startswith("{") else None
+    if cmd == "start":
+        print(json.dumps({"start": start_ms(sys.argv[2], sys.argv[3])}))
+    elif cmd == "sync":
+        print(json.dumps(sync(arg["main"], arg["member"], arg["anchors"]), ensure_ascii=False))
+    elif cmd == "enroll":
+        print(json.dumps(enroll(arg["ch"], arg.get("others", []), arg.get("where", "auto")), ensure_ascii=False))
+    elif cmd == "member":
+        print(json.dumps(cut_member(arg["member"], arg["s"], arg["e"], arg["out"], arg.get("height", 1080))))
+    elif cmd == "cut":
+        print(json.dumps(cross_cut(sys.argv[2], json.load(open(sys.argv[3], encoding="utf-8"))), ensure_ascii=False))

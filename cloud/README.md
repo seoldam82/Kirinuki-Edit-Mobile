@@ -81,6 +81,48 @@ The integrated preset's title slab and the names take the main character's colou
 `pointColors` (point colour, the edge), `main` = whose colours the slab uses; without them the platform colour, then yellow. Put the group in fx.json `group` only when the
 prompt names it; a logo file the user gives goes into the episode folder as fx.json `groupLogo`.
 
+**Collab members (pro only, 2026-12-13, user).** The highlight screen (plan pro, items present) lets the user add up to 3
+member replays (chzzk / soop links) to a highlight doc: `members [{id, platform, vod, name, where: auto | start | end,
+sync {state pending | ok | error, offset, why?}, voice {state, from, n, why?}}]`, `mainVoice {where, state, from, n}`,
+and sends `{kind: "highlight", hid, step: "members"}`. Web build: `kedb.py whoami` first; plan other than pro -> request
+error "합방 편집은 pro 전용입니다". Handle every member whose sync or voice is pending, plus mainVoice when pending:
+1. `mainName` and an empty member `name` = the channel name of that VOD.
+2. Sync: `python3 cloud/collab.py sync '{"main": {platform, vod}, "member": {platform, vod}, "anchors": [...]}'` with
+   3-5 anchors = VOD seconds spread over the highlight items (item mids). It takes the broadcast start times first
+   (chzzk liveOpenDate, + the part length when the VOD is a 17 h split of the same livePv; soop: none) and then matches the
+   sound (each stream carries the others through Discord): normalised cross-correlation, 20 s of main against ±15 s of
+   member, score >= 0.10 at 3+ anchors agreeing within 0.3 s -> median; no start time -> a ±15 min search at 4 kHz first.
+   `offset` = member VOD time - main VOD time. Write `sync {state: ok, offset}` or `{state: error, why}` (the printed Korean `why`).
+3. Voice: `python3 cloud/collab.py enroll '{"ch": {platform, vod}, "where": <where>, "others": [{platform, vod,
+   offset_to_ch}]}'` (others = every other channel; offset_to_ch = their VOD time - this VOD time). It takes 10 min of
+   the solo part - start = from 3 min in, end = the last 11..1 min; auto = start unless the others' sound is heard there
+   (collab already running), then end - embeds 3 s speech chunks with WavLM x-vectors (`get_models.py spk`, ~400 MB,
+   downloaded on first use) and keeps the largest cluster. Write `voice {state: ok, from, n}` (or error + why) and the
+   vector into the doc's `voices {main | <member id>: [512 numbers]}` (the page never reads it). Measured 2026-12-13 on
+   real chzzk replays: same streamer on two replays 0.977, a different streamer 0.61-0.64.
+Status per member only; never touch the doc `status`.
+
+**Collab edit.** 편집 on a highlight item with ready members writes `source.collab = [member ids]`. After the main
+source is cut: per member `python3 cloud/collab.py member '{"member": {platform, vod, offset}, "s": <s>, "e": <e>,
+"out": "edit/<ep>/m_<id>.mp4"}'` (same range on the member's clock, so the files share the main timeline). Transcribe the
+main once, write captions as usual, then `collab.json {channels: [{id: "main", name, emb}, {id, name, file: "m_<id>.mp4",
+emb, crop?}]}` and `python3 cloud/collab.py cut edit/<ep> collab.json`: per caption line the speaker = the closest voice
+(cosine); when the best is under 0.7 or two are within 0.05 the channel whose own sound is loudest (>= 3 dB) wins, else
+the previous speaker. Runs shorter than 1.2 s stay on the previous shot. It writes edit.json `angles {id: {file, name,
+crop?}}` and `angleCuts [{s, e, angle}]` (source time; cut halfway through the pause between lines), sets the speaker of
+each captions.csv row and capLine to the channel name, mainSpeaker = main. Synthetic test: 16 / 16 lines right. Give a
+member its own `crop` when its layout differs (look at one frame). Sound stays the main channel's (no member audio: it
+would double every voice). shortsmith body.mjs draws each span from its angle file (`angleSpans`, boundaries snapped
+to frames; audio identical to a build without angles). The phone 수정본 plays the main proxy only; the cross-cut shows in
+renders.
+
+**Preset blueprint (2026-12-13, user).** `preset` on a project or request may be an object `{bp: 1, base, parts:
+{layout | brand | captions | title | chat | effects | pacing: <preset id>}}` (picked in the 블루프린트 editor under every
+preset picker). `python3 cloud/blueprint.py '<that json>'` writes `presets/bp-<hash>/preset.json` (base resolved through
+extends; each part replaces its keys: layout = layout + canvas, brand = brand + ident, captions, title, chat = chat +
+chatLooks, effects = effects + sounds, pacing = pacing + guidance + cuts; fonts merged; files made absolute) and prints
+the id to put in edit.json. Copy account presets in first (below). A plain string works as before.
+
 **Account presets.** A project `preset` with no folder under `presets/` is kept in the private notes repo
 (`KE-M/presets/<id>`): copy that folder into `presets/` before cuts or preview (add the private repo to the session with
 add_repo if it is missing; if it cannot be reached, set the request to `error` and say so). Its `guidance` wins over the

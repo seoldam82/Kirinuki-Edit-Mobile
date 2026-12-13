@@ -98,6 +98,7 @@
         <option value="dance-cs-shorts">dance-cs-shorts (댄스)</option>
       </select>
     </label>
+    <div id="n-bp"></div>
     <label class="f">지시<textarea id="n-prompt" placeholder="예: 웃음 터지는 데까지만, 자막 크게"></textarea></label>
     <div id="up" hidden class="status"><div class="bar"><i id="up-bar"></i></div><span class="small" id="up-txt"></span></div>
     <button class="primary" id="n-go">편집 시작</button>
@@ -152,11 +153,17 @@
     <div class="status"><span class="chip" id="hd-chip"></span><p id="hd-text"></p><span class="small" id="hd-time"></span></div>
     <div class="kv"><span>다시보기</span><p><a id="hd-vod" target="_blank" rel="noopener"></a></p></div>
     <div class="kv"><span>범위 · 지시</span><p id="hd-req"></p></div>
+    <div class="hlsrc collab" id="hd-collab" hidden>
+      <div class="hlsrc-h"><b>합방 멤버</b><span class="small" id="hd-cb-n"></span></div>
+      <div class="cb-list" id="hd-cb-list"></div>
+      <div class="cb-add"><input type="text" id="hd-cb-url" placeholder="멤버 다시보기 링크" inputmode="url"><input type="text" id="hd-cb-name" placeholder="이름"><button class="ghost" id="hd-cb-go" type="button">추가</button></div>
+    </div>
     <svg class="hl-heat" id="hd-heat" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="채팅 화력" hidden><path/></svg>
     <div class="row" id="hd-opts" hidden>
       <label class="f">편집 스타일<select id="hd-preset"></select></label>
       <label class="f">다운로드 화질<select id="hd-q"><option value="best">원본</option><option value="1080">1080p</option><option value="720">720p</option></select></label>
     </div>
+    <div id="hd-bp" class="hd-bp"></div>
     <div class="hl-tools" id="hd-tools" hidden>
       <div class="seg" id="hd-sort" role="group" aria-label="정렬"><button data-v="time" aria-pressed="true">시간순</button><button data-v="fun" aria-pressed="false">재미순</button></div>
       <label class="hl-n"><span id="hd-count"></span><select id="hd-n" aria-label="표시 개수"><option value="5">5개씩</option><option value="10">10개씩</option><option value="0">전체</option></select></label>

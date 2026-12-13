@@ -1,10 +1,11 @@
 import hashlib, json, os, sys, time, urllib.request
 REPO = {"large-v3": "Systran/faster-whisper-large-v3", "large-v3-turbo": "mobiuslabsgmbh/faster-whisper-large-v3-turbo",
-        "ko-align": "kresnik/wav2vec2-large-xlsr-korean"}
+        "ko-align": "kresnik/wav2vec2-large-xlsr-korean", "spk": "microsoft/wavlm-base-plus-sv"}
 FILES = {"large-v3": ["model.bin", "config.json", "preprocessor_config.json", "tokenizer.json", "vocabulary.json"],
          "large-v3-turbo": ["model.bin", "config.json", "preprocessor_config.json", "tokenizer.json", "vocabulary.json"],
          "ko-align": ["model.safetensors", "config.json", "vocab.json", "preprocessor_config.json", "tokenizer_config.json",
-                      "special_tokens_map.json"]}
+                      "special_tokens_map.json"],
+         "spk": ["pytorch_model.bin", "config.json", "preprocessor_config.json"]}
 ROOT = os.path.expanduser("~/models")
 
 def sha(p):

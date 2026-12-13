@@ -39,6 +39,21 @@ export function cameraSpans(keys, s, e, aspect, SW, SH, fps, maxLen = 60, maxPts
   return out;
 }
 
+export function angleSpans(spans, cuts, sp = 1, fps = 60) {
+  if (!cuts.length) return spans;
+  const out = [];
+  for (const q of spans) {
+    if (q.path) { out.push(q); continue; }
+    const snap = (t) => +(q.s + Math.round((t - q.s) / sp * fps) / fps * sp).toFixed(6);
+    const bs = [...new Set([q.s, ...cuts.flatMap((c) => [c.s, c.e]).filter((t) => t > q.s + 0.02 && t < q.e - 0.02).map(snap), q.e])].sort((a, b) => a - b);
+    for (let i = 0; i + 1 < bs.length; i++) {
+      const m = (bs[i] + bs[i + 1]) / 2, c = cuts.find((x) => m >= x.s && m < x.e);
+      out.push({ ...q, s: bs[i], e: bs[i + 1], ...(c ? { angle: c.angle } : {}) });
+    }
+  }
+  return out;
+}
+
 export function pathVf(path, s, fps, SW = Infinity, SH = Infinity) {
   const M = 4;
   const ox = Math.max(0, Math.floor((Math.min(...path.map((p) => p.box.x)) - M) / 2) * 2);
@@ -136,6 +151,7 @@ export async function buildBody(projectDir, edit, preset, cutsList) {
       + `,crop=${W.w}:${wh}:${Math.round(x0 + P)}:${Math.round(y0 + P)},setsar=1`;
   };
 
+  const AN = edit.angles || {}, angleCuts = (edit.angleCuts || []).filter((c) => AN[c.angle]).sort((a, b) => a.s - b.s);
   const clips = [], keys = [], jobs = [], parts = [];
   let cur = 0, fresh = 0, mainDur = 0;
   for (const pc of cutsList) {
@@ -170,8 +186,8 @@ export async function buildBody(projectDir, edit, preset, cutsList) {
     const cropVf = (c) => (tf ? tfCropVf(c || { x: 0, y: 0, w: srcWH().w, h: srcWH().h }, tf) + tfRot(tf)
       : `${c ? `crop=${c.w}:${c.h}:${c.x}:${c.y},` : ''}scale=${W.w}:${wh}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W.w}:${wh},setsar=1`)
       + colorVf(pc.color) + hideVf + tail;
-    const spans = cam && !pc.source && !pc.crop ? cameraSpans(cam, pc.s, pc.e, W.w / wh, srcInfo.w, srcInfo.h, srcInfo.fps,
-      6) : [{ s: pc.s, e: pc.e }];
+    const spans = angleSpans(cam && !pc.source && !pc.crop ? cameraSpans(cam, pc.s, pc.e, W.w / wh, srcInfo.w, srcInfo.h, srcInfo.fps,
+      6) : [{ s: pc.s, e: pc.e }], pc.source ? [] : angleCuts, sp, fps);
     let off = 0;
     spans.forEach((q, qi) => {
       const exact = spans.length > 1;
@@ -181,10 +197,11 @@ export async function buildBody(projectDir, edit, preset, cutsList) {
       let vf;
       if (q.path) vf = `fps=${srcInfo.fps}:start_time=0,` + pathVf(q.path, q.s, srcInfo.fps, srcInfo.w, srcInfo.h) + `,scale=${W.w}:${wh}:flags=lanczos,setsar=1`
         + (tf ? tfPostVf(tf) + tfRot(tf) : '') + colorVf(pc.color) + hideVf + tail;
-      else vf = cropVf(q.from || pcC);
+      else vf = cropVf(q.angle ? AN[q.angle].crop || null : q.from || pcC);
+      const ang = q.angle ? AN[q.angle] : null, angFile = ang && path.resolve(projectDir, ang.file), angAt = ang ? q.s + (ang.offset || 0) : 0;
       const fi = qi === 0 ? `afade=t=in:st=0:d=${fade},` : '', fo = qi === spans.length - 1 ? `,afade=t=out:st=${Math.max(0, qo - fade).toFixed(3)}:d=${fade}` : '';
       const af = `${gain}${sp !== 1 ? `atempo=${sp},` : ''}aresample=48000${fi ? ',' + fi.slice(0, -1) : ''}${fo}`;
-      const key = md5([VERSION, sigOf(file), q.s, qd, vf, af, enc.name, ...(exact ? [nv] : [])]);
+      const key = md5([VERSION, sigOf(file), q.s, qd, vf, af, enc.name, ...(exact ? [nv] : []), ...(ang ? [sigOf(angFile), angAt] : [])]);
       const out = path.join(cache, `win_${key}.mkv`);
       if (!fs.existsSync(out)) {
         let vfArg = ['-vf', vf];
@@ -194,7 +211,8 @@ export async function buildBody(projectDir, edit, preset, cutsList) {
           vfArg = ['-filter_script:v', vfFile];
         }
         jobs.push(['-y', '-v', 'error', '-ss', q.s.toFixed(exact ? 6 : 3), '-t', (exact ? qd + 0.1 : qd).toFixed(exact ? 6 : 3), '-i', file,
-          ...vfArg, '-af', af, ...(exact ? ['-frames:v', String(nv)] : []), '-t', qo.toFixed(exact ? 6 : 3), ...enc.args,
+          ...(ang ? ['-ss', angAt.toFixed(6), '-t', (qd + 0.1).toFixed(6), '-i', angFile, '-map', '1:v:0', '-map', '0:a:0'] : []),
+          ...vfArg, '-af', af, ...(exact && !(qi === spans.length - 1 && !spans.some((x) => x.path)) ? ['-frames:v', String(nv)] : []), '-t', qo.toFixed(exact ? 6 : 3), ...enc.args,
           '-c:a', 'pcm_s16le', '-ar', '48000', '-ac', '2', out + '.tmp.mkv']);
         fresh++;
       } else fs.utimesSync(out, new Date(), new Date());
