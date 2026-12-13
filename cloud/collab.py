@@ -291,6 +291,43 @@ def cross_cut(ep, cfg, min_run=1.2):
     return {"ok": True, "lines": n, "cuts": len(E["angleCuts"])}
 
 
+def find_member(platform, name, main, times, channel=None):
+    import urllib.parse
+    if platform != "chzzk":
+        return {"ok": False, "why": "SOOP 채널은 아직 이름으로 찾지 못합니다 · 다시보기 링크로 넣어 주세요"}
+    S = start_ms(main["platform"], main["vod"])
+    if S is None:
+        return {"ok": False, "why": "메인 다시보기의 방송 시각을 몰라 찾을 수 없습니다 · 링크로 넣어 주세요"}
+    walls = [S / 1000 + t for t in times]
+    if channel:
+        chans = [{"channelId": channel, "channelName": name or channel}]
+    else:
+        chans = jget("https://api.chzzk.naver.com/service/v1/search/channels?keyword=" + urllib.parse.quote(name) + "&offset=0&size=5")["content"]["data"]
+        norm = lambda x: x.replace(" ", "").lower()
+        chans = sorted((c["channel"] for c in chans), key=lambda c: (norm(c["channelName"]) != norm(name), -(c.get("followerCount") or 0)))
+    for ch in chans[:3]:
+        vids = jget(f"https://api.chzzk.naver.com/service/v1/channels/{ch['channelId']}/videos?sortType=LATEST&pagingType=PAGE&page=0&size=30&videoType=REPLAY")["content"]["data"]
+        best = None
+        for v in vids:
+            pub = datetime.strptime(v["publishDate"], "%Y-%m-%d %H:%M:%S").replace(tzinfo=KST).timestamp()
+            if pub < min(walls) - 3600 or pub - (v.get("duration") or 0) > max(walls) + 3600 * 24:
+                continue
+            st = start_ms("chzzk", v["videoNo"])
+            if st is None:
+                continue
+            a, b = st / 1000, st / 1000 + (v.get("duration") or 0)
+            hit = sum(a <= w <= b for w in walls)
+            if hit and (best is None or hit > best[0]):
+                best = (hit, v, a)
+        if best:
+            if str(best[1]["videoNo"]) == str(main["vod"]):
+                continue
+            return {"ok": True, "vod": str(best[1]["videoNo"]), "name": ch["channelName"], "title": best[1].get("videoTitle"), "covers": best[0], "of": len(walls)}
+    if not chans:
+        return {"ok": False, "why": f"'{name}' 채널을 찾지 못했습니다"}
+    return {"ok": False, "why": f"{chans[0]['channelName']} 채널에서 이 시간대 다시보기를 찾지 못했습니다"}
+
+
 def cut_member(m, s, e, out, height=1080):
     if m["platform"] == "chzzk":
         import chzzk_clip
@@ -309,6 +346,8 @@ if __name__ == "__main__":
         print(json.dumps(sync(arg["main"], arg["member"], arg["anchors"]), ensure_ascii=False))
     elif cmd == "enroll":
         print(json.dumps(enroll(arg["ch"], arg.get("others", []), arg.get("where", "auto")), ensure_ascii=False))
+    elif cmd == "find":
+        print(json.dumps(find_member(arg["platform"], arg.get("name", ""), arg["main"], arg["times"], arg.get("channel")), ensure_ascii=False))
     elif cmd == "member":
         print(json.dumps(cut_member(arg["member"], arg["s"], arg["e"], arg["out"], arg.get("height", 1080))))
     elif cmd == "cut":

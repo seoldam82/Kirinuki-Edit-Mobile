@@ -2550,6 +2550,8 @@ async function hlSaveFile(d, it, btn) {
 }
 const CB_MAX = 3, CB_FROM = {auto: "자동", start: "방송 시작", end: "방송 끝"};
 function cbSt(o, k) {
+  if (k === "sync" && o && !o.vod) return o.find?.state === "error" ? "다시보기 못 찾음" + (o.find.why ? ": " + o.find.why : "") : "다시보기 찾는 중";
+  if (k === "voice" && o && !o.vod) return "";
   const x = o?.[k]; if (!x || x.state === "pending") return k === "sync" ? "싱크 맞추는 중" : "목소리 찾는 중";
   if (x.state === "error") return (k === "sync" ? "싱크 실패" : "목소리 못 찾음") + (x.why ? ": " + x.why : "");
   return k === "sync" ? `싱크 ${x.offset >= 0 ? "+" : ""}${(+x.offset).toFixed(2)}초` : `목소리 ${CB_FROM[x.from] || x.from || ""} · ${x.n || 0}조각`;
@@ -2566,28 +2568,52 @@ function cbWhere(cur, on) {
 function renderCollab(d) {
   const box = $("hd-collab"), on = PLAN === "pro" && !!d.items?.length; box.hidden = !on; if (!on) return;
   const M = d.members || [], sig = JSON.stringify([M, d.mainVoice, d.mainName]); $("hd-cb-n").textContent = `${M.length}/${CB_MAX}`;
-  $("hd-cb-go").disabled = M.length >= CB_MAX;
+  $("hd-cb-go").disabled = M.length >= CB_MAX; if (!$("hd-cb-plat").dataset.touched) $("hd-cb-plat").value = d.platform || "chzzk";
   const L = $("hd-cb-list"); if (L.dataset.sig === sig) return; L.dataset.sig = sig; L.replaceChildren();
   const row = (name, sub, where, onWhere, onX) => { const r = el("div", "cb-row"), t = el("div", "cb-t");
-    t.append(el("b", null, name)); for (const x of sub) t.append(el("span", "small", x)); r.append(t, cbWhere(where, onWhere));
+    t.append(el("b", null, name)); for (const x of sub) if (x) t.append(el("span", "small", x)); r.append(t, cbWhere(where, onWhere));
     if (onX) { const x = el("button", "cb-x"); x.type = "button"; x.innerHTML = ICON("x"); x.setAttribute("aria-label", name + " 빼기"); x.onclick = onX; r.append(x); }
     L.append(r); };
-  row((d.mainName || "메인") + " · 메인", M.length ? [cbSt(d, "mainVoice")] : ["멤버를 넣으면 목소리를 찾습니다"], d.mainVoice?.where,
+  row(d.mainName ? d.mainName + " · 메인" : "메인", M.length ? [cbSt(d, "mainVoice")] : ["멤버를 넣으면 목소리를 찾습니다"], d.mainVoice?.where,
     w => cbSave(d, {mainVoice: {...(d.mainVoice || {}), where: w, state: "pending"}}, M.length > 0));
-  M.forEach((m, i) => row(m.name || `${PLAT[m.platform]} ${m.vod}`, [cbSt(m, "sync"), cbSt(m, "voice")], m.where,
+  M.forEach((m, i) => row((m.name || `${PLAT[m.platform]} ${m.vod}`) + (m.vod ? "" : ` · ${PLAT[m.platform]}`), [cbSt(m, "sync"), cbSt(m, "voice")], m.where,
     w => cbSave(d, {members: M.map((x, j) => j === i ? {...x, where: w, voice: {state: "pending"}} : x)}),
     () => cbSave(d, {members: M.filter((_, j) => j !== i)}, false)));
 }
+$("hd-cb-plat").onchange = e => { e.target.dataset.touched = "1"; };
+let cbUnsub = null;
+const cbSay = t => { $("hd-cb-st").hidden = !t; $("hd-cb-st").textContent = t || ""; };
+function cbChans(d, plat, chans) {
+  const box = $("hd-cb-chans"); box.hidden = !chans.length; box.replaceChildren();
+  cbSay(chans.length ? "합방한 채널을 고르세요" : "찾은 채널이 없습니다");
+  for (const ch of chans.slice(0, 8)) { const b = el("button", "chc"), m = el("div", "chm"), nm = el("div", "nm");
+    nm.append(el("b", null, ch.name)); if (ch.verified) nm.append(el("span", "vf", "✓"));
+    m.append(nm, el("span", "s1", ch.followers != null ? `팔로워 ${Number(ch.followers).toLocaleString("ko-KR")}` : ""));
+    b.type = "button"; b.append(avatarEl(ch), m, el("span", "chgo", "›")); b.onclick = () => cbAdd(d, {platform: plat, channel: String(ch.id), name: ch.name}); box.append(b); }
+}
+async function cbAdd(d, x) {
+  const M = d.members || []; if (M.length >= CB_MAX) return toast(`멤버는 ${CB_MAX}명까지 넣을 수 있습니다`);
+  if (x.vod && (x.vod === String(d.vod) || M.some(m => m.vod === x.vod))) return toast("이미 들어 있는 다시보기입니다");
+  if (x.channel && M.some(m => m.channel === x.channel)) return toast("이미 들어 있는 채널입니다");
+  const m = {id: uid().slice(0, 8), where: "auto", sync: {state: "pending"}, voice: {state: "pending"}, name: "", vod: null, ...x, ...(x.vod ? {} : {find: {state: "pending"}})};
+  const mv = d.mainVoice?.state === "ok" ? d.mainVoice : {...(d.mainVoice || {}), state: "pending"};
+  if (await cbSave(d, {members: [...M, m], mainVoice: mv})) { $("hd-cb-url").value = ""; $("hd-cb-chans").hidden = true; cbSay(""); toast(x.vod ? "멤버를 넣었습니다 · 싱크를 맞추는 중" : "같은 시간대 다시보기를 찾는 중"); }
+}
 $("hd-cb-go").onclick = async () => {
   const d = highlights.find(x => x.id === curHl); if (!d || PLAN !== "pro") return;
-  const v = vodNo($("hd-cb-url").value, d.platform || "chzzk"); if (!v) return toast("치지직이나 SOOP 다시보기 링크를 넣어 주세요");
-  const M = d.members || []; if (M.length >= CB_MAX) return toast(`멤버는 ${CB_MAX}명까지 넣을 수 있습니다`);
-  if (v.no === String(d.vod) || M.some(m => m.vod === v.no)) return toast("이미 들어 있는 다시보기입니다");
-  const m = {id: uid().slice(0, 8), platform: v.platform, vod: v.no, name: $("hd-cb-name").value.trim(), where: "auto", sync: {state: "pending"}, voice: {state: "pending"}};
-  const mv = d.mainVoice?.state === "ok" ? d.mainVoice : {...(d.mainVoice || {}), state: "pending"};
-  $("hd-cb-go").disabled = true;
-  if (await cbSave(d, {members: [...M, m], mainVoice: mv})) { $("hd-cb-url").value = $("hd-cb-name").value = ""; toast("멤버를 넣었습니다 · 싱크와 목소리를 찾는 중"); }
-  $("hd-cb-go").disabled = false;
+  const q = $("hd-cb-url").value.trim(), plat = $("hd-cb-plat").value; if (!q) return toast("채널 이름이나 다시보기 링크를 넣어 주세요");
+  if (/^https?:|^\d{4,}$/.test(q)) { const v = vodNo(q, plat); if (!v) return toast("치지직이나 SOOP 다시보기 링크가 아닙니다"); return cbAdd(d, {platform: v.platform, vod: v.no}); }
+  const btn = $("hd-cb-go"); btn.disabled = true; cbSay(`${PLAT[plat]}에서 채널 찾는 중`); $("hd-cb-chans").hidden = true;
+  try {
+    if (P.hasTools) { try { const r = await kCall("search", {platform: plat, q}); cbChans(d, plat, r.channels || []); return; } catch (e) { console.warn("cb search", e?.code || e); } }
+    const qid = uid();
+    await db.doc("searches/" + qid).set({platform: plat, q, state: "pending", statusText: `${PLAT[plat]}에서 찾는 중`, createdAt: Date.now(), updatedAt: Date.now()});
+    if (cbUnsub) cbUnsub();
+    cbUnsub = db.doc("searches/" + qid).onSnapshot(sn => { const S = sn.data(); if (!S || S.state === "pending") return;
+      cbUnsub(); cbUnsub = null; if (S.state === "error") cbSay(S.statusText || "찾지 못했습니다"); else cbChans(d, plat, S.channels || []); }, e => console.warn(e));
+    const rid = uid(); await db.doc("requests/" + rid).set({kind: "search", qid, state: "pending", createdAt: Date.now()}); await wake(rid, "search");
+  } catch (e) { cbSay("찾지 못했습니다: " + (e.code || e.message)); }
+  finally { btn.disabled = false; }
 };
 function renderHl(force) {
   const d = highlights.find(x => x.id === curHl);

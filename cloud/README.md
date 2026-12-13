@@ -86,6 +86,11 @@ member replays (chzzk / soop links) to a highlight doc: `members [{id, platform,
 sync {state pending | ok | error, offset, why?}, voice {state, from, n, why?}}]`, `mainVoice {where, state, from, n}`,
 and sends `{kind: "highlight", hid, step: "members"}`. Web build: `kedb.py whoami` first; plan other than pro -> request
 error "합방 편집은 pro 전용입니다". Handle every member whose sync or voice is pending, plus mainVoice when pending:
+0. A member without `vod` was picked by channel (`channel` = channel id, from the page's channel search on 합방 멤버:
+   name -> channel list -> pick): `python3 cloud/collab.py find '{"platform", "channel", "name", "main": {platform, vod},
+   "times": [item mids]}'` picks the channel's replay that covers the most item times on the wall clock (main start +
+   time; each replay's start from its own liveOpenDate). Write `vod`, `name`, `find {state: ok}` and go on; on failure
+   `find {state: error, why}` and sync / voice `{state: error, why: "다시보기 못 찾음"}`. SOOP channels: not yet (the why says so).
 1. `mainName` and an empty member `name` = the channel name of that VOD.
 2. Sync: `python3 cloud/collab.py sync '{"main": {platform, vod}, "member": {platform, vod}, "anchors": [...]}'` with
    3-5 anchors = VOD seconds spread over the highlight items (item mids). It takes the broadcast start times first
