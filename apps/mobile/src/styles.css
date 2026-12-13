@@ -525,7 +525,7 @@ header.top h1 small:empty{display:none}
 .cb-chans{display:flex;flex-direction:column;gap:6px}
 .bp-d{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--panel)} .bp-d summary{cursor:pointer;font-size:14px;font-weight:600;padding:2px 0}
 .bp-d[open] summary{margin-bottom:8px}
-.bp-wrap{display:flex;flex-direction:column;gap:8px;margin-bottom:14px} .bp-wrap h3{margin:4px 0 0;font-size:15px}
+.bp-wrap{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
 .bpg-w{display:flex;flex-direction:column;gap:6px}
 .bpg{position:relative;height:380px;overflow:hidden;border-radius:10px;touch-action:none;user-select:none;-webkit-user-select:none;
   background-color:#1b1b1d;background-image:linear-gradient(#2a2a2d 1px,transparent 1px),linear-gradient(90deg,#2a2a2d 1px,transparent 1px),linear-gradient(#111 1px,transparent 1px),linear-gradient(90deg,#111 1px,transparent 1px);

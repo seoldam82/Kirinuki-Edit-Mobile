@@ -1174,10 +1174,15 @@ function renderPresetTab(p) {
     b.append(el("b", null, t), el("span", "small", v === cb ? "지금 프리셋" : BUILTIN.some(x => x[0] === v) ? "기본" : "분석한 프리셋"));
     b.onclick = () => setPick(bpVal(v, bpParts(pick)));
     return b; }));
-  const bp = el("div", "bp-wrap"); bp.append(el("h3", null, "프리셋 조합"), bpEditor("p", pb, bpParts(pick), setPick, !!p.closed));
-  $("p-design").replaceChildren(bp, designSection(p));
+  const bp = el("div", "bp-wrap"); bp.append(bpEditor("p", pb, bpParts(pick), setPick, !!p.closed));
+  $("p-pbp").replaceChildren(bp); $("p-design").replaceChildren(designSection(p));
   $("p-preset-note").textContent = draft.preset ? "AI 재편집을 누르면 이 프리셋으로 다시 편집합니다." : "";
 }
+let pPTab = "one";
+$("p-ptab").onclick = e => { const b = e.target.closest("button"); if (!b) return; pPTab = b.dataset.t;
+  $("p-ptab").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  $("p-pone").hidden = pPTab !== "one"; $("p-pbp").hidden = pPTab !== "bp";
+  if (pPTab === "bp") requestAnimationFrame(() => $("p-pbp").querySelector(".bpg-fit")?.click()); };
 function fillPresetOpts() {
   const sel = $("n-preset"), keep = sel.value;
   const want = presetOptions();
