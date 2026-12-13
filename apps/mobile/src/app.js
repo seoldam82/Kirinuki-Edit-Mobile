@@ -1003,10 +1003,11 @@ function picRow(p, o, time) {
 function lineExtras(p, L, R) {
   const Lk = p.look; if (Lk?.v !== 2) return [];
   const atOf = (id, s) => (id != null && L.some(l => l.id === "L" + id)) ? "L" + id : s == null ? null : L.find(l => l.s + 0.12 >= s - 0.05)?.id || null;
-  const tOut = s => fmt(toOut(R, Math.max(s, (R.find(([a, b]) => s + 0.05 >= a && s <= b) || [s])[0])) ?? 0);
+  const oOut = s => toOut(R, Math.max(s, (R.find(([a, b]) => s + 0.05 >= a && s <= b) || [s])[0])) ?? 0, tOut = s => fmt(oOut(s));
+  const fbw = (r, c, t) => { if (c.id in draft.fb) r.classList.add("hasfb"); const w = el("div", "swp"); w.append(r); swipe(r, () => openFb(p, c, t)); return w; };
   const out = (Lk.chats || []).map((ch, i) => { const a = L.find(l => l.id === "L" + ch.from), s = a ? a.s + 0.12 : ch.s;
-    return s == null ? null : {s, at: atOf(ch.from, s), row: () => chatRow(p, i, ch, tOut(s))}; }).filter(Boolean);
-  for (const o of Lk.images || []) out.push({s: o.s, at: atOf(null, o.s), row: () => picRow(p, o, tOut(o.s))});
+    return s == null ? null : {s, at: atOf(ch.from, s), row: () => fbw(chatRow(p, i, ch, tOut(s)), {id: "C" + i, text: (ch.kind === "donation" ? "후원: " : "채팅: ") + (draft.chats[i] ?? ch.lines).join(" / ")}, oOut(s))}; }).filter(Boolean);
+  (Lk.images || []).forEach((o, j) => out.push({s: o.s, at: atOf(null, o.s), row: () => fbw(picRow(p, o, tOut(o.s)), {id: "I" + j, text: "채팅 이미지"}, oOut(o.s))}));
   return out.sort((a, b) => a.s - b.s);
 }
 $("p-captab").onclick = e => { const b = e.target.closest("button"); if (b) setCapTab(b.dataset.t); };
