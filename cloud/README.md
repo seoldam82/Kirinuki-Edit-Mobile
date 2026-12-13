@@ -82,8 +82,8 @@ The integrated preset's title slab and the names take the main character's colou
 prompt names it; a logo file the user gives goes into the episode folder as fx.json `groupLogo`.
 
 **Collab members (pro only, 2026-12-13, user).** The highlight screen (plan pro, items present) lets the user add up to 3
-member replays (chzzk / soop links) to a highlight doc: `members [{id, platform, vod, name, where: auto | start | end,
-sync {state pending | ok | error, offset, why?}, voice {state, from, n, why?}}]`, `mainVoice {where, state, from, n}`,
+member replays (chzzk / soop links) to a highlight doc: `members [{id, platform, vod, name,
+sync {state pending | ok | error, offset, why?}, voice {state, from, n, why?}}]`, `mainVoice {state, from, n}`,
 and sends `{kind: "highlight", hid, step: "members"}`. Web build: `kedb.py whoami` first; plan other than pro -> request
 error "합방 편집은 pro 전용입니다". Handle every member whose sync or voice is pending, plus mainVoice when pending:
 0. On the web build the page finds the replay itself (`/api/findvod`, apps/mobile/lib/findvod.js, ~3 s; the worker has the same
@@ -101,8 +101,8 @@ error "합방 편집은 pro 전용입니다". Handle every member whose sync or 
    sound (each stream carries the others through Discord): normalised cross-correlation, 20 s of main against ±15 s of
    member, score >= 0.10 at 3+ anchors agreeing within 0.3 s -> median; no start time -> a ±15 min search at 4 kHz first.
    `offset` = member VOD time - main VOD time. Write `sync {state: ok, offset}` or `{state: error, why}` (the printed Korean `why`).
-3. Voice: `python3 cloud/collab.py enroll '{"ch": {platform, vod}, "where": <where>, "others": [{platform, vod,
-   offset_to_ch}]}'` (others = every other channel; offset_to_ch = their VOD time - this VOD time). It takes 10 min of
+3. Voice: `python3 cloud/collab.py enroll '{"ch": {platform, vod}, "others": [{platform, vod,
+   offset_to_ch}]}'` (always `where: auto`; the user does not pick it; others = every other channel; offset_to_ch = their VOD time - this VOD time). It takes 10 min of
    the solo part - start = from 3 min in, end = the last 11..1 min; auto = start unless the others' sound is heard there
    (collab already running), then end - embeds 3 s speech chunks with WavLM x-vectors (`get_models.py spk`, ~400 MB,
    downloaded on first use) and keeps the largest cluster. Write `voice {state: ok, from, n}` (or error + why) and the

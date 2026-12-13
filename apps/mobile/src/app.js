@@ -2629,7 +2629,7 @@ async function hlSaveFile(d, it, btn) {
   } catch (e) { toast("받지 못했습니다: " + (e.code || e.message)); }
   finally { btn.disabled = false; btn.textContent = lab; }
 }
-const CB_MAX = 3, CB_FROM = {auto: "자동", start: "방송 시작", end: "방송 끝"};
+const CB_MAX = 3, CB_FROM = {start: "방송 시작", end: "방송 끝"};
 function cbSt(o, k) {
   if (k === "sync" && o && !o.vod) return o.find?.state === "error" ? "다시보기 못 찾음" + (o.find.why ? ": " + o.find.why : "") : "다시보기 찾는 중";
   if (k === "voice" && o && !o.vod) return "";
@@ -2643,24 +2643,17 @@ async function cbSave(d, patch, ask = true) {
   try { await db.doc("highlights/" + d.id).update({...patch, updatedAt: Date.now()}); Object.assign(d, patch); if (ask) await hlRequest(d.id, {step: "members"}); renderHl(true); return true; }
   catch (e) { toast("저장 못 함: " + (e.code || e.message)); return false; }
 }
-function cbWhere(cur, on) {
-  const s = el("select", "cb-w"); s.setAttribute("aria-label", "목소리 기준");
-  for (const [v, t] of Object.entries(CB_FROM)) { const o = el("option", null, "목소리 " + t); o.value = v; s.append(o); }
-  s.value = cur || "auto"; s.onchange = () => on(s.value); return s;
-}
 function renderCollab(d) {
   const box = $("hd-collab"), on = PLAN === "pro" && !!d.items?.length; box.hidden = !on; if (!on) return;
   const M = d.members || [], sig = JSON.stringify([M, d.mainVoice, d.mainName]); $("hd-cb-n").textContent = `${M.length}/${CB_MAX}`;
   $("hd-cb-go").disabled = M.length >= CB_MAX; if (!$("hd-cb-plat").dataset.touched) $("hd-cb-plat").value = d.platform || "chzzk";
   const L = $("hd-cb-list"); if (L.dataset.sig === sig) return; L.dataset.sig = sig; L.replaceChildren();
-  const row = (name, sub, where, onWhere, onX) => { const r = el("div", "cb-row"), t = el("div", "cb-t");
-    t.append(el("b", null, name)); for (const x of sub) if (x) t.append(el("span", "small", x)); r.append(t, cbWhere(where, onWhere));
+  const row = (name, sub, onX) => { const r = el("div", "cb-row"), t = el("div", "cb-t");
+    t.append(el("b", null, name)); for (const x of sub) if (x) t.append(el("span", "small", x)); r.append(t);
     if (onX) { const x = el("button", "cb-x"); x.type = "button"; x.innerHTML = ICON("x"); x.setAttribute("aria-label", name + " 빼기"); x.onclick = onX; r.append(x); }
     L.append(r); };
-  row(d.mainName ? d.mainName + " · 메인" : "메인", M.length ? [cbSt(d, "mainVoice")] : ["멤버를 넣으면 목소리를 찾습니다"], d.mainVoice?.where,
-    w => cbSave(d, {mainVoice: {...(d.mainVoice || {}), where: w, state: "pending"}}, M.length > 0));
-  M.forEach((m, i) => row((m.name || `${PLAT[m.platform]} ${m.vod}`) + (m.vod ? "" : ` · ${PLAT[m.platform]}`), [cbSt(m, "sync"), cbSt(m, "voice")], m.where,
-    w => cbSave(d, {members: M.map((x, j) => j === i ? {...x, where: w, voice: {state: "pending"}} : x)}),
+  row(d.mainName ? d.mainName + " · 메인" : "메인", M.length ? [cbSt(d, "mainVoice")] : ["멤버를 넣으면 목소리를 찾습니다"]);
+  M.forEach((m, i) => row((m.name || `${PLAT[m.platform]} ${m.vod}`) + (m.vod ? "" : ` · ${PLAT[m.platform]}`), [cbSt(m, "sync"), cbSt(m, "voice")],
     () => cbSave(d, {members: M.filter((_, j) => j !== i)}, false)));
 }
 $("hd-cb-plat").onchange = e => { e.target.dataset.touched = "1"; };
@@ -2690,7 +2683,7 @@ async function cbAdd(d, x) {
   const M = d.members || []; if (M.length >= CB_MAX) return toast(`멤버는 ${CB_MAX}명까지 넣을 수 있습니다`);
   if (x.vod && (x.vod === String(d.vod) || M.some(m => m.vod === x.vod))) return toast("이미 들어 있는 다시보기입니다");
   if (x.channel && M.some(m => m.channel === x.channel)) return toast("이미 들어 있는 채널입니다");
-  const m = {id: uid().slice(0, 8), where: "auto", sync: {state: "pending"}, voice: {state: "pending"}, name: "", vod: null, ...x, ...(x.vod || x.find ? {} : {find: {state: "pending"}})};
+  const m = {id: uid().slice(0, 8), sync: {state: "pending"}, voice: {state: "pending"}, name: "", vod: null, ...x, ...(x.vod || x.find ? {} : {find: {state: "pending"}})};
   const mv = d.mainVoice?.state === "ok" ? d.mainVoice : {...(d.mainVoice || {}), state: "pending"};
   if (await cbSave(d, {members: [...M, m], mainVoice: mv})) { $("hd-cb-url").value = ""; $("hd-cb-chans").hidden = true; cbSay(""); toast(x.vod ? "멤버를 넣었습니다 · 싱크를 맞추는 중" : "같은 시간대 다시보기를 찾는 중"); }
 }
