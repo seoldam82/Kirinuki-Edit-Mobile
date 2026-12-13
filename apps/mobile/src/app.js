@@ -678,6 +678,22 @@ function makeLock(p, a, b, src) {
   if (b - a < 0.3) return null;
   return {s: +a.toFixed(2), e: +b.toFixed(2), src: srcOf(p.keep, a, b).map(([a, b]) => ({a, b})), at: Date.now()};
 }
+const memoLockOn = () => lsGet("ke-memolock", "0") === "1";
+async function memoLock(p) {
+  const keep = p.keep || [], D = plen(keep);
+  const old = (p.locks || []).filter(l => l.auto), base = (p.locks || []).filter(l => !l.auto);
+  const M = draft.notes.filter(n => n.type === "range");
+  if (!M.length || !D) { if (old.length) await saveLocks(p, base); return 0; }
+  const iv = [];
+  for (const n of M) for (const [a, b] of srcOf(n.on === "edit" ? planOf(p) : keep, n.t, n.e)) {
+    const x = keepOut(keep, a), y = keepOut(keep, b, true); if (y > x) iv.push([x, y]); }
+  iv.sort((u, v) => u[0] - v[0]);
+  const add = []; let c = 0;
+  for (const [x, y] of [...iv, [D, D]]) { if (x - c >= 0.3) { const L = makeLock(p, c, x, false); if (L) add.push({...L, auto: true, title: "메모 외"}); } c = Math.max(c, y); }
+  if (!add.length && !old.length) return 0;
+  if (!await saveLocks(p, [...base, ...add])) throw new Error("고정을 저장하지 못했습니다");
+  return add.length;
+}
 async function lockTitle(p, i) {
   const l = p.locks[i], v = await sheet({title: `${i + 1}번 고정 제목`, input: l.title || "", ok: "저장"});
   if (v == null) return; const t = v.trim();
@@ -1102,7 +1118,7 @@ const UIL = {
   "Add": ["추가", "追加"], "Save changes": ["변경 사항 저장", "変更を保存"], "Code": ["Code", "Code", 1],
 };
 const TX = {
-  ko: {set: "설정", appSess: "Claude 앱 세션", app: "앱", theme: "테마", mode: "모드", palette: "색 조합", p_coral: "차콜 코랄", p_navy: "네이비 골드", p_rose: "그래파이트 로즈", m_system: "시스템", m_dark: "다크", m_light: "라이트", lang: "언어", acct: "계정", sess: "세션", model: "모델", modelSub: "전사 · 정렬", email: "로그인한 계정", use: "저장 공간", out: "로그아웃", in: "Google로 로그인",
+  ko: {edit: "편집", memoLock: "메모 외 구간 고정", memoLockSub: "AI 재편집 전에 구간 메모 밖을 고정", set: "설정", appSess: "Claude 앱 세션", app: "앱", theme: "테마", mode: "모드", palette: "색 조합", p_coral: "차콜 코랄", p_navy: "네이비 골드", p_rose: "그래파이트 로즈", m_system: "시스템", m_dark: "다크", m_light: "라이트", lang: "언어", acct: "계정", sess: "세션", model: "모델", modelSub: "전사 · 정렬", email: "로그인한 계정", use: "저장 공간", out: "로그아웃", in: "Google로 로그인",
     noAcct: "로그인하지 않았습니다", artAcct: "Claude 계정 (아티팩트)", artSess: "이 페이지는 Claude 앱 안에서 연결된 세션을 씁니다.",
     on: "연결됨", off: "연결 안 됨", app: "앱", chrome: "크롬", here: "이 화면", prev: "이전", next: "다음", close: "닫기", finish: "완료",
     copy: "복사", copied: "복사했습니다", pasteUrl: "크롬 주소창에 붙여넣기", checking: "확인 중", test: "연결 확인", testOk: "예약된 작업에 보냈습니다 · 1~2분 뒤 응답 시각이 바뀌면 정상", testBad: "예약된 작업을 찾지 못했습니다 · 다시 연결해 주세요", brokenTip: "예약된 작업이 없거나 토큰이 맞지 않습니다 · 1단계부터 다시 연결해 주세요", seen: "마지막 응답", notSeen: "아직 응답 없음", openApp: "Claude 앱에서 열기", openChrome: "크롬에서 열기", w1alt: "안 열리면", desk: "그래도 앱으로 넘어가면 링크를 길게 눌러 새 탭에서 열기 · 화면이 깨지면 크롬 ⋮ → 데스크톱 사이트",
@@ -1115,7 +1131,7 @@ const TX = {
     w6: "접속 키 넣기", w6net: "예약된 작업에 고른 환경에 넣습니다", w6p1: "Claude 앱 설정 → Claude Code →", w6p2: "작업에 고른 환경 (예: Default)", w6p3: "에 아래 한 줄 붙여넣기", w6key: "4단계 키", w6p4: "저장", w6a: "작업 →", w6b: "→", w6c: "옆 아이콘 → 환경 설정", w6d: "종류 Bearer", w6e: "값 = 접속 키 →",
     w7: "확인", w7ok: "연결됐습니다. 하이라이트나 검색을 하나 요청해 보세요. 로그에 진행이 보이면 끝입니다.", w7no: "아직 연결되지 않았습니다:", lackR: "Fire URL·토큰", lackK: "접속 키",
     tok: "토큰"},
-  en: {set: "Settings", appSess: "Claude app session", app: "App", theme: "Theme", mode: "Mode", palette: "Colours", p_coral: "Charcoal coral", p_navy: "Navy gold", p_rose: "Graphite rose", m_system: "System", m_dark: "Dark", m_light: "Light", lang: "Language", acct: "Account", sess: "Session", model: "Models", modelSub: "Transcribe · align", email: "Signed in as", use: "Storage", out: "Sign out", in: "Sign in with Google",
+  en: {edit: "Editing", memoLock: "Lock outside memos", memoLockSub: "Before an AI re-edit, lock everything outside range memos", set: "Settings", appSess: "Claude app session", app: "App", theme: "Theme", mode: "Mode", palette: "Colours", p_coral: "Charcoal coral", p_navy: "Navy gold", p_rose: "Graphite rose", m_system: "System", m_dark: "Dark", m_light: "Light", lang: "Language", acct: "Account", sess: "Session", model: "Models", modelSub: "Transcribe · align", email: "Signed in as", use: "Storage", out: "Sign out", in: "Sign in with Google",
     noAcct: "Not signed in", artAcct: "Claude account (artifact)", artSess: "This page uses the session connected inside the Claude app.",
     on: "Connected", off: "Not connected", app: "App", chrome: "Chrome", here: "This page", prev: "Back", next: "Next", close: "Close", finish: "Done",
     copy: "Copy", copied: "Copied", pasteUrl: "Paste into Chrome\u2019s address bar", checking: "Checking", test: "Test connection", testOk: "Sent to the task · if the reply time changes in 1-2 min, it works", testBad: "Task not found · connect again", brokenTip: "The task is gone or the token is wrong · connect again from step 1", seen: "Last reply", notSeen: "No reply yet", openApp: "Open in the Claude app", openChrome: "Open in Chrome", w1alt: "If it does not open:", desk: "Still opens the app? Long-press the link → Open in new tab · Looks broken? Chrome ⋮ → Desktop site",
@@ -1128,7 +1144,7 @@ const TX = {
     w6: "Put the key in", w6net: "In the environment the task uses", w6p1: "Claude app settings → Claude Code →", w6p2: "the environment of the task (e.g. Default)", w6p3: ": paste this line", w6key: "key from step 4", w6p4: "Save", w6a: "Task →", w6b: "→", w6c: "icon beside it → environment settings", w6d: "type Bearer", w6e: "value = the access key →",
     w7: "Check", w7ok: "Connected. Request a highlight or a search; progress in the log means it works.", w7no: "Not connected yet. Missing:", lackR: "Fire URL · token", lackK: "access key",
     tok: "Token"},
-  ja: {set: "設定", appSess: "Claudeアプリのセッション", app: "アプリ", theme: "テーマ", mode: "モード", palette: "配色", p_coral: "チャコールコーラル", p_navy: "ネイビーゴールド", p_rose: "グラファイトローズ", m_system: "システム", m_dark: "ダーク", m_light: "ライト", lang: "言語", acct: "アカウント", sess: "セッション", model: "モデル", modelSub: "文字起こし · 整列", email: "ログイン中", use: "ストレージ", out: "ログアウト", in: "Googleでログイン",
+  ja: {edit: "編集", memoLock: "メモ外の区間を固定", memoLockSub: "AI再編集の前に区間メモの外を固定", set: "設定", appSess: "Claudeアプリのセッション", app: "アプリ", theme: "テーマ", mode: "モード", palette: "配色", p_coral: "チャコールコーラル", p_navy: "ネイビーゴールド", p_rose: "グラファイトローズ", m_system: "システム", m_dark: "ダーク", m_light: "ライト", lang: "言語", acct: "アカウント", sess: "セッション", model: "モデル", modelSub: "文字起こし · 整列", email: "ログイン中", use: "ストレージ", out: "ログアウト", in: "Googleでログイン",
     noAcct: "ログインしていません", artAcct: "Claude アカウント (アーティファクト)", artSess: "このページは Claude アプリ内で接続されたセッションを使います。",
     on: "接続済み", off: "未接続", app: "アプリ", chrome: "Chrome", here: "この画面", prev: "戻る", next: "次へ", close: "閉じる", finish: "完了",
     copy: "コピー", copied: "コピーしました", pasteUrl: "Chrome のアドレスバーに貼り付け", checking: "確認中", test: "接続確認", testOk: "タスクに送信しました · 1〜2分後に応答時刻が変われば正常", testBad: "タスクが見つかりません · 接続し直してください", brokenTip: "タスクがないかトークンが違います · 手順1から接続し直してください", seen: "最終応答", notSeen: "まだ応答なし", openApp: "Claude アプリで開く", openChrome: "Chrome で開く", w1alt: "開かなければ", desk: "それでもアプリに移るならリンクを長押し → 新しいタブで開く · 表示が崩れたら Chrome ⋮ → PC版サイト",
@@ -1157,12 +1173,14 @@ function link(href, text) { const a = el("a", null, text || href); a.href = href
 function appLink(url) { return link(url, UIL["Scheduled tasks"][{ko: 0, ja: 1}[lang]] ?? "Scheduled tasks"); }
 function chromeLink(url) { const w = el("span"); w.append(document.createTextNode(tx("pasteUrl") + " "), cpy(url)); return w; }
 function where(w) { const t = el("span", "where", tx(w)); t.dataset.w = w; return t; }
+$("st-ml").onchange = e => lsSet("ke-memolock", e.target.checked ? "1" : "0");
 function renderSettings() {
   document.documentElement.lang = lang;
   $("st-acct-h").textContent = tx("acct"); $("st-lang-b").textContent = tx("lang"); $("st-sess-b").textContent = tx("sess");
   $("st-lang-s").textContent = (LANGS.find(x => x[0] === lang) || LANGS[0])[1];
   $("st-sess-s").textContent = !P.session ? tx("appSess") : !P.user ? tx("noAcct") : sessBusy || !sessSt ? tx("checking") : (sessOk() ? tx("on") : tx("off")) + (sessSt.seenAt ? " · " + ago(sessSt.seenAt) : "");
   $("st-model-b").textContent = tx("model"); $("st-model-s").textContent = tx("modelSub");
+  $("st-edit-h").textContent = tx("edit"); $("st-ml-b").textContent = tx("memoLock"); $("st-ml-s").textContent = tx("memoLockSub"); $("st-ml").checked = memoLockOn();
   $("st-app-h").textContent = tx("app"); $("st-theme-b").textContent = tx("theme"); $("st-theme-s").textContent = tx("m_" + themeMode) + " · " + tx("p_" + themePal);
   $("th-mode-h").textContent = tx("mode"); $("th-pal-h").textContent = tx("palette");
   const md = $("st-mode"); md.replaceChildren(...["system", "dark", "light"].map(m => { const b = el("button", null, tx("m_" + m)); b.setAttribute("aria-pressed", String(m === themeMode));
@@ -1376,6 +1394,7 @@ $("p-reedit").onclick = async () => {
       await db.doc("projects/" + pid).update({media: [...(p?.media || []), ...added], updatedAt: Date.now()});
       x.media = added;
     }
+    if (memoLockOn()) { const p = projects.find(q => q.id === pid); if (p) { const k = await memoLock(p); if (p.locks?.length) x.locks = p.locks; else delete x.locks; if (k) toast(`메모 외 ${k}구간 고정`); } }
     await request(pid, "reedit", x); if (x.preset) await db.doc("projects/" + pid).update({preset: x.preset});
     draft = newDraft(); $("p-prompt").value = ""; $("p-media").value = ""; $("p-media-list").replaceChildren(); $("p-caps").dataset.for = ""; $("p-capfb").dataset.for = ""; render();
   } catch (e) { toast("보내지 못했습니다: " + (e.code || e.message)); }
