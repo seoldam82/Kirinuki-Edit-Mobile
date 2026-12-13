@@ -1,0 +1,1179 @@
+{
+ "id": "gibon-shorts-all",
+ "name": "기본 쇼츠",
+ "aliases": [
+  "기본 쇼츠 통합"
+ ],
+ "extends": "gibon-shorts",
+ "version": 2,
+ "visibility": "private",
+ "description": "Integrated gibon-shorts: black canvas, title at the top (bold white setup, hook on a tilted slab in the platform colour), group logo or styled group name and speaker names under the window, a tall full-width window, captions in each speaker's colour at the window bottom that pop in, bracket notes for context, chat cards, stickers, a yellow tag under the window; about one shot per 1.3 s with punch-ins on key lines.",
+ "sources": [
+  "gibon-shorts",
+  "gibon-shorts-2",
+  "gibon-shorts-3",
+  "gibon-shorts-4"
+ ],
+ "why": {
+  "base": "gibon-shorts: the root every other set extends (canvas 1080x1920 60 fps, cut / audio rules, fonts, framing)",
+  "layout": "median of all sets: window top, height and caption height above the window bottom",
+  "title": "user 2026-12-06: the reference look (white heavy gothic + yellow line) reads mass-produced. Title only at the top: a large bold white setup line, then the hook on a slightly tilted slab in the main character colour (hair colour; no border - user), setup line in Pretendard ExtraBold (heavier than the first pick), else the platform colour (chzzk green, soop blue), else yellow; text dark or white by contrast; the two lines close but not touching",
+  "group": "user 2026-12-06: group and names under the window, apart from the title (fx.swap puts them on top). The group logo when the episode has one, else the group word in a heavy gothic with a vertical gradient (group colour -> white) as in 25 of 25 gibon-shorts-4 references; names under it in each speaker colour",
+  "line": "gibon-shorts-3 look as the default: speaker-colour gradient fill + black edge + white outer edge reads on any background (bright game screens too) and tells speakers apart (per-speaker colour is in 2 of 4 sets and the newest two)",
+  "lineSoft": "gibon-shorts-4 look kept as a choice: white fill, speaker-colour stroke - softer, for pastel scenes",
+  "enter": "gibon-shorts-3 entrance (rise 10 px + 4 % scale, 0.12 s) is the default of kind line (74 %, the most common share); user 2026-12-06 asked for variety, so every entrance and motion of the four sets is a named anim and every look of the four sets is a kind (<kind><n>) to choose per line",
+  "shout": "up-down shake of gibon-shorts-4 (2 of 3 sets that shake go up-down), moderate amplitude so the line stays readable",
+  "context": "small bracket note above the line (gibon-shorts-3, in 20 of 24) + black-on-white narration (gibon-shorts-4) + full-size bracket state captions in the line style (3 sets)",
+  "extras": "chat cards, picture pop and the pop sound (gibon-shorts-2); giant laugh (gibon-shorts-2); angry red gradient, pink handwriting, lyrics and the yellow tag under the window (gibon-shorts-4); date credit (gibon-shorts-3)",
+  "pacing": "medians of all sets (length, shot, longest pause, speech rate); speed-up rule of gibon-shorts-2 with the median rate as target",
+  "effects": "punch-in rate and size are medians (3 of 4 sets agree on about 12 per minute and 1.1-1.15); cut hit rgbSplit (gibon-shorts-4) and sticker (gibon-shorts-2) kept for key moments"
+ },
+ "layout": {
+  "window": {
+   "x": 0,
+   "y": 492,
+   "w": 1080
+  },
+  "cropAspect": 1.0976,
+  "face": [
+   540,
+   935
+  ],
+  "captionY": 1376,
+  "maxTextWidth": 1010,
+  "basis": "median of 4 sets (same yardstick): window top 492, height 984, caption 100 px above the window bottom"
+ },
+ "fonts": {
+  "round": {
+   "family": "BMJUA",
+   "file": [
+    "BMJUA.woff"
+   ],
+   "get": "cloud/setup.sh (fonts-archive mirror)",
+   "basis": "guess: closest of six heavy Korean fonts to the caption glyphs (rounded stroke ends, square bowls) compared side by side on one line"
+  },
+  "titleHeavy": {
+   "family": "PretendardExtraBold",
+   "file": [
+    "Pretendard-ExtraBold.otf"
+   ],
+   "get": "cloud/setup.sh (npm pretendard, OFL)"
+  },
+  "titleBold": {
+   "family": "IBMPlexSansKRBold",
+   "file": [
+    "IBMPlexSansKR-Bold.ttf"
+   ],
+   "get": "cloud/setup.sh (Google Fonts, OFL)"
+  },
+  "titleSlab": {
+   "family": "DoHyeon",
+   "file": [
+    "DoHyeon-Regular.ttf",
+    "DoHyeon.ttf"
+   ],
+   "get": "cloud/setup.sh (Google Fonts, OFL)"
+  }
+ },
+ "title": {
+  "size": 108,
+  "keyScale": 1.0,
+  "keyColor": "$accent",
+  "centerY": 270,
+  "lineGap": 1.32,
+  "bottomCenterY": 1600,
+  "gapToWindow": 52,
+  "accentDefault": "#F7FC22",
+  "platformColors": {
+   "chzzk": "#00E68E",
+   "soop": "#4A8CFF"
+  },
+  "setup": {
+   "font": "titleHeavy",
+   "size": 112,
+   "fill": "#FFFFFF",
+   "outline": null
+  },
+  "key": {
+   "font": "titleSlab",
+   "size": 136,
+   "outline": null,
+   "box": {
+    "fill": "$accent",
+    "text": "$ink",
+    "padX": 30,
+    "padY": 18,
+    "radius": 14,
+    "rot": -2.5
+   }
+  },
+  "group": null,
+  "basis": "design chosen by the user on stills (2026-12-06); platform colours are the app's platform tones (guess, not brand-measured); yellow = gibon-shorts-3 lemon (measured)"
+ },
+ "ident": {
+  "centerY": 1610,
+  "topCenterY": 250,
+  "gap": 28,
+  "gapToWindow": 52,
+  "stack": 150,
+  "logo": {
+   "h": 120,
+   "maxW": 560
+  },
+  "platformMark": {
+   "font": "titleHeavy",
+   "size": 92,
+   "tracking": 0.14,
+   "text": {
+    "chzzk": "CHZZK",
+    "soop": "SOOP"
+   },
+   "colors": {
+    "chzzk": "#00E68E",
+    "soop": "#4A8CFF"
+   },
+   "glow": {
+    "blur": 12,
+    "opacity": 0.5
+   },
+   "logo": {
+    "chzzk": "logos/chzzk.png",
+    "soop": "logos/soop.png"
+   },
+   "logoH": 96
+  },
+  "soloName": 132,
+  "date": {
+   "font": "body",
+   "size": 60,
+   "fill": "#E6E6E6",
+   "gap": 70
+  },
+  "group": {
+   "font": "title",
+   "size": 104,
+   "gradient": [
+    "$groupShift",
+    "$group",
+    "$groupPale"
+   ],
+   "glow": {
+    "color": "$group",
+    "blur": 14,
+    "opacity": 0.55
+   },
+   "outline": null
+  },
+  "name": {
+   "font": "round",
+   "size": 104,
+   "fill": "$accent",
+   "outline": {
+    "width": 5,
+    "color": "$point"
+   }
+  },
+  "basis": "group word style from 25 gibon-shorts-4 references (heavy gothic, vertical gradient); user 2026-12-06: one hue, no white - lighter group colour at the top to the group colour (fx.groupColor, else the main character colour). Group, second round: three stops (group colour hue-shifted 28 deg and lightened -> group colour -> pale tint 72 % to white, never white) + a soft glow in the group colour, closer to the reference lavender-to-pale feel. No group: the platform wordmark image (logos/chzzk.png = the official English wordmark from the CHZZK brand guide, green; logos/soop.png = the site logo for dark backgrounds; user 2026-12-06: English logos), the text mark only if the file is missing; no group and no platform: names alone, larger. Names: BMJUA in the speaker colour softened 15 % to white; edge by contrast (user): a vivid fill gets a pale edge of its own hue, a pale fill gets a strong edge (the point colour when it is saturated, else the fill darkened). Title and this block sit the same distance (GAP) from the window (user: match the top and bottom margins). Sizes checked on a still"
+ },
+ "brand": {
+  "background": null,
+  "credit": {
+   "format": "YYYY. MM. DD.",
+   "kind": "credit",
+   "share": "24 of 24",
+   "basis": "measured on 24 references (480x854 at 30 fps, scaled x2.25): a channel logo with the channel name (rows 663-690) and the broadcast date as 'YYYY. MM. DD.' (rows 705-718, centre 1601) centred under the window in every reference. The logo is the channel's own and is not copied - put your own logo with fx.json images if wanted."
+  },
+  "basis": "under the window: group and names (ident), then the date (gibon-shorts-3, 24 of 24) - optional; no comment line (user 2026-12-06)"
+ },
+ "captions": {
+  "defaultKind": "line",
+  "markColors": {
+   "yellow": "#F7FC22",
+   "red": "#F0303A",
+   "pink": "#FF8FA8",
+   "purple": "#B79CF2",
+   "mint": "#5EE6B5",
+   "sky": "#6FCFF5",
+   "blue": "#8E9CF1"
+  },
+  "speakerColors": {},
+  "anims": {
+   "still": {
+    "type": "fade",
+    "inMs": 0,
+    "use": "no entrance - plain lines between moving ones (gibon-shorts 1/2 plain lines)"
+   },
+   "fadeIn": {
+    "type": "fade",
+    "inMs": 60,
+    "use": "soft 60 ms fade (handwriting in gibon-shorts 4)"
+   },
+   "slideUp": {
+    "type": "slide",
+    "ms": 150,
+    "dy": 50,
+    "blur": 6,
+    "basis": "measured on 24 references: offset 20-45 px at 854 high (about 45-100 at 1920; 50 chosen), 3-5 frames at 29.97 fps with vertical motion blur",
+    "use": "slides up 50 px with blur (gibon-shorts 1) - a new topic, a punchline coming in"
+   },
+   "bounce": {
+    "type": "bounce",
+    "ms": 140,
+    "dy": -24,
+    "scale": 0.04,
+    "cycles": 1.5,
+    "basis": "measured on 21 references (480x854 at 30 fps): every caption line tracked frame by frame (ECC affine fit of the caption edge mask against the line's settled frame, 269 lines): 88 of 269 lines (33 %, in 21 of 21 references) enter with a short move that settles on the line's place - median 0.13 s (p25-p75 0.10-0.21), largest offset median 12.5 px at 1920 and 3 % scale; 42 of 88 wobble (two or more turns), 30 drop from above, 25 rise from below, 33 only scale. dy -24 / scale 0.04 / 200 ms sit a little above the median so the move reads at phone size (guess); 200 -> 140 ms (user 2026-12-06: entrances felt slow), near the measured median",
+    "use": "drops in and wobbles 1.5 times (gibon-shorts 2) - reactions, cute lines, other people"
+   },
+   "rise": {
+    "type": "bounce",
+    "ms": 120,
+    "dy": 10,
+    "scale": 0.04,
+    "cycles": 1,
+    "use": "rises 10 px and settles once (gibon-shorts 3) - the default speech entrance"
+   },
+   "settle": {
+    "type": "bounce",
+    "ms": 100,
+    "dy": -6,
+    "scale": 0.044,
+    "cycles": 0.25,
+    "use": "starts 4 % larger and settles without overshoot (gibon-shorts 4) - calm lines, narration"
+   },
+   "shake": {
+    "type": "shake",
+    "amp": 7,
+    "ampX": 3,
+    "ampY": 7,
+    "scale": 0.003,
+    "hold": 2,
+    "use": "up-down shake while shown (gibon-shorts 4) - panic, pain"
+   },
+   "shakeBig": {
+    "type": "shake",
+    "amp": 16,
+    "scale": 0.03,
+    "hold": 2,
+    "use": "large shake with scale jumps (gibon-shorts 2) - the loudest scream only"
+   },
+   "shakeSide": {
+    "type": "shake",
+    "amp": 8,
+    "ampX": 8,
+    "ampY": 2,
+    "scale": 0.01,
+    "hold": 2,
+    "use": "sideways shake (gibon-shorts 3) - trembling, cold, shivering"
+   }
+  },
+  "rules": {
+   "speakerColor": "every character's lines use her own colour (hair / image colour) as a gradient: light at the top, the colour at the bottom (some characters reversed). Give it per episode in fx.json speakerColors {name: '#hex'}; without one the line is white.",
+   "context": "the editor adds context in brackets as small white notes right above the caption ('(...)' - what happened, what the line means); the title states the situation",
+   "lines": "one short line at a time (two lines rare); trailing '...', '~', '?!', '♥' and ㅋㅋ / ㅠㅠ kept as spoken",
+   "brackets": "state and context also come as full-size captions in brackets in the speaker style - '(개삐짐)', '(분노의 오물오물)', '(교차 검증중)', '(...........)' for a silence; sound words too '(에잇)', '(철컥)' (seen on 24 references (caption strips every 0.8 s))",
+   "quotes": "text that is read out (a letter, a chat, a fan's words) or thought but not said goes in single quotes: ''털로 다 가려져있으니'', ''내 ○○ 내놔''",
+   "emphasis": "one risky or key word can turn red inside a line (a slip of the tongue) - «word|red»",
+   "songs": "sung parts get small plain white lyrics - kind lyric",
+   "angry": "a cold or angry line turns dark-to-bright red with a white edge - kind angry",
+   "cute": "a cute or drawn-out line can be pink handwriting - kind hand",
+   "narration": "the editor's narration is a black-on-white bracket line ('(보호 기간 끝남)', '(○○ 집 소개 중)') - kind narration (or the small note above the line, kind note)"
+  },
+  "kinds": {
+   "line": {
+    "font": "round",
+    "size": 123,
+    "color": "#FFFFFF",
+    "lightMix": 0.55,
+    "look": [
+     {
+      "z": 1,
+      "stroke": {
+       "width": 13,
+       "color": "#FFFFFF"
+      }
+     },
+     {
+      "z": 2,
+      "stroke": {
+       "width": 7,
+       "color": "#020003"
+      }
+     },
+     {
+      "z": 3,
+      "fill": {
+       "y0": -0.42,
+       "y1": 0.38,
+       "stops": [
+        [
+         0,
+         "$light"
+        ],
+        [
+         1,
+         "$color"
+        ]
+       ]
+      }
+     }
+    ],
+    "anim": {
+     "type": "bounce",
+     "ms": 120,
+     "dy": 10,
+     "scale": 0.04,
+     "cycles": 1,
+     "basis": "measured on 24 references (480x854 at 30 fps, scaled x2.25): 418 caption lines tracked frame by frame (ECC affine of the edge mask against the settled line): 74 % enter with a short move (in 24 of 24), 20 % still, 6 % shake the whole time; entrance median 3 frames (p25-p75 2-5), scale change median 2.9 % (p75 4.6 %), starts lower and rises (142 of 188 with a vertical start offset), offset median 3.4 px at 480 (p75 4.5 -> 10 px at 1080), 35 % wobble once. Checked on edge overlays (6 lines). ms / dy take the p75 so it shows on a phone (guess)."
+    },
+    "basis": "measured on 24 references (480x854 at 30 fps, scaled x2.25): edge box height median 53 rows (p25-p75 50-60) for one line; fill = vertical gradient (lavender line: top #DCC7F4, middle #C8A9F2, bottom #AA7FE8 = the colour mixed about 55 % to white at the top; pink and blue lines use their own colours), black edge #020003 about 3 px at 480 (7 at 1080) and a white outer edge about 2-3 px (13 total) outside it (pixel profiles on 6 lines)",
+    "use": "every spoken line - the colour comes from the speaker"
+   },
+   "react": {
+    "font": "round",
+    "size": 140,
+    "color": "#FFFFFF",
+    "lightMix": 0.55,
+    "look": [
+     {
+      "z": 1,
+      "stroke": {
+       "width": 13,
+       "color": "#FFFFFF"
+      }
+     },
+     {
+      "z": 2,
+      "stroke": {
+       "width": 7,
+       "color": "#020003"
+      }
+     },
+     {
+      "z": 3,
+      "fill": {
+       "y0": -0.42,
+       "y1": 0.38,
+       "stops": [
+        [
+         0,
+         "$light"
+        ],
+        [
+         1,
+         "$color"
+        ]
+       ]
+      }
+     }
+    ],
+    "anim": {
+     "type": "bounce",
+     "ms": 120,
+     "dy": 10,
+     "scale": 0.04,
+     "cycles": 1,
+     "basis": "measured on 24 references (480x854 at 30 fps, scaled x2.25): 418 caption lines tracked frame by frame (ECC affine of the edge mask against the settled line): 74 % enter with a short move (in 24 of 24), 20 % still, 6 % shake the whole time; entrance median 3 frames (p25-p75 2-5), scale change median 2.9 % (p75 4.6 %), starts lower and rises (142 of 188 with a vertical start offset), offset median 3.4 px at 480 (p75 4.5 -> 10 px at 1080), 35 % wobble once. Checked on edge overlays (6 lines). ms / dy take the p75 so it shows on a phone (guess)."
+    },
+    "use": "a short shout or punch line (guess: the same design a little larger; seen once in the middle of the window)"
+   },
+   "lineSoft": {
+    "font": "round",
+    "size": 128,
+    "color": "#B0B0B0",
+    "lightMix": 0.82,
+    "look": [
+     {
+      "z": 1,
+      "stroke": {
+       "width": 12,
+       "color": "#FFFFFF"
+      }
+     },
+     {
+      "z": 2,
+      "stroke": {
+       "width": 9,
+       "color": "$color"
+      }
+     },
+     {
+      "z": 3,
+      "fill": {
+       "y0": -0.42,
+       "y1": 0.38,
+       "stops": [
+        [
+         0,
+         "#FFFFFF"
+        ],
+        [
+         1,
+         "$light"
+        ]
+       ]
+      }
+     }
+    ],
+    "anim": {
+     "type": "bounce",
+     "ms": 100,
+     "dy": -6,
+     "scale": 0.044,
+     "cycles": 0.25,
+     "basis": "measured on 25 references (480x854 at 30 fps, scaled x2.25): 337 caption lines tracked frame by frame (ECC affine of the white-edge mask against the settled line): 62 % enter with a short move (in 24 of 25), 26 % still, 12 % shake the whole time; entrance median 3 frames (p25-p75 2-6); they start larger and settle (start scale median 1.044, p75 1.078; 82 larger vs 9 smaller) and a little higher (centre offset median 2.8 px at 480 -> 6 at 1080, 126 higher vs 35 lower); 15 % wobble once. cycles 0.25 = settle without overshoot."
+    },
+    "basis": "measured on 25 references (480x854 at 30 fps, scaled x2.25): edge box 55 rows for one line; pixel profiles on 4 lines (pink, blue, gold, magenta): thin white outer edge about 1 px at 480, stroke in the speaker colour about 4 px (9 at 1080), fill white at the top turning to a pale tint at the bottom (blue line: white -> #D7E9FF); speaker colours seen #E866AF pink, #294FDB blue, #DBC26F gold, magenta",
+    "use": "every spoken line - the colour comes from the speaker"
+   },
+   "shout": {
+    "font": "round",
+    "size": 128,
+    "color": "#FFFFFF",
+    "lightMix": 0.55,
+    "look": [
+     {
+      "z": 1,
+      "stroke": {
+       "width": 13,
+       "color": "#FFFFFF"
+      }
+     },
+     {
+      "z": 2,
+      "stroke": {
+       "width": 7,
+       "color": "#020003"
+      }
+     },
+     {
+      "z": 3,
+      "fill": {
+       "y0": -0.42,
+       "y1": 0.38,
+       "stops": [
+        [
+         0,
+         "$light"
+        ],
+        [
+         1,
+         "$color"
+        ]
+       ]
+      }
+     }
+    ],
+    "anim": {
+     "type": "shake",
+     "amp": 7,
+     "ampX": 3,
+     "ampY": 7,
+     "scale": 0.003,
+     "hold": 2,
+     "basis": "measured on 25 references (480x854 at 30 fps, scaled x2.25): 37 of 337 lines (12 %, in 15 of 25) shake the whole time: up-down median 2.9 px at 480 (7 at 1080), sideways 1.2 (3), scale 0.3 %"
+    },
+    "use": "screaming, panic, being flustered"
+   },
+   "angry": {
+    "font": "round",
+    "size": 128,
+    "color": "#DC0000",
+    "look": [
+     {
+      "z": 1,
+      "stroke": {
+       "width": 12,
+       "color": "#1A0004"
+      }
+     },
+     {
+      "z": 2,
+      "stroke": {
+       "width": 8,
+       "color": "#FFFFFF"
+      }
+     },
+     {
+      "z": 3,
+      "fill": {
+       "y0": -0.42,
+       "y1": 0.38,
+       "stops": [
+        [
+         0,
+         "#5D0008"
+        ],
+        [
+         1,
+         "#DC0000"
+        ]
+       ]
+      }
+     }
+    ],
+    "anim": {
+     "type": "bounce",
+     "ms": 100,
+     "dy": -6,
+     "scale": 0.044,
+     "cycles": 0.25,
+     "basis": "measured on 25 references (480x854 at 30 fps, scaled x2.25): 337 caption lines tracked frame by frame (ECC affine of the white-edge mask against the settled line): 62 % enter with a short move (in 24 of 25), 26 % still, 12 % shake the whole time; entrance median 3 frames (p25-p75 2-6); they start larger and settle (start scale median 1.044, p75 1.078; 82 larger vs 9 smaller) and a little higher (centre offset median 2.8 px at 480 -> 6 at 1080, 126 higher vs 35 lower); 15 % wobble once. cycles 0.25 = settle without overshoot."
+    },
+    "basis": "measured on 25 references (480x854 at 30 fps, scaled x2.25): one line profiled: fill dark red #5D0008 at the top to #DC0000 at the bottom, white stroke, dark outer edge (seen in 2 of 25)",
+    "use": "a cold, scary or angry line"
+   },
+   "narration": {
+    "font": "round",
+    "size": 120,
+    "fill": "#101010",
+    "look": [
+     {
+      "z": 1,
+      "stroke": {
+       "width": 10,
+       "color": "#FFFFFF"
+      }
+     },
+     {
+      "z": 2,
+      "fill": "#101010"
+     }
+    ],
+    "anim": {
+     "type": "bounce",
+     "ms": 100,
+     "dy": -6,
+     "scale": 0.044,
+     "cycles": 0.25,
+     "basis": "measured on 25 references (480x854 at 30 fps, scaled x2.25): 337 caption lines tracked frame by frame (ECC affine of the white-edge mask against the settled line): 62 % enter with a short move (in 24 of 25), 26 % still, 12 % shake the whole time; entrance median 3 frames (p25-p75 2-6); they start larger and settle (start scale median 1.044, p75 1.078; 82 larger vs 9 smaller) and a little higher (centre offset median 2.8 px at 480 -> 6 at 1080, 126 higher vs 35 lower); 15 % wobble once. cycles 0.25 = settle without overshoot."
+    },
+    "basis": "seen on 25 references: black text with a thick white edge in brackets for the editor's narration (in about 6 of 25); size guess",
+    "use": "the editor's narration in brackets: what is going on"
+   },
+   "note": {
+    "font": "body",
+    "size": 58,
+    "fill": "#FFFFFF",
+    "outline": {
+     "width": 5,
+     "color": "#101010"
+    },
+    "wrap": [
+     "(",
+     ")"
+    ],
+    "y": 1283,
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "basis": "measured on 24 references (480x854 at 30 fps, scaled x2.25): small white text with a thin black outline in brackets right above the caption (in about 20 of 24 (seen on 24 references (caption strips every 0.8 s))); ink about 18 rows at 480 vs 42 for a caption -> size about 0.45 of a line; position about 40 rows above the caption (guess from frames)",
+    "use": "the editor's context: what just happened or what the speaker means ('(삐져서 대답이 짧아진 딸)', '(마이크 ON)')"
+   },
+   "handPink": {
+    "font": "hand",
+    "size": 118,
+    "fill": "#FFC3DC",
+    "outline": {
+     "width": 5,
+     "color": "#E0508C"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 60
+    },
+    "basis": "seen on 25 references: pink handwriting for cute drawn-out lines (2 of 25); colours and size guess",
+    "use": "cute or babyish lines"
+   },
+   "lyric": {
+    "font": "body",
+    "size": 62,
+    "fill": "#FFFFFF",
+    "shadow": {
+     "color": "rgba(0,0,0,0.7)",
+     "offset": 3
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "basis": "seen on 25 references: sung parts get small plain white lyrics with a soft shadow (1 of 25); size guess from the strip (about half a caption)",
+    "use": "song lyrics"
+   },
+   "laugh": {
+    "font": "bodyBold",
+    "size": 380,
+    "fill": "#FFFFFF",
+    "outline": {
+     "width": 14,
+     "color": "#101010"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "giant 'ㅋ ㅋ' filling the window for a big laugh (one or two characters, 0.3-0.8 s)",
+    "basis": "measured on 21 references: white 'ㅋ' about half the window height with a heavy black outline over the picture (two references, frame strips; size read off frames)"
+   },
+   "cutePink": {
+    "font": "bodyBold",
+    "fill": "#DC648B",
+    "outline": {
+     "width": 7,
+     "color": "#FFFFFF"
+    },
+    "size": 128,
+    "basis": "measured on 21 references (480x854 at 30 fps): pink fill #DC648B with a white edge, no dark outer edge (measured on one frame)",
+    "anim": {
+     "type": "bounce",
+     "ms": 200,
+     "dy": -24,
+     "scale": 0.04,
+     "cycles": 1.5,
+     "basis": "measured on 21 references (480x854 at 30 fps): every caption line tracked frame by frame (ECC affine fit of the caption edge mask against the line's settled frame, 269 lines): 88 of 269 lines (33 %, in 21 of 21 references) enter with a short move that settles on the line's place - median 0.13 s (p25-p75 0.10-0.21), largest offset median 12.5 px at 1920 and 3 % scale; 42 of 88 wobble (two or more turns), 30 drop from above, 25 rise from below, 33 only scale. dy -24 / scale 0.04 / 200 ms sit a little above the median so the move reads at phone size (guess)"
+    }
+   },
+   "tag": {
+    "font": "bodyBold",
+    "size": 92,
+    "fill": "#F3D512",
+    "y": 1532,
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "basis": "measured on 25 references (480x854 at 30 fps, scaled x2.25): ink rows 674-703 (centre 1548), flat yellow (median #F3D512, row profile), heavy gothic without an outline; size by ink height (guess on the font)",
+    "use": "one short comment under the window for the whole video (fx.json labels from 0 to the end): a reaction ('ㅋㅋㅋㅋ', '레전드 ㅋㅋ') or a hook ('마지막 미친 ..')"
+   },
+   "credit": {
+    "font": "body",
+    "size": 60,
+    "fill": "#E6E6E6",
+    "y": 1776,
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "the broadcast date 'YYYY. MM. DD.' under the window for the whole video (fx.json labels, from 0)"
+   },
+   "line1": {
+    "font": "bodyBold",
+    "size": 120,
+    "fill": "#FFFFFF",
+    "outline": {
+     "width": 8,
+     "color": "#101010"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "line of 기본 쇼츠 1 - neutral dialogue of the streamer",
+    "basis": "measured on nine references (480x854, scaled x2.25): white fill, black outline; ink about 45/854 tall -> size 120 (renderer size = line box); font guess"
+   },
+   "speaker1": {
+    "font": "body",
+    "size": 64,
+    "fill": "#FFFFFF",
+    "box": {
+     "pad": 14,
+     "color": "rgba(0,0,0,0.82)"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "speaker of 기본 쇼츠 1 - someone else talking: «name|colour» | line",
+    "basis": "measured on nine references (480x854, scaled x2.25): black box about 43/854 tall (97 px), white text, the name in a per-person colour before a bar; font guess"
+   },
+   "angry1": {
+    "font": "angry",
+    "size": 130,
+    "fill": "#E01E28",
+    "outline": {
+     "width": 9,
+     "color": "#101010"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "angry of 기본 쇼츠 1 - anger, scolding, sarcasm ('지금 장난해요?', '그만 좀 해 x2')",
+    "basis": "measured on nine references (480x854, scaled x2.25): red fill (median #811C23 in the compressed frame, read as a pure red), black outline; font guess (Gowun Batang Bold, IoU 0.53)"
+   },
+   "cute1": {
+    "font": "cute",
+    "size": 130,
+    "fill": "#FFFFFF",
+    "outline": {
+     "width": 7,
+     "color": "#E8667E"
+    },
+    "glow": {
+     "width": 16,
+     "color": "rgba(255,143,168,0.55)"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "cute of 기본 쇼츠 1 - affection, aegyo, pleading - often ends with ♥",
+    "basis": "measured on nine references (480x854, scaled x2.25): white fill with a pink outline and soft pink glow, slanted rounded bold; colours sampled (outline about #B25465 in the compressed frame); font and slant guess"
+   },
+   "cutePink1": {
+    "font": "cute",
+    "size": 130,
+    "fill": "#F28B8D",
+    "outline": {
+     "width": 7,
+     "color": "#FFFFFF"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "cutePink of 기본 쇼츠 1 - a sweet request said loudly ('같이 가요-!')",
+    "basis": "measured on nine references (480x854, scaled x2.25): pink fill (median #EA8B8D) with a white outline; font guess"
+   },
+   "react1": {
+    "font": "bodyBold",
+    "size": 150,
+    "fill": "#FFFFFF",
+    "outline": {
+     "width": 10,
+     "color": "#101010"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "react of 기본 쇼츠 1 - surprise, a punch line, '어..?'",
+    "basis": "measured on nine references (480x854, scaled x2.25): larger white caption with a heavy outline (guess on size)"
+   },
+   "narr1": {
+    "font": "bodyBold",
+    "size": 76,
+    "fill": "#F8FF72",
+    "box": {
+     "pad": 14,
+     "color": "rgba(0,0,0,0.85)"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "narr of 기본 쇼츠 1 - the editor's comment in brackets: '(멘붕 온 사장님)'",
+    "basis": "measured on nine references (480x854, scaled x2.25): yellow text in a black box (guess on size)",
+    "wrap": [
+     "(",
+     ")"
+    ]
+   },
+   "sound1": {
+    "font": "bodyBold",
+    "size": 100,
+    "fill": "#FFFFFF",
+    "outline": {
+     "width": 8,
+     "color": "#101010"
+    },
+    "wrap": [
+     "(",
+     ")"
+    ],
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "sound of 기본 쇼츠 1 - sounds and actions: (한숨), (웃음)",
+    "basis": "measured on nine references (480x854, scaled x2.25): white bracketed line, smaller than dialogue (guess on size)"
+   },
+   "context1": {
+    "font": "bodyBold",
+    "size": 66,
+    "fill": "#111111",
+    "box": {
+     "pad": 18,
+     "color": "#FFFFFF"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "context of 기본 쇼츠 1 - the situation in the first 1-3 s ('아이템 빌려주는 사장님')",
+    "basis": "measured on nine references (480x854, scaled x2.25): white box with a black border, black text, lower part of the window; border not drawn by the renderer (guess)"
+   },
+   "hook1": {
+    "font": "titleKey",
+    "size": 150,
+    "fill": "#F8FF72",
+    "outline": {
+     "width": 9,
+     "color": "#101010"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "hook of 기본 쇼츠 1 - a big yellow headline over the picture ('유형 분석', '1초 컷'); a small white line may sit above it",
+    "basis": "measured on nine references (480x854, scaled x2.25): yellow fill, black outline, slanted; size guess"
+   },
+   "hand1": {
+    "use": "hand of 기본 쇼츠 1 - inner thoughts, trailing or drawn-out lines",
+    "font": "hand",
+    "size": 124,
+    "fill": "#FFFFFF",
+    "outline": {
+     "width": 7,
+     "color": "#1E2A3A"
+    },
+    "shadow": {
+     "offset": 3,
+     "color": "rgba(0,0,0,0.56)"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 40
+    }
+   },
+   "talk1": {
+    "font": "body",
+    "size": 64,
+    "fill": "#FFFFFF",
+    "box": {
+     "pad": 14,
+     "color": "rgba(0,0,0,0.6)"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "talk of 기본 쇼츠 1 - dialogue in a scene with several people: a translucent dark box, white text, the speaker's name in a small solid tag above the box's left edge. The renderer does not draw the tag yet - write the name inline («name|colour» | line) until it does.",
+    "basis": "measured on fifteen more references of the same layout (480x854, scaled x2.25): box rows 576-619 of 854 (43 rows = 97 px, centre about 1343, 20 px lower than the solid 'speaker' box); text ink about 25/854 tall like 'speaker'; tag rows about 554-570 (36 px) at x about 83; box alpha guess (background shows through)"
+   },
+   "line2": {
+    "font": "bodyBold",
+    "size": 128,
+    "fill": "#FFFFFF",
+    "outline": {
+     "width": 8,
+     "color": "#101010"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "line of 기본 쇼츠 2 - neutral dialogue of the streamer",
+    "basis": "measured on 21 references (480x854 at 30 fps, scaled x2.25): single-line ink 31/854 vs 29 in gibon-shorts -> size 128 from 120; name tag = a dark translucent box at the window's left (x about 18/480 -> 40), about 77x28/854 (173x63), white text, its bottom about 4 px over the caption ink (measured on close-ups; box alpha guess); the name tag goes on the default kind only (user 2026-12-01: only the basic caption of each preset carries the streamer name)",
+    "tag": {
+     "font": "body",
+     "size": 34,
+     "fill": "#FFFFFF",
+     "box": "rgba(28,28,28,0.78)",
+     "padX": 22,
+     "padY": 14,
+     "x": 40,
+     "gap": 4
+    }
+   },
+   "other2": {
+    "font": "bodyBold",
+    "size": 128,
+    "look": [
+     {
+      "z": 1,
+      "stroke": {
+       "width": 13,
+       "color": "#20193E"
+      }
+     },
+     {
+      "z": 2,
+      "stroke": {
+       "width": 7,
+       "color": "#FFFFFF"
+      }
+     },
+     {
+      "z": 3,
+      "fill": "#6B5BD6"
+     }
+    ],
+    "anim": {
+     "type": "bounce",
+     "ms": 200,
+     "dy": -24,
+     "scale": 0.04,
+     "cycles": 1.5,
+     "basis": "measured on 21 references (480x854 at 30 fps): every caption line tracked frame by frame (ECC affine fit of the caption edge mask against the line's settled frame, 269 lines): 88 of 269 lines (33 %, in 21 of 21 references) enter with a short move that settles on the line's place - median 0.13 s (p25-p75 0.10-0.21), largest offset median 12.5 px at 1920 and 3 % scale; 42 of 88 wobble (two or more turns), 30 drop from above, 25 rise from below, 33 only scale. dy -24 / scale 0.04 / 200 ms sit a little above the median so the move reads at phone size (guess)"
+    },
+    "use": "other of 기본 쇼츠 2 - another person's line (a guest, a colleague): coloured fill, white inner edge, dark outer edge",
+    "basis": "measured on 21 references (480x854 at 30 fps): purple fill with a white inner and a navy outer edge (outer median #20193E measured; fill read off frames, approximate)"
+   },
+   "shout2": {
+    "font": "bodyBold",
+    "size": 136,
+    "look": [
+     {
+      "z": 1,
+      "stroke": {
+       "width": 13,
+       "color": "#110710"
+      }
+     },
+     {
+      "z": 2,
+      "stroke": {
+       "width": 7,
+       "color": "#FFFFFF"
+      }
+     },
+     {
+      "z": 3,
+      "fill": "#D8235A"
+     }
+    ],
+    "anim": {
+     "type": "shake",
+     "amp": 16,
+     "scale": 0.03,
+     "hold": 2,
+     "basis": "measured on 21 references (480x854 at 30 fps): every caption line tracked frame by frame (ECC affine fit of the caption edge mask against the line's settled frame, 269 lines): 12 of 269 lines (7 references) move the whole time they are on screen - shouts and pain lines; vertical offset std median 6 px at 1920 (the loudest, a shout, about 18 px std with 4-5 % scale steps changing every 1-2 frames). amp 16 = uniform +-16 px (std about 9 px)"
+    },
+    "use": "shout of 기본 쇼츠 2 - shouting, denial ('아니야!!')",
+    "basis": "measured on 21 references (480x854 at 30 fps): red-pink fill, white inner edge, near-black outer edge (outer #110710 measured; fill approximate)"
+   },
+   "react2": {
+    "font": "bodyBold",
+    "size": 150,
+    "fill": "#FFFFFF",
+    "outline": {
+     "width": 10,
+     "color": "#101010"
+    },
+    "anim": {
+     "type": "bounce",
+     "inMs": 0,
+     "ms": 200,
+     "dy": -24,
+     "scale": 0.04,
+     "cycles": 1.5,
+     "basis": "measured on 21 references (480x854 at 30 fps): every caption line tracked frame by frame (ECC affine fit of the caption edge mask against the line's settled frame, 269 lines): 88 of 269 lines (33 %, in 21 of 21 references) enter with a short move that settles on the line's place - median 0.13 s (p25-p75 0.10-0.21), largest offset median 12.5 px at 1920 and 3 % scale; 42 of 88 wobble (two or more turns), 30 drop from above, 25 rise from below, 33 only scale. dy -24 / scale 0.04 / 200 ms sit a little above the median so the move reads at phone size (guess)"
+    },
+    "use": "react of 기본 쇼츠 2 - surprise, a punch line, '어..?'",
+    "basis": "measured on nine references (480x854, scaled x2.25): larger white caption with a heavy outline (guess on size)"
+   },
+   "shout3": {
+    "font": "round",
+    "size": 128,
+    "color": "#FFFFFF",
+    "lightMix": 0.55,
+    "look": [
+     {
+      "z": 1,
+      "stroke": {
+       "width": 13,
+       "color": "#FFFFFF"
+      }
+     },
+     {
+      "z": 2,
+      "stroke": {
+       "width": 7,
+       "color": "#020003"
+      }
+     },
+     {
+      "z": 3,
+      "fill": {
+       "y0": -0.42,
+       "y1": 0.38,
+       "stops": [
+        [
+         0,
+         "$light"
+        ],
+        [
+         1,
+         "$color"
+        ]
+       ]
+      }
+     }
+    ],
+    "anim": {
+     "type": "shake",
+     "amp": 8,
+     "ampX": 8,
+     "ampY": 2,
+     "scale": 0.01,
+     "hold": 2,
+     "basis": "measured on 24 references (480x854 at 30 fps, scaled x2.25): 23 of 418 lines (6 %, in 13 of 24) shake the whole time: sideways median 3.4 px at 480 (8 at 1080), up-down about 1 px, scale about 1 %"
+    },
+    "use": "shout of 기본 쇼츠 3 - screaming, panic, being flustered"
+   },
+   "shout4": {
+    "font": "round",
+    "size": 128,
+    "color": "#B0B0B0",
+    "lightMix": 0.82,
+    "look": [
+     {
+      "z": 1,
+      "stroke": {
+       "width": 12,
+       "color": "#FFFFFF"
+      }
+     },
+     {
+      "z": 2,
+      "stroke": {
+       "width": 9,
+       "color": "$color"
+      }
+     },
+     {
+      "z": 3,
+      "fill": {
+       "y0": -0.42,
+       "y1": 0.38,
+       "stops": [
+        [
+         0,
+         "#FFFFFF"
+        ],
+        [
+         1,
+         "$light"
+        ]
+       ]
+      }
+     }
+    ],
+    "anim": {
+     "type": "shake",
+     "amp": 7,
+     "ampX": 3,
+     "ampY": 7,
+     "scale": 0.003,
+     "hold": 2,
+     "basis": "measured on 25 references (480x854 at 30 fps, scaled x2.25): 37 of 337 lines (12 %, in 15 of 25) shake the whole time: up-down median 2.9 px at 480 (7 at 1080), sideways 1.2 (3), scale 0.3 %"
+    },
+    "use": "shout of 기본 쇼츠 4 - screaming, panic, laughing hard"
+   }
+  }
+ },
+ "chat": {
+  "height": 200,
+  "border": 10,
+  "radius": 46,
+  "borderColor": "#B1C1F9",
+  "fill": "#FFFFFF",
+  "textX": 250,
+  "padRight": 130,
+  "font": "body",
+  "size1": 62,
+  "size2": 54,
+  "textColor": "#111111",
+  "scale": 1.0,
+  "y": 700,
+  "maxWidth": 1000,
+  "icon": {
+   "file": "icons/chat_icon.png",
+   "box": [
+    14,
+    14,
+    172,
+    172
+   ]
+  },
+  "use": "viewer chat as cards (fx.json chats: [{from, to, lines: [text], x, y}]) - stacked 2-3 at a time over a darkened window, each card slightly shifted right of the one above",
+  "basis": "measured on 21 references (480x854 at 30 fps, scaled x2.25): white rounded card about 92/854 tall (207 px), lavender border (median #B1C1F9), a square icon tile on the left (blue to lavender, a yellow wedge; drawn here by tools/make_icons.py, not copied), black text ink about 20/854 tall (45 px -> size 62, guess on the ink/size ratio); seen in 7 of 21 (frame strips); checked on a still against a reference (first try at half size was too small)",
+  "popSec": 0.09,
+  "popBasis": "user 2026-12-06: chat cards came in slowly (scale 0.7 -> 1 linear over 0.14 s) - now 0.6 -> 1 in 0.09 s with a small overshoot (guess)"
+ },
+ "chatLooks": {
+  "chzzk": {
+   "name": "치지직",
+   "height": 230,
+   "bg": {
+    "file": "icons/chzzk_card.png",
+    "size": [
+     1260,
+     525
+    ],
+    "slice": [
+     470,
+     70
+    ]
+   },
+   "textX": 213,
+   "padRight": 40,
+   "font": "body",
+   "size1": 62,
+   "size2": 62,
+   "lineGap": 1.0,
+   "textAlign": "center",
+   "vAlign": "ink",
+   "textColor": "#000000",
+   "scale": 1,
+   "y": 700,
+   "maxWidth": 1000,
+   "popSec": 0.09,
+   "use": "fx.json chats entry \"look\": \"chzzk\" - card picture from the source, text stays live text (never bake text into an image)",
+   "basis": "user 2026-12-12: the supplied CHZZK chat screenshot with background and text removed is the card (left 470 px = rim + logo tile, right 70 px = corner cap, middle stretched; all three from the one picture so rim and white line up); font = the donation card font (user), no outline (user: letters looked smudged with one); text centred on its ink (user: top and bottom margins uneven); size guess"
+  }
+ },
+ "sounds": {
+  "pop": {
+   "file": "sfx/pop_up.wav",
+   "vol": -14.6,
+   "onChat": true,
+   "onImage": true,
+   "basis": "measured on 21 references: the one effect repeated across videos (10+ times in 8) is a rising pop when a chat card or an inserted picture pops in (9 of 9 checked on frames); about -5 dB under the speech (median of 6). Sound made by tools/make_sfx.py from those numbers; vol puts it 5 dB under the speech of a -16 LUFS finish (measured on one test)"
+  }
+ },
+ "pacing": {
+  "typicalTotalSec": 20,
+  "targetTotalSec": [
+   12,
+   35
+  ],
+  "shotMedianSec": 1.35,
+  "maxPauseSec": 0.41,
+  "speedUp": {
+   "minSyllablesPerSec": 6.2,
+   "target": 7.7,
+   "rule": "if the speech is slower than the references' lower quarter (min), speed the whole video up (edit.json speed, atempo keeps pitch) so the speech rate reaches the references' centre (target). Measure with tools/speech_rate.py",
+   "basis": "median speech rate of the sets where it could be measured (7.7, 7.3, 7.86); the floor rule of gibon-shorts-2"
+  },
+  "basis": "medians of every set (same yardstick)"
+ },
+ "effects": {
+  "animation": {
+   "punchIn": "12.1 per minute, median z 1.13",
+   "push": "5.05 per minute",
+   "cutHit": "new effect rgbSplit (fx.json {type:'rgbSplit', at:[line]} ): on some cuts one blurred frame, then red and blue pulled apart for about 4 frames and back together, with a punch-in. Seen on 2 of 4 checked blurred cuts (frame strips); the automatic count failed (the split is local, not a whole-frame shift) - rate not measured, use on a few key cuts (guess)",
+   "captionIn": "65 % of lines enter with a short move (median of sets)"
+  },
+  "sticker": {
+   "tool": "python tools/sticker.py <episode> <source sec> <out.png> (isnet-anime cut-out + white outline)",
+   "look": "the streamer's avatar cut out of one frame, thick white outline, laid over the window while the window behind is blurred; marks next to the face (presets/gibon-shorts-2/icons: exclaim, sparkle, sweat, question, lines, anger)",
+   "basis": "measured on 21 references (480x854 at 30 fps, scaled x2.25): seen in frame strips (2 fps) - a surprised line gets the cut-out face with '!!' and sparkles over a blurred game screen; counts not measured"
+  },
+  "basis": "medians of every set (same yardstick)"
+ },
+ "guidance": [
+  "Title only at the top: setup / «hook|yellow». The slab takes the main character's hair colour (fx.json speakerColors; main = fx.json \"main\", else the first speakerColors entry) with its point colour as the edge (fx.json pointColors); without them the platform colour (edit.json \"platform\": chzzk | soop), else yellow. No situation text under the window.",
+  "Under the window: the group (fx.json \"group\"; \"groupLogo\" = a logo file in the episode folder when one exists; \"groupColor\" for the gradient) and the speakers' names (fx.json \"names\", else caption speakers). fx.json \"swap\": true puts them on top and the title below.",
+  "Every line in the speaker's colour: set fx.json speakerColors per person (hair or image colour). Use lineSoft for a softer look on pastel scenes.",
+  "Lines pop in and sit at one height; panicked lines shake (kind shout); a giant ㅋㅋ (laugh) for a big laugh.",
+  "Vary the captions (user 2026-12-06): every look of 기본 쇼츠 1-4 is a kind here (curated names, plus <kind><n> = that kind of set n, e.g. line1, shout2, other2, cute1, hook1, sound1, talk1) and every entrance / motion is a named anim (captions.anims: still, fadeIn, slideUp, bounce, rise, settle, shake, shakeBig, shakeSide). Choose per line by what the line does (calm, reaction, punchline, scream, cute, aside, sound); give one line another entrance with fx.json {\"type\": \"anim\", \"name\": \"<anim>\", \"at\": [\"<line>\"]}. No single kind or anim for a whole video; avoid more than three lines in a row with the same anim; keep one look per speaker colour so speakers stay apart.",
+  "Context: a small bracket note above the line (note) or black-on-white narration (narration); state captions in brackets in the speaker style.",
+  "Edit at about one shot per 1.4 s with a punch-in on key lines (z about 1.13); mark one or two key cuts with rgbSplit.",
+  "Chat or donation cards as cards (fx.json chats - they get the pop sound); a cut-out sticker for a big reaction.",
+  "Date under the names only when the source is a VOD (its broadcast date) or the user gave a date: fx.json \"date\": \"YYYY. MM. DD.\"; otherwise no date."
+ ],
+ "basis": "integrated from 4 measured presets (gibon-shorts, gibon-shorts-2, gibon-shorts-3, gibon-shorts-4); see why and docs/기본쇼츠_통합분석.md"
+}

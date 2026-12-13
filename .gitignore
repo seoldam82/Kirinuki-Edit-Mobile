@@ -1,0 +1,51 @@
+# Kirinuki-Edit - 올리는 것: 프로그램 · 프롬프트를 돌리는 소스 코드
+# 빼는 것 (2026-10-01: 프로젝트, 영상, 비공개 프리셋):
+
+# 프로젝트 · 편 폴더 · 영상
+/projects/
+/edit/
+/edited/
+/jobs/
+*.mp4
+*.mkv
+*.mov
+*.wav
+*.m4a
+*.mp3
+
+# 비공개 프리셋 · 채널 전용 스타일
+/presets/
+/dashboard/styles/_legacy_ko/
+/docs/*_caption_styles.ass
+
+# 그림 자료 (다른 채널 캡처 · 사진 · いらすとや)
+/assets/
+/docs/테스트쇼츠_참고분석/img/
+/docs/테스트쇼츠_참고분석/img2/
+
+# 따로 받은 저장소 · 이 컴퓨터 설정
+/davinci-resolve-mcp/
+/.mcp.json
+.claude/settings.local.json
+
+# 만들어지는 것 · 백업
+node_modules/
+.bundle/
+__pycache__/
+*.pyc
+venv/
+*.bak
+*.bak[0-9]*
+*.tmp.mkv
+/dashboard/_t.txt
+
+# Remotion 이 실행 폴더마다 받는 Chrome (521MB)
+.remotion/
+cloud/.ready
+
+# 비공개 저장소 Kirinuki-Edit-Secret/KE-M 로 옮긴 것 (2026-12-05) - 다시 올리지 않기
+/PROGRESS.md
+/memo.txt
+/mobile/*.png
+/docs/editing-style.md
+/docs/whisper_transcribe.py

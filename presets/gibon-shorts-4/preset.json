@@ -1,0 +1,345 @@
+{
+ "id": "gibon-shorts-4",
+ "name": "기본 쇼츠 4",
+ "extends": "gibon-shorts",
+ "version": 1,
+ "visibility": "private",
+ "description": "Black canvas, a group-name line (lavender to white, only when the edit prompt names the group) over a one-line white title, a tall full-width window, captions at the window bottom in a round heavy font: white fill fading to a pale speaker tint, a thick stroke in the speaker's colour and a thin white edge; lines drop in slightly large and settle; a yellow one-line comment under the window for the whole video.",
+ "layout": {
+  "window": {
+   "x": 0,
+   "y": 520,
+   "w": 1080
+  },
+  "cropAspect": 1.1111,
+  "face": [
+   540,
+   950
+  ],
+  "captionY": 1408,
+  "maxTextWidth": 1010,
+  "basis": "measured on 25 references (480x854 at 30 fps, scaled x2.25): window rows 231-663 of 854 in 21 of 25 (the rest within 13 rows), full width -> 1080x972 at y 520; single-line caption edge box height median 55 rows (p25-p75 44-62), centre median 625/854 (p25-p75 621-630) -> 1406; two-line captions 22 % of samples. captionY by ratio to gibon-shorts-3 (same font guess) - check on a still."
+ },
+ "fonts": {
+  "round": {
+   "family": "BMJUA",
+   "file": [
+    "BMJUA.woff"
+   ],
+   "get": "cloud/setup.sh (fonts-archive mirror)",
+   "basis": "guess: closest of six heavy Korean fonts to the caption glyphs (rounded stroke ends, square bowls) compared side by side on one line"
+  }
+ },
+ "title": {
+  "size": 135,
+  "keyScale": 1.0,
+  "keyColor": "#F7FC22",
+  "centerY": 426,
+  "lineGap": 0.92,
+  "maxWidth": 1040,
+  "group": {
+   "size": 150,
+   "centerY": 281,
+   "gradient": [
+    "#ABB0FD",
+    "#FFFFFF"
+   ],
+   "maxWidth": 900,
+   "basis": "measured on 25 references (480x854 at 30 fps, scaled x2.25): first line ink rows 106-154 (centre 292 at 1920), the same short text in 25 of 25, colour a vertical gradient from #ABB0FD at the top to white at the bottom (row profile); size by ink height against the white line (guess on the font).",
+   "use": "the group the people belong to. Never a preset default: the episode gives it (edit prompt -> fx.json \"group\"); with none the line is left out."
+  },
+  "basis": "measured on 25 references (480x854 at 30 fps, scaled x2.25): white line ink rows 172-215 (centre 435 at 1920), one line in 25 of 25 nearly as wide as the canvas (x 6-470); size by ink height (guess on the font). Still check: same font for both lines, so the size comes from the group line's ink ratio (150 -> 48 rows) -> 135 for 43 rows; a long title shrinks to maxWidth. Group line ink 111-159 vs 106-154 in the reference -> centerY 292 -> 281; title centre 197 vs 193 -> 435 -> 426."
+ },
+ "brand": {
+  "background": null,
+  "tag": {
+   "kind": "tag",
+   "share": "25 of 25",
+   "basis": "measured on 25 references (480x854 at 30 fps, scaled x2.25): a short yellow comment line under the window for the whole video (ink rows 674-703, centre 1548), e.g. a reaction word or the hook"
+  },
+  "basis": "measured on 25 references (480x854 at 30 fps, scaled x2.25): black canvas; under the window only the yellow comment line."
+ },
+ "captions": {
+  "defaultKind": "line",
+  "markColors": {
+   "yellow": "#F3D512",
+   "red": "#DC0000"
+  },
+  "speakerColors": {},
+  "rules": {
+   "speakerColor": "every character's lines use her own colour (hair / image colour) as the stroke; the fill is white fading to a pale tint of the same colour. Give it per episode in fx.json speakerColors {name: '#hex'}; without one the stroke is grey.",
+   "context": "the editor's narration is a black-on-white bracket line ('(보호 기간 끝남)', '(○○ 집 소개 중)') - kind narration",
+   "lines": "one short line at a time (two lines in about 1 of 5 samples); trailing '..', '~', '?', '!!', '♡' kept as spoken; a small aside can sit in brackets inside the line '(진으로)'",
+   "brackets": "state captions in brackets in the speaker style: '(2트)', '(스읍)', '(웃참)', '(실패)', '(만족)'",
+   "songs": "sung parts get small plain white lyrics - kind lyric",
+   "angry": "a cold or angry line turns dark-to-bright red with a white edge - kind angry",
+   "cute": "a cute or drawn-out line can be pink handwriting - kind hand",
+   "basis": "seen on 25 references (caption strips every 1 s)"
+  },
+  "kinds": {
+   "line": {
+    "font": "round",
+    "size": 128,
+    "color": "#B0B0B0",
+    "lightMix": 0.82,
+    "look": [
+     {
+      "z": 1,
+      "stroke": {
+       "width": 12,
+       "color": "#FFFFFF"
+      }
+     },
+     {
+      "z": 2,
+      "stroke": {
+       "width": 9,
+       "color": "$color"
+      }
+     },
+     {
+      "z": 3,
+      "fill": {
+       "y0": -0.42,
+       "y1": 0.38,
+       "stops": [
+        [
+         0,
+         "#FFFFFF"
+        ],
+        [
+         1,
+         "$light"
+        ]
+       ]
+      }
+     }
+    ],
+    "anim": {
+     "type": "bounce",
+     "ms": 100,
+     "dy": -6,
+     "scale": 0.044,
+     "cycles": 0.25,
+     "basis": "measured on 25 references (480x854 at 30 fps, scaled x2.25): 337 caption lines tracked frame by frame (ECC affine of the white-edge mask against the settled line): 62 % enter with a short move (in 24 of 25), 26 % still, 12 % shake the whole time; entrance median 3 frames (p25-p75 2-6); they start larger and settle (start scale median 1.044, p75 1.078; 82 larger vs 9 smaller) and a little higher (centre offset median 2.8 px at 480 -> 6 at 1080, 126 higher vs 35 lower); 15 % wobble once. cycles 0.25 = settle without overshoot."
+    },
+    "basis": "measured on 25 references (480x854 at 30 fps, scaled x2.25): edge box 55 rows for one line; pixel profiles on 4 lines (pink, blue, gold, magenta): thin white outer edge about 1 px at 480, stroke in the speaker colour about 4 px (9 at 1080), fill white at the top turning to a pale tint at the bottom (blue line: white -> #D7E9FF); speaker colours seen #E866AF pink, #294FDB blue, #DBC26F gold, magenta",
+    "use": "every spoken line - the colour comes from the speaker"
+   },
+   "shout": {
+    "font": "round",
+    "size": 128,
+    "color": "#B0B0B0",
+    "lightMix": 0.82,
+    "look": [
+     {
+      "z": 1,
+      "stroke": {
+       "width": 12,
+       "color": "#FFFFFF"
+      }
+     },
+     {
+      "z": 2,
+      "stroke": {
+       "width": 9,
+       "color": "$color"
+      }
+     },
+     {
+      "z": 3,
+      "fill": {
+       "y0": -0.42,
+       "y1": 0.38,
+       "stops": [
+        [
+         0,
+         "#FFFFFF"
+        ],
+        [
+         1,
+         "$light"
+        ]
+       ]
+      }
+     }
+    ],
+    "anim": {
+     "type": "shake",
+     "amp": 7,
+     "ampX": 3,
+     "ampY": 7,
+     "scale": 0.003,
+     "hold": 2,
+     "basis": "measured on 25 references (480x854 at 30 fps, scaled x2.25): 37 of 337 lines (12 %, in 15 of 25) shake the whole time: up-down median 2.9 px at 480 (7 at 1080), sideways 1.2 (3), scale 0.3 %"
+    },
+    "use": "screaming, panic, laughing hard"
+   },
+   "angry": {
+    "font": "round",
+    "size": 128,
+    "color": "#DC0000",
+    "look": [
+     {
+      "z": 1,
+      "stroke": {
+       "width": 12,
+       "color": "#1A0004"
+      }
+     },
+     {
+      "z": 2,
+      "stroke": {
+       "width": 8,
+       "color": "#FFFFFF"
+      }
+     },
+     {
+      "z": 3,
+      "fill": {
+       "y0": -0.42,
+       "y1": 0.38,
+       "stops": [
+        [
+         0,
+         "#5D0008"
+        ],
+        [
+         1,
+         "#DC0000"
+        ]
+       ]
+      }
+     }
+    ],
+    "anim": {
+     "type": "bounce",
+     "ms": 100,
+     "dy": -6,
+     "scale": 0.044,
+     "cycles": 0.25,
+     "basis": "measured on 25 references (480x854 at 30 fps, scaled x2.25): 337 caption lines tracked frame by frame (ECC affine of the white-edge mask against the settled line): 62 % enter with a short move (in 24 of 25), 26 % still, 12 % shake the whole time; entrance median 3 frames (p25-p75 2-6); they start larger and settle (start scale median 1.044, p75 1.078; 82 larger vs 9 smaller) and a little higher (centre offset median 2.8 px at 480 -> 6 at 1080, 126 higher vs 35 lower); 15 % wobble once. cycles 0.25 = settle without overshoot."
+    },
+    "basis": "measured on 25 references (480x854 at 30 fps, scaled x2.25): one line profiled: fill dark red #5D0008 at the top to #DC0000 at the bottom, white stroke, dark outer edge (seen in 2 of 25)",
+    "use": "a cold, scary or angry line"
+   },
+   "hand": {
+    "font": "hand",
+    "size": 118,
+    "fill": "#FFC3DC",
+    "outline": {
+     "width": 5,
+     "color": "#E0508C"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 60
+    },
+    "basis": "seen on 25 references: pink handwriting for cute drawn-out lines (2 of 25); colours and size guess",
+    "use": "cute or babyish lines"
+   },
+   "lyric": {
+    "font": "body",
+    "size": 62,
+    "fill": "#FFFFFF",
+    "shadow": {
+     "color": "rgba(0,0,0,0.7)",
+     "offset": 3
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "basis": "seen on 25 references: sung parts get small plain white lyrics with a soft shadow (1 of 25); size guess from the strip (about half a caption)",
+    "use": "song lyrics"
+   },
+   "tag": {
+    "font": "bodyBold",
+    "size": 92,
+    "fill": "#F3D512",
+    "y": 1548,
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "basis": "measured on 25 references (480x854 at 30 fps, scaled x2.25): ink rows 674-703 (centre 1548), flat yellow (median #F3D512, row profile), heavy gothic without an outline; size by ink height (guess on the font)",
+    "use": "one short comment under the window for the whole video (fx.json labels from 0 to the end): a reaction ('ㅋㅋㅋㅋ', '레전드 ㅋㅋ') or a hook ('마지막 미친 ..')"
+   },
+   "narration": {
+    "font": "round",
+    "size": 120,
+    "fill": "#101010",
+    "look": [
+     {
+      "z": 1,
+      "stroke": {
+       "width": 10,
+       "color": "#FFFFFF"
+      }
+     },
+     {
+      "z": 2,
+      "fill": "#101010"
+     }
+    ],
+    "anim": {
+     "type": "bounce",
+     "ms": 100,
+     "dy": -6,
+     "scale": 0.044,
+     "cycles": 0.25,
+     "basis": "measured on 25 references (480x854 at 30 fps, scaled x2.25): 337 caption lines tracked frame by frame (ECC affine of the white-edge mask against the settled line): 62 % enter with a short move (in 24 of 25), 26 % still, 12 % shake the whole time; entrance median 3 frames (p25-p75 2-6); they start larger and settle (start scale median 1.044, p75 1.078; 82 larger vs 9 smaller) and a little higher (centre offset median 2.8 px at 480 -> 6 at 1080, 126 higher vs 35 lower); 15 % wobble once. cycles 0.25 = settle without overshoot."
+    },
+    "basis": "seen on 25 references: black text with a thick white edge in brackets for the editor's narration (in about 6 of 25); size guess",
+    "use": "the editor's narration in brackets: what is going on"
+   }
+  }
+ },
+ "pacing": {
+  "typicalTotalSec": 21,
+  "targetTotalSec": [
+   11,
+   45
+  ],
+  "shotMedianSec": 1.47,
+  "maxPauseSec": 0.45,
+  "speedUp": {
+   "target": 7.86,
+   "basis": "measured on 25 references (480x854 at 30 fps, scaled x2.25): syllable nuclei per second of speech time median 7.86 (p25-p75 6.74-8.52); speech is only 33 % of the time (songs, game sound), so the number is rough"
+  },
+  "basis": "measured on 25 references (480x854 at 30 fps, scaled x2.25): length 11.0-45.5 s (median 21.1). Picture changes (uniform counter) 29.8 per minute, shot median 1.47 s. Pauses (>= 0.15 s) 16 per minute, 8 % of the time, median 0.27 s, longest median 0.45 s. Level floor (quietest 5 %) median -33.5 dB."
+ },
+ "effects": {
+  "animation": {
+   "punchIn": "11.8 per minute (in 23 of 25), median z 1.11 (p25-p75 1.08-1.15), one-frame jumps",
+   "punchOut": "7.8 per minute back out (median 0.91)",
+   "push": "4.5 per minute, about 0.35 s, to about 1.10",
+   "pull": "4.1 per minute, to about 0.94",
+   "pan": "2.1 per minute",
+   "flash": "in 5 of 25",
+   "blur": "blurred frames in 22 of 25",
+   "cutHit": "new effect rgbSplit (fx.json {type:'rgbSplit', at:[line]} ): on some cuts one blurred frame, then red and blue pulled apart for about 4 frames and back together, with a punch-in. Seen on 2 of 4 checked blurred cuts (frame strips); the automatic count failed (the split is local, not a whole-frame shift) - rate not measured, use on a few key cuts (guess)",
+   "shake": "window shake not confirmed (the detector's hits are avatar and game movement)",
+   "captionIn": "62 % of lines drop in (see kinds.line.anim); 12 % shake",
+   "basis": "measured on 25 references (480x854 at 30 fps, scaled x2.25): per-frame window motion (ORB similarity fit, tools/ref_anim/motion.py rows 231-585), same counting as gibon-shorts-3"
+  },
+  "sound": {
+   "effects": "not searched separately (guess: none, like gibon-shorts-3)",
+   "bed": "music or game sound under much of the video (speech only 33 % of the time)",
+   "basis": "measured on 25 references (480x854 at 30 fps, scaled x2.25)"
+  },
+  "observed": {
+   "inserts": "game screens and chat as they are, a '♡' alone as a caption, a small '* name n' label above a line (1 of 25)",
+   "basis": "seen on 25 references (caption strips every 1 s)"
+  }
+ },
+ "guidance": [
+  "Title: one white line saying the situation; the group-name line above it only when the edit prompt names a group (fx.json \"group\").",
+  "Every line in the speaker's colour as a thick stroke: set fx.json speakerColors for each person (hair or image colour).",
+  "Under the window one short yellow comment for the whole video (fx.json labels, kind tag, from 0 to the end).",
+  "Captions drop in (4 % large, 6 px high, 0.1 s) and sit at one height; panicked or laughing lines shake up and down.",
+  "Edit at about one change per 1.5 s with a punch-in (z about 1.1) on key lines and cut back out often; mark a few key cuts with rgbSplit.",
+  "Narration in black-on-white brackets (narration), cold lines in red (angry), cute lines in pink handwriting (hand), songs as small lyrics (lyric)."
+ ],
+ "basis": "measured on 25 references (480x854 at 30 fps, scaled x2.25)"
+}

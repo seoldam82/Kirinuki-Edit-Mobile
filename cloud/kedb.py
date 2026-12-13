@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+import json, os, sys, argparse, mimetypes, urllib.request
+
+BASE = os.environ.get("KEDB_URL", "https://ke-m.vercel.app")
+
+
+def call(op, **kw):
+    req = urllib.request.Request(BASE + "/api/agent", data=json.dumps({"op": op, **kw}).encode(),
+                                 headers={"content-type": "application/json",
+                                          "authorization": "Bearer " + os.environ.get("KEDB_TOKEN", "proxy-injected")})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        sys.exit(f"kedb {op}: HTTP {e.code} {e.read()[:300].decode('utf8', 'replace')}")
+
+
+def val(s):
+    return json.load(open(s[1:], encoding="utf8")) if s.startswith("@") else json.loads(s)
+
+
+def main():
+    a = argparse.ArgumentParser()
+    a.add_argument("op"); a.add_argument("args", nargs="*")
+    a.add_argument("--merge", action="store_true"); a.add_argument("--order"); a.add_argument("--desc", action="store_true")
+    a.add_argument("--limit", type=int, default=50); a.add_argument("--type"); a.add_argument("--state")
+    a.add_argument("--kind", default="out", choices=["src", "ref", "pv", "dl", "out", "mdl", "etc"])
+    a.add_argument("--dry", action="store_true"); a.add_argument("--force", action="store_true"); a.add_argument("--quick", action="store_true")
+    o = a.parse_args(); x = o.args
+    if o.op == "whoami": out = call("whoami")
+    elif o.op == "queue": out = call("queue")
+    elif o.op == "dequeue": out = call("dequeue", rid=x[0])
+    elif o.op == "progress":
+        import time
+        d = call("get", path="requests/" + x[0]).get("data") or {}
+        now = int(time.time() * 1000); e = {"at": now, "text": x[1]}
+        if o.state: e["state"] = o.state
+        up = {"progress": x[1], "log": ((d.get("log") or []) + [e])[-60:], "updatedAt": now}
+        if o.state: up["state"] = o.state
+        if o.state == "error": up["error"] = x[1]
+        out = call("update", path="requests/" + x[0], data=up)
+    elif o.op == "get": out = call("get", path=x[0])
+    elif o.op == "list": out = call("list", path=x[0], orderBy=o.order, desc=o.desc, limit=o.limit)
+    elif o.op == "set": out = call("set", path=x[0], data=val(x[1]), merge=o.merge)
+    elif o.op == "update": out = call("update", path=x[0], data=val(x[1]))
+    elif o.op == "delete": out = call("delete", path=x[0])
+    elif o.op == "upload":
+        fn = x[-1]
+        typ = o.type or mimetypes.guess_type(fn)[0] or "application/octet-stream"
+        r = call("putUrl", type=typ, size=os.path.getsize(fn), kind=o.kind)
+        with open(fn, "rb") as f:
+            up = urllib.request.Request(r["putUrl"], data=f.read(), method="PUT", headers={"content-type": typ})
+        urllib.request.urlopen(up, timeout=600).read()
+        out = {"id": r["id"], "size": os.path.getsize(fn)}
+    elif o.op == "download":
+        urllib.request.urlretrieve(call("getUrl", id=x[0])["url"], x[1]); out = {"ok": True, "out": x[1]}
+    elif o.op == "sweep": out = call("sweep", dry=o.dry, force=o.force, quick=o.quick)
+    elif o.op == "rmfile": out = call("removeFile", id=x[0])
+    else: sys.exit("unknown op " + o.op)
+    print(json.dumps(out, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

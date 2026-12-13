@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>편집 관리 대시보드</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/ai.css">
+<link rel="stylesheet" href="css/editor.css">
+<link rel="stylesheet" href="css/feedback.css">
+<link rel="stylesheet" href="css/projects.css">
+<link rel="stylesheet" href="css/useredit.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-pointer" viewBox="0 0 24 24"><path d="M5 3l14 8-6.2 1.6L16 20l-2.6 1.2-3.2-7.4L5 18z"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7H4V2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 7.5A8 8 0 1 1 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 7h5V2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 7.5A8 8 0 1 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-ripple" viewBox="0 0 24 24"><rect x="2" y="7" width="6" height="10" rx="1"/><rect x="10" y="7" width="5" height="10" rx="1" opacity=".55"/><path d="M17 12h5M19.5 9.5L22 12l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-tostart" viewBox="0 0 24 24"><rect x="4" y="5" width="2.4" height="14"/><path d="M20 5v14L8 12z"/></symbol>
+    <symbol id="i-toend" viewBox="0 0 24 24"><rect x="17.6" y="5" width="2.4" height="14"/><path d="M4 5v14l12-7z"/></symbol>
+    <symbol id="i-prevedit" viewBox="0 0 24 24"><path d="M12 5v14L3 12zM21 5v14l-9-7z"/></symbol>
+    <symbol id="i-nextedit" viewBox="0 0 24 24"><path d="M12 5v14l9-7zM3 5v14l9-7z"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="5" rx="1"/><rect x="2" y="11" width="12" height="4" rx="1"/><rect x="15" y="11" width="7" height="4" rx="1"/><rect x="2" y="17" width="20" height="3" rx="1" opacity=".55"/><path d="M9 2v20" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-ai" viewBox="0 0 24 24"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3z"/><path d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2z"/><path d="M5 14l.6 1.7 1.7.6-1.7.7L5 18.6 4.4 17l-1.7-.7 1.7-.6L5 14z"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="8" cy="5" r="2.4"/><circle cx="15" cy="12" r="2.4"/><circle cx="10" cy="19" r="2.4"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="M16 12l5-3v10l-5-3z"/></symbol>
+    <symbol id="i-audio" viewBox="0 0 24 24"><path d="M4 10h3l4-4v12l-4-4H4z"/><path d="M15 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-caption" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M6.5 12.5h5M6.5 15.5h11M13 12.5h4.5" stroke="#12141a" stroke-width="1.8" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="i-sfx" viewBox="0 0 24 24"><path d="M3 13h2.5l2-6 3 14 3-11 2 3H21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5l13 7.5-13 7.5z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4.2" height="16" rx="1"/><rect x="14" y="4" width="4.2" height="16" rx="1"/></symbol>
+    <symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="18" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 16L18 4M16.5 16L6 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9A1.5 1.5 0 0 1 18.5 16H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M7.5 8h9M7.5 11.5h6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 20L19 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 5h7v7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-region" viewBox="0 0 24 24"><rect x="3" y="5" width="12" height="9" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 2.4"/><path d="M13 17.5h8v4h-8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M13.6 17.2L10 14.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-line" viewBox="0 0 24 24"><path d="M4 20L20 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-curve" viewBox="0 0 24 24"><path d="M3.5 18.5c3.5 0 4-11 8.5-11s5 7.5 8 7.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M17 11.6l3.4 3.4-3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-eraser" viewBox="0 0 24 24"><path d="M8 19l-4-4a1.8 1.8 0 0 1 0-2.6l7.4-7.4a1.8 1.8 0 0 1 2.6 0l4.4 4.4a1.8 1.8 0 0 1 0 2.6L12 19z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 19h11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sync" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6M20 12a8 8 0 0 1-13.7 5.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M18 3v4h-4M6 21v-4h4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="3" width="12" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 19v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h1" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 3v6h7V3M8 21v-6h8v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M12 16V4m0 0L8 8m4-4l4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12m0 0l-4-4m4 4l4-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 20h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-analyze" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M16 16l5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M8.5 11.5l1.8 1.8 3.4-3.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-apply" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-log" viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h10M4 20h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-prompt" viewBox="0 0 24 24"><path d="M4 6l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 17h8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-lang" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-render" viewBox="0 0 24 24"><path d="M3 17V7l7 5-7 5z"/><rect x="12" y="6" width="9" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-csv" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 9h18M9 9v11M15 9v11" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 10h3l4-4v12l-4-4H4z"/><path d="M15 10l5 5M20 10l-5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="15.5" r="1.5"/></symbol>
+    <symbol id="i-magnet" viewBox="0 0 24 24"><path d="M5 4v8a7 7 0 0 0 14 0V4h-4.5v8a2.5 2.5 0 0 1-5 0V4H5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 8h4.5M14.5 8H19" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M8 10l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l8 4.5-8 4.5-8-4.5L12 3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M4 12.5l8 4.5 8-4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M17.5 18v5M15 20.5h5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 10h3.5L12 6v12l-4.5-4H4z"/><path d="M15.5 9.5a3.6 3.6 0 0 1 0 5M18 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-fx" viewBox="0 0 24 24"><path d="M4 20L15 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M17 3l.9 2.1L20 6l-2.1.9L17 9l-.9-2.1L14 6l2.1-.9zM8 4l.6 1.4L10 6l-1.4.6L8 8l-.6-1.4L6 6l1.4-.6zM19 13l.6 1.4 1.4.6-1.4.6L19 17l-.6-1.4L17 15l1.4-.6z"/></symbol>
+    <symbol id="i-fx-zoom" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l5 5M10.5 7.5v6M7.5 10.5h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-fx-pushin" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".5"/><rect x="8" y="8.5" width="8" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 5.5l3 3M19.5 5.5l-3 3M4.5 18.5l3-3M19.5 18.5l-3-3" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-fx-pushout" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="8" y="8.5" width="8" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".5"/><path d="M8 8.5l-3-3M16 8.5l3-3M8 15.5l-3 3M16 15.5l3 3" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-fx-shake" viewBox="0 0 24 24"><rect x="7" y="5" width="10" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 8v8M20 8v8M1.5 10v4M22.5 10v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-fx-blur" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="5.5" r="1.4" opacity=".7"/><circle cx="12" cy="18.5" r="1.4" opacity=".7"/><circle cx="5.5" cy="12" r="1.4" opacity=".7"/><circle cx="18.5" cy="12" r="1.4" opacity=".7"/><circle cx="7" cy="7" r="1" opacity=".45"/><circle cx="17" cy="7" r="1" opacity=".45"/><circle cx="7" cy="17" r="1" opacity=".45"/><circle cx="17" cy="17" r="1" opacity=".45"/></symbol>
+    <symbol id="i-fx-t-dissolve" viewBox="0 0 24 24"><rect x="2" y="6" width="12" height="12" rx="1.5" opacity=".9"/><rect x="10" y="6" width="12" height="12" rx="1.5" opacity=".45"/></symbol>
+    <symbol id="i-fx-t-black" viewBox="0 0 24 24"><rect x="2" y="6" width="7" height="12" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="9" y="6" width="6" height="12" fill="#000" stroke="currentColor" stroke-width="1.2"/><rect x="15" y="6" width="7" height="12" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-fx-t-white" viewBox="0 0 24 24"><rect x="2" y="6" width="7" height="12" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="9" y="6" width="6" height="12" fill="#fff" stroke="currentColor" stroke-width="1.2"/><rect x="15" y="6" width="7" height="12" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-fx-t-wipe" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="3" y="5" width="9" height="14" rx="1.5" opacity=".6"/><path d="M12 3v18" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-fx-t-slide" viewBox="0 0 24 24"><rect x="9" y="5" width="13" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="2" y="5" width="7" height="14" rx="1.5" opacity=".6"/><path d="M13 12h6m-2.5-2.5L19 12l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-fx-t-circle" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="4.5" opacity=".7"/></symbol>
+    <symbol id="i-fx-mono" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z"/></symbol>
+    <symbol id="i-fx-flash" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-2 8 9-12h-7z"/></symbol>
+    <symbol id="i-fx-vig" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><ellipse cx="12" cy="12" rx="5.5" ry="4" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".6"/></symbol>
+    <symbol id="i-fx-flip" viewBox="0 0 24 24"><path d="M12 3v18" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/><path d="M10 6L3 18h7zM14 6l7 12h-7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="i i-lg brand-mark"><use href="#i-render"/></svg>
+    <span>편집 관리 대시보드</span>
+  </div>
+
+  <button class="pchip" id="projChip" title="프로젝트 매니저 열기">
+    <svg class="i"><use href="#i-folder"/></svg>
+    <span class="pchip-txt">
+      <span class="pchip-name">이름 없는 프로젝트</span>
+      <span class="pchip-sub">스타일 없음</span>
+    </span>
+  </button>
+
+  <nav class="maintabs" role="tablist">
+    <button class="mtab is-active" data-view="ai" role="tab">
+      <svg class="i"><use href="#i-ai"/></svg><span>AI 편집</span>
+    </button>
+    <button class="mtab" data-view="edit" role="tab">
+      <svg class="i"><use href="#i-edit"/></svg><span>사용자 편집</span>
+    </button>
+  </nav>
+
+  <div class="topbar-actions">
+    <span class="srv-state is-off" id="srvState" title="로컬 서버 없음"><i class="dot"></i></span>
+    <button class="btn btn-ghost btn-icon" id="btnProjSave" title="프로젝트 저장 (Ctrl+S)"><svg class="i"><use href="#i-save"/></svg></button>
+    <div class="menu-wrap">
+      <button class="btn btn-ghost btn-icon" id="btnMenu" title="메뉴"><svg class="i"><use href="#i-menu"/></svg></button>
+      <div class="menu menu-right" id="mainMenu" hidden>
+        <button data-act="new"><svg class="i"><use href="#i-plus"/></svg>새 프로젝트 추가</button>
+        <button data-act="manager"><svg class="i"><use href="#i-grid"/></svg>프로젝트 매니저</button>
+        <hr>
+        <button data-act="save"><svg class="i"><use href="#i-save"/></svg>프로젝트 저장<span class="kbd">Ctrl+S</span></button>
+        <button data-act="import"><svg class="i"><use href="#i-open"/></svg>프로젝트 불러오기</button>
+        <button data-act="export"><svg class="i"><use href="#i-down"/></svg>파일로 내보내기</button>
+        <hr>
+        <button data-act="clear"><svg class="i"><use href="#i-trash"/></svg>이 프로젝트 비우기</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="view is-active" id="view-ai">
+  <div class="ai-grid">
+
+    <section class="panel" id="paneStyle">
+      <div class="panel-head">
+        <div class="subtabs" role="tablist">
+          <button class="stab is-active" data-stab="apply" role="tab">
+            <svg class="i"><use href="#i-apply"/></svg><span>스타일 적용</span>
+          </button>
+          <button class="stab" data-stab="analyze" role="tab">
+            <svg class="i"><use href="#i-analyze"/></svg><span>스타일 분석</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="panel-body stab-body" data-stab-body="analyze">
+        <div class="field">
+          <label class="field-label"><svg class="i"><use href="#i-folder"/></svg>원본 파일 / 폴더</label>
+          <div class="dropzone" data-dz="analyze.src" data-hint="원본"></div>
+        </div>
+        <div class="field">
+          <label class="field-label"><svg class="i"><use href="#i-folder"/></svg>편집본 파일 / 폴더</label>
+          <div class="dropzone" data-dz="analyze.edited" data-hint="편집본"></div>
+        </div>
+
+        <div class="field">
+          <label class="field-label">스타일 이름</label>
+          <input type="text" class="input" id="styleName" placeholder="예: 기본 숏폼 v3">
+        </div>
+
+        <div class="row-actions">
+          <button class="btn btn-primary" id="btnAnalyze" title="스타일 분석"><svg class="i"><use href="#i-analyze"/></svg><span>스타일 분석</span></button>
+          <button class="btn" id="btnAnalyzeSave" title="작업 JSON"><svg class="i"><use href="#i-down"/></svg><span>작업 JSON</span></button>
+        </div>
+
+        <details class="foldout">
+          <summary>분석 결과 등록</summary>
+          <textarea class="input mono" id="analyzeResult" rows="6" placeholder="{ &quot;name&quot;: &quot;기본 숏폼 v3&quot;, &quot;cut&quot;: {}, &quot;caption&quot;: {} }"></textarea>
+          <div class="row-actions">
+            <button class="btn btn-primary btn-sm" id="btnStyleRegister"><svg class="i"><use href="#i-plus"/></svg><span>스타일 목록에 등록</span></button>
+          </div>
+        </details>
+
+        <div class="field grow">
+          <label class="field-label">등록된 스타일</label>
+          <ul class="style-list" id="styleList"></ul>
+        </div>
+      </div>
+
+      <div class="panel-body stab-body is-active" data-stab-body="apply">
+        <div class="field">
+          <label class="field-label"><svg class="i"><use href="#i-folder"/></svg>편집 대상 파일 / 폴더</label>
+          <div class="dropzone" data-dz="apply.target" data-hint="원본"></div>
+        </div>
+
+        <div class="field">
+          <label class="field-label"><svg class="i"><use href="#i-file"/></svg>소스 파일 / 폴더 <span class="tag">선택</span></label>
+          <div class="dropzone" data-dz="apply.assets" data-hint="그림 · 효과음 · 캡처"></div>
+        </div>
+
+        <div class="field">
+          <label class="field-label">스타일 선택</label>
+          <select class="input" id="styleSelect"></select>
+          <p class="hint" id="styleMeta">스타일 없음</p>
+        </div>
+
+        <div class="field">
+          <label class="field-label">화면 비율</label>
+          <div class="seg aspect-seg" id="aspectSeg">
+            <button type="button" data-aspect="" title="기본">기본</button>
+            <button type="button" data-aspect="9:16" title="세로">9:16</button>
+            <button type="button" data-aspect="16:9" title="가로">16:9</button>
+            <button type="button" data-aspect="1:1" title="정사각형">1:1</button>
+            <button type="button" data-aspect="4:5" title="세로">4:5</button>
+          </div>
+        </div>
+
+        <div class="field grow">
+          <div class="out-head">
+            <label class="field-label">출력 예정</label>
+            <div class="seg out-mode" id="outMode" hidden>
+              <button type="button" data-mode="each" title="따로"><svg class="i"><use href="#i-grid"/></svg><span>따로</span></button>
+              <button type="button" data-mode="merge" title="하나로"><svg class="i"><use href="#i-layers"/></svg><span>하나로</span></button>
+            </div>
+          </div>
+          <ul class="output-list" id="outputList"></ul>
+        </div>
+
+        <div class="row-actions">
+          <button class="btn btn-primary" id="btnApply" title="스타일 적용"><svg class="i"><use href="#i-apply"/></svg><span>스타일 적용</span></button>
+          <button class="btn" id="btnApplySave"><svg class="i"><use href="#i-down"/></svg><span>작업 JSON</span></button>
+        </div>
+      </div>
+    </section>
+
+    <div class="gutter gutter-x" id="gAiC1" title="드래그: 너비 조절 · 더블클릭: 기본값"><i></i></div>
+
+    <div class="fb-grid">
+      <div class="fb-main">
+      <section class="panel" id="paneVideo">
+        <div class="panel-head">
+          <h2 class="panel-title"><svg class="i"><use href="#i-video"/></svg><span>영상</span></h2>
+          <div class="head-actions">
+            <div class="fbtools" role="toolbar">
+              <button class="btn btn-icon btn-sm is-toggle is-on" data-tool="pick" title="선택"><svg class="i"><use href="#i-eye"/></svg></button>
+              <i class="fbtools-sep"></i>
+              <button class="btn btn-icon btn-sm is-toggle" data-tool="note" title="메모"><svg class="i"><use href="#i-note"/></svg></button>
+              <button class="btn btn-icon btn-sm is-toggle" data-tool="region" title="영역 메모"><svg class="i"><use href="#i-region"/></svg></button>
+              <i class="fbtools-sep"></i>
+              <button class="btn btn-icon btn-sm is-toggle" data-tool="line" title="선"><svg class="i"><use href="#i-line"/></svg></button>
+              <button class="btn btn-icon btn-sm is-toggle" data-tool="arrow" title="화살표 (직선)"><svg class="i"><use href="#i-arrow"/></svg></button>
+              <button class="btn btn-icon btn-sm is-toggle" data-tool="curve" title="곡선 화살표"><svg class="i"><use href="#i-curve"/></svg></button>
+              <i class="fbtools-sep"></i>
+              <button class="btn btn-icon btn-sm btn-quiet-danger" id="btnFbClear" title="모두 지우기"><svg class="i"><use href="#i-eraser"/></svg></button>
+            </div>
+            <select class="input input-sm" id="fbLang" title="어느 완성본을 볼지"></select>
+          </div>
+        </div>
+        <div class="panel-body video-body">
+          <div class="fb-stage-wrap">
+            <div class="fb-stage" id="fbStage">
+              <video id="fbVideo" playsinline></video>
+              <svg class="fb-draw" id="fbDraw" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <marker id="fbArrowHead" viewBox="0 0 10 10" refX="9" refY="5"
+                          markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                    <path d="M0 0L10 5L0 10z" fill="currentColor"/>
+                  </marker>
+                </defs>
+                <g id="fbShapes"></g>
+              </svg>
+              <div class="fb-cards" id="fbCards"></div>
+              <div class="fb-pins" id="fbPins"></div>
+              <div class="fb-empty" id="fbEmpty">완성본 없음</div>
+            </div>
+          </div>
+          <div class="transport fb-transport">
+            <button class="btn btn-icon" id="fbPlay" title="재생 / 일시정지 (Space)"><svg class="i"><use href="#i-play"/></svg></button>
+            <span class="tc" id="fbNow">0:00.00</span>
+            <span class="tc-sep">/</span>
+            <span class="tc tc-dim" id="fbTotal">0:00.00</span>
+            <div class="fb-scrub"><div class="fb-scrub-bar" id="fbScrub"><i class="fb-scrub-fill" id="fbScrubFill"></i></div></div>
+            <label class="btn btn-icon is-toggle is-on" id="fbVolBtn" title="소리">
+              <input type="checkbox" id="fbVol" checked hidden><svg class="i"><use href="#i-vol"/></svg>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <div class="gutter" id="gFbR2" title="드래그: 크기 조절 · 더블클릭: 기본값"><i></i></div>
+
+        <div class="fb-side">
+        <section class="panel" id="panePromptFb">
+          <div class="panel-head">
+            <h2 class="panel-title"><svg class="i"><use href="#i-prompt"/></svg><span>지시</span></h2>
+            <div class="head-actions">
+              <button class="btn btn-ai btn-sm" id="btnFbEdit" title="재편집"><svg class="i"><use href="#i-ai"/></svg><span>재편집</span></button>
+              <button class="btn btn-ghost btn-sm" id="btnFbCopy" title="복사"><svg class="i"><use href="#i-copy"/></svg></button>
+            </div>
+          </div>
+          <div class="panel-body prompt-body">
+            <textarea class="input fb-prompt" id="fbPrompt" rows="3"
+                      placeholder="지시"></textarea>
+            <p class="hint"><span id="promptChars">0</span>자 · <span id="promptTokens">0</span> 토큰</p>
+            <div class="prompt-opts">
+              <svg class="i" title="자막 언어"><use href="#i-lang"/></svg>
+              <input type="text" class="input input-sm" id="langInput" placeholder="자막 언어 (ko, en, ja)">
+              <select class="input input-sm" id="aiPolicy" title="AI 호출">
+              <option value="on-demand" selected>필요할 때만</option>
+              <option value="always">단계마다 호출</option>
+              <option value="manual">호출 안 함</option>
+              </select>
+            </div>
+            <div class="lang-chips" id="langChips"></div>
+          </div>
+        </section>
+        <section class="panel" id="paneNotes">
+          <div class="panel-head">
+        <h2 class="panel-title"><svg class="i"><use href="#i-note"/></svg><span>메모</span></h2>
+      </div>
+      <div class="panel-body notes-body"><div class="fb-notes" id="fbNotes"></div></div>
+    </section>
+
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="fb-legacy" hidden>
+    <section class="panel" id="paneSrc">
+      <div class="panel-head">
+        <h2 class="panel-title"><svg class="i"><use href="#i-folder"/></svg><span>추가 소스</span></h2>
+        <div class="head-actions">
+          <button class="btn btn-ghost btn-sm" id="btnSrcClear" title="비우기"><svg class="i"><use href="#i-trash"/></svg></button>
+        </div>
+      </div>
+      <div class="panel-body src-body">
+        <div class="dropzone dropzone-sm" data-dz="feedback.src" data-hint="영상 · 소리 · 그림"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="paneSubs">
+      <div class="panel-head">
+        <div class="itabs" role="tablist">
+          <button class="itab is-active" data-sub="src" role="tab">원본</button>
+          <button class="itab" data-sub="out" role="tab">편집</button>
+        </div>
+        <label class="fb-ripple is-on" id="fbRipple" title="리플">
+          <input type="checkbox" checked><span class="sw" aria-hidden="true"></span><span class="lb">리플</span>
+        </label>
+      </div>
+      <div class="panel-body subs-body subs-line" id="subsAll"></div>
+    </section>
+  </div>
+</main>
+
+<div class="modal-backdrop" id="modalBackdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3 id="modalTitle">제목</h3>
+      <button class="btn btn-ghost btn-sm" id="modalClose"><svg class="i"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<main class="view" id="view-edit">
+  <div class="ue-grid">
+    <section class="ue-pane ue-pool">
+      <div class="ue-head ue-ptabs"><button class="ue-ptab is-on" data-ptab="src"><svg class="i"><use href="#i-folder"/></svg><span>소스</span></button><button class="ue-ptab" data-ptab="fx"><svg class="i"><use href="#i-fx"/></svg><span>이펙트</span></button><span class="ue-fill"></span>
+        <button class="ue-btn ue-btn-sm" id="ueAddFolder" title="소스 폴더 추가"><svg class="i"><use href="#i-plus"/></svg><span>폴더 추가</span></button></div>
+      <div class="ue-bins" id="ueBins"></div>
+      <div class="ue-fxlib" id="ueFxLib" hidden></div>
+    </section>
+    <section class="ue-pane ue-vpane">
+      <div class="ue-head ue-vhead"><span>타임라인 <i class="ue-tag" id="ueTag" hidden title="렌더 전">렌더 전</i></span><span class="ue-tc" id="ueTc">00:00:00:00</span></div>
+      <div class="ue-viewer" id="ueViewer"><div class="ue-msg" id="ueEmpty">프로젝트 없음</div></div>
+      <div class="ue-transport">
+        <button class="ue-btn" id="ueStart" title="처음으로 (Home)"><svg class="i"><use href="#i-tostart"/></svg></button><button class="ue-btn" id="uePrev" title="앞 편집 점 (위 화살표)"><svg class="i"><use href="#i-prevedit"/></svg></button>
+        <button class="ue-btn ue-play" id="uePlay" title="재생 / 멈춤 (Space)"><svg class="i"><use href="#i-play"/></svg></button>
+        <button class="ue-btn" id="ueNext" title="다음 편집 점 (아래 화살표)"><svg class="i"><use href="#i-nextedit"/></svg></button><button class="ue-btn" id="ueEnd" title="끝으로 (End)"><svg class="i"><use href="#i-toend"/></svg></button>
+        <span class="ue-dur" id="ueDur">00:00:00:00</span>
+      </div>
+    </section>
+    <section class="ue-pane ue-inspector">
+      <div class="ue-tabs" role="tablist">
+        <button class="ue-tab is-on" data-pane="ins" role="tab">인스펙터</button>
+        <button class="ue-tab" data-pane="words" role="tab">전사 자막</button>
+        <button class="ue-tab" data-pane="render" role="tab">렌더</button>
+      </div>
+      <div class="ue-ins" id="ueIns" data-pane="ins"></div>
+      <div class="ue-words" id="ueWords" data-pane="words" hidden></div>
+      <div class="ue-rnd" data-pane="render" hidden>
+        <div class="rnd-scroll">
+          <div class="rnd-h">파일</div>
+          <div class="field">
+            <label class="field-label" for="rndDir">작업 폴더</label>
+            <input class="input input-sm" id="rndDir" placeholder="edit/네모비틱">
+          </div>
+          <div class="field">
+            <label class="field-label" for="rndOut">내보낼 곳</label>
+            <input class="input input-sm" id="rndOut" placeholder="기본값">
+          </div>
+          <div class="field">
+            <label class="field-label" for="rndBase">기준 언어</label>
+            <select class="input input-sm" id="rndBase">
+              <option value="ko">한국어</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+          <div class="rnd-h">영상</div>
+          <div class="field">
+            <label class="field-label" for="rndCodec">코덱</label>
+            <select class="input input-sm" id="rndCodec">
+              <option value="h264">H.264</option>
+              <option value="hevc">H.265</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="rndEnc">인코더</label>
+            <select class="input input-sm" id="rndEnc">
+              <option value="">자동</option>
+              <option value="soft">소프트웨어</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="rndQ">화질 <span class="rnd-qlab" id="rndQLab"></span></label>
+            <div class="rnd-q"><input type="range" id="rndQ" min="12" max="32" step="1" value="20"><input type="number" class="input input-sm" id="rndQN" min="12" max="32" step="1" value="20"></div>
+                      </div>
+          <div class="field">
+            <label class="field-label" for="rndSize">해상도</label>
+            <select class="input input-sm" id="rndSize"></select>
+            <p class="hint" id="rndSizeHint" hidden></p>
+          </div>
+          <div class="field">
+            <label class="field-label" for="rndFps">프레임</label>
+            <select class="input input-sm" id="rndFps">
+              <option value="">기본</option>
+              <option value="24">24</option><option value="25">25</option><option value="30">30</option><option value="50">50</option><option value="60">60</option>
+            </select>
+          </div>
+          <div class="rnd-h">소리</div>
+          <div class="field">
+            <label class="field-label" for="rndAbr">비트레이트</label>
+            <select class="input input-sm" id="rndAbr">
+              <option value="128">128 kbps</option><option value="">192 kbps</option><option value="256">256 kbps</option><option value="320">320 kbps</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="rndLufs">목표 크기</label>
+            <select class="input input-sm" id="rndLufs">
+              <option value="">기본</option>
+              <option value="-14">-14 LUFS</option><option value="-16">-16 LUFS</option><option value="-18">-18 LUFS</option><option value="-23">-23 LUFS</option>
+            </select>
+                      </div>
+          <button class="btn btn-ghost btn-sm rnd-reset" id="rndReset" title="초기화"><svg class="i"><use href="#i-sync"/></svg><span>초기화</span></button>
+          <p class="hint" id="rndNote" hidden></p>
+        </div>
+        <div class="rnd-foot">
+          <div class="rnd-prog" id="rndProg" hidden>
+            <div class="rnd-prog-head"><span id="rndStep">준비</span><b id="rndPct">0%</b></div>
+            <div class="rnd-bar"><i id="rndBar"></i></div>
+            <div class="rnd-meta" id="rndMeta"></div>
+            <div class="rnd-log" id="rndLog"></div>
+          </div>
+          <button class="btn btn-primary ue-render-btn" id="btnFbRender" title="렌더"><svg class="i"><use href="#i-render"/></svg><span>렌더</span></button>
+        </div>
+      </div>
+    </section>
+    <div class="ue-toolbar">
+      <button class="ue-btn" data-tool="select" title="선택 (A)"><svg class="i"><use href="#i-pointer"/></svg></button><button class="ue-btn" data-tool="blade" title="자르기 칼 (C)"><svg class="i"><use href="#i-cut"/></svg></button>
+      <i class="ue-sep"></i>
+      <button class="ue-btn" id="ueSplit" title="재생 위치에서 자르기 (Ctrl+B)"><svg class="i"><use href="#i-cut"/></svg></button><button class="ue-btn" id="ueDel" title="지우기 (Delete)"><svg class="i"><use href="#i-trash"/></svg></button>
+      <i class="ue-sep"></i>
+      <button class="ue-btn" id="ueSnapBtn" title="붙기 (N)"><svg class="i"><use href="#i-magnet"/></svg></button><button class="ue-btn" id="ueRipBtn" title="리플"><svg class="i"><use href="#i-ripple"/></svg></button><button class="ue-btn" id="ueLinkBtn" title="연결"><svg class="i"><use href="#i-link"/></svg></button>
+      <i class="ue-sep"></i>
+      <button class="ue-btn ue-btn-txt" id="ueAddCap" title="자막 추가"><svg class="i"><use href="#i-caption"/></svg><span>자막</span></button>
+      <i class="ue-sep"></i>
+      <button class="ue-btn" id="ueUndo" title="되돌리기 (Ctrl+Z)"><svg class="i"><use href="#i-undo"/></svg></button><button class="ue-btn" id="ueRedo" title="다시 (Ctrl+Shift+Z)"><svg class="i"><use href="#i-redo"/></svg></button>
+      <span class="ue-fill"></span>
+      <button class="ue-btn" id="ueReset" title="AI 컷으로 되돌리기"><svg class="i"><use href="#i-sync"/></svg></button>
+      <input type="range" class="ue-zoom" id="ueZoom" min="1.4" max="7" step="0.01" value="4.38" title="확대 (Alt+바퀴)">
+      <button class="ue-btn" id="ueFit" title="전체 보기 (Shift+Z)"><svg class="i"><use href="#i-fit"/></svg></button>
+    </div>
+    <section class="ue-timeline">
+      <div class="ue-heads">
+        <div class="ue-hd ue-hd-r"></div>
+        <div class="ue-varea"><div class="ue-vin" id="ueHVin"></div></div>
+        <div class="ue-mid"></div>
+        <div class="ue-aarea"><div class="ue-ain" id="ueHAin"></div></div>
+      </div>
+      <div class="ue-scroll" id="ueScroll">
+        <div class="ue-content" id="ueContent">
+          <div class="ue-ruler" id="ueRuler"></div>
+          <div class="ue-varea" id="ueVA"><div class="ue-vin" id="ueVin"></div></div>
+          <div class="ue-mid"></div>
+          <div class="ue-aarea" id="ueAA"><div class="ue-ain" id="ueAin"></div></div>
+          <div class="ue-range" id="ueRangeL" hidden></div><div class="ue-range" id="ueRangeR" hidden></div>
+          <div class="ue-marq" id="ueMarq" hidden></div>
+          <div class="ue-snapline" id="ueSnap" hidden></div>
+          <div class="ue-drop" id="ueDrop" hidden></div>
+          <div class="ue-ph" id="uePh"><i></i></div>
+        </div>
+      </div>
+    </section>
+    <div class="ue-gut ue-gut-x" id="gUeC1" title="드래그: 크기 조절 · 더블클릭: 기본값"></div>
+    <div class="ue-gut ue-gut-x" id="gUeC3" title="드래그: 크기 조절 · 더블클릭: 기본값"></div>
+    <div class="ue-gut ue-gut-y" id="gUeR" title="드래그: 크기 조절 · 더블클릭: 기본값"></div>
+  </div>
+</main>
+
+<main class="view" id="view-projects">
+  <div class="pm">
+    <div class="pm-head">
+      <h2>프로젝트</h2>
+      <span class="pm-count" id="pmCount"></span>
+      <input class="pm-search" id="pmSearch" type="search" placeholder="이름 · 스타일로 찾기">
+      <span class="pm-spacer"></span>
+      <button class="btn btn-primary" id="pmNew"><svg class="i"><use href="#i-plus"/></svg><span>새 프로젝트 추가</span></button>
+      <button class="btn" id="pmImport"><svg class="i"><use href="#i-open"/></svg><span>프로젝트 불러오기</span></button>
+      <button class="btn btn-ghost" id="pmBack"><svg class="i"><use href="#i-x"/></svg><span>닫기</span></button>
+    </div>
+    <div class="pm-grid" id="pmGrid"></div>
+    <div class="pm-where" id="pmWhere"></div>
+  </div>
+</main>
+
+<script src="js/core.js"></script>
+<script src="js/server.js"></script>
+<script src="js/split.js"></script>
+<script src="js/dnd.js"></script>
+<script src="js/csv.js"></script>
+<script src="js/fonts.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/vendor/shortsmith-preview.js"></script>
+<script src="js/feedback.js"></script>
+<script src="js/useredit.js"></script>
+<script src="js/projects.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

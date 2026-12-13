@@ -1,0 +1,500 @@
+{
+  "$schema": "../../schema/preset.schema.json",
+  "id": "dance-cs-shorts",
+  "name": "Dance(C:S) Solo Shorts",
+  "version": 2,
+  "visibility": "public",
+  "description": "Vertical dance short of one performer from a 16:9 stage recording: the whole 9:16 frame is the source, reframed by a camera that keeps the performer centred and keeps the empty space around the whole pose (hands and feet included) nearly constant. Zoom changes are decided by looking 3 s ahead and behind, happen rarely, and finish quickly enough to stay in sync. The music runs uncut. No title, captions only if asked.",
+  "layout": {
+    "window": {
+      "x": 0,
+      "y": 0,
+      "w": 1080,
+      "h": 1920
+    },
+    "cropAspect": 0.5625,
+    "face": [
+      540,
+      920
+    ],
+    "captionY": 1560,
+    "maxTextWidth": 980,
+    "cropRule": "No fixed crop: tools/dance_camera.py (camera.mode margin) writes edit.json camera.keys from the performer's mask (isnet-anime). Name plates and stream overlays under or beside the stage do not need to stay in frame."
+  },
+  "pacing": {
+    "avgClipSec": null,
+    "cutsPerMin": null,
+    "targetTotalSec": null,
+    "note": "A dance short is the song part the user picks, uncut: keep = [{ \"s\": .., \"e\": .., \"raw\": true }] so the waveform cutter never trims the music."
+  },
+  "camera": {
+    "mode": "margin",
+    "tool": "python tools/dance_camera.py <dir> [--sheet] [--fresh]",
+    "fullShot": "the box around the whole pose (fingertips to toes) fills about 0.80 of the frame (height or width, whichever is larger); the same margin on every side",
+    "requires": {
+      "model": "~/.u2net/isnet-anime.onnx",
+      "get": "https://github.com/danielgatis/rembg/releases (isnet-anime.onnx - anime character segmentation, SkyTNT/anime-segmentation)"
+    },
+    "basis": "dance camera feedback rounds 2026-12-05..08 (8 reedits of one short); numbers in camera.margin",
+    "margin": {
+      "fill": 0.82,
+      "hardFill": 0.9,
+      "lookSec": 3.0,
+      "quantile": 85,
+      "smoothSec": 0.7,
+      "moveHold": {
+        "speed": "0.25 frame heights / s",
+        "minSec": 0.5
+      },
+      "basis": "measured on the camera the user approved and locked (first 1:51 of one dance short): pose-box fill median 0.79-0.80 (q10 0.74, q90 0.83), top margin median 0.11 and bottom 0.10 of the frame, zoom rate q95 0.04 frame heights / s, 30 zoom direction changes in 159 s. The margin mode reproduces that span within 1% (fill median 0.788, frame height median 781 vs 783 px)"
+    },
+    "ignore": "optional [{\"box\": [x0, y0, x1, y1] (source px), \"plate\": t, \"tol\": 14}] - a static prop (vase, lamp) that touches the performer and gets merged into the body mask. Pixels inside the box that match the plate frame (a time when the performer is away from the box) are dropped, so the performer's own head or hands in the box stay. Check with --sheet: the magenta body box must not reach the prop."
+  },
+  "guidance": [
+    "The performer stays at the centre of the frame. The most important rule: draw the rectangle that holds the whole pose (fingertips and toes) - its empty space to the frame should stay nearly the same through the dance. Centring comes second to that.",
+    "Zoom only so that arms and legs are never cut and the empty space stays even. Decide each zoom by looking at least 3 s before and after (look-ahead is required here: zooming out only after a limb has already left the frame keeps pushing the performer's size around). The zoom must not change often, must not swing far, and must not crawl - a slow zoom falls out of sync with the move.",
+    "A sudden one-way move (sideways or up/down travel) is not a zoom: hold the zoom from 3 s before to 3 s after it and only track.",
+    "Keep the top and bottom margin small (about 0.10 of the frame each). Do not widen to keep name plates, chat or other performers in view - they are not the subject.",
+    "If something that is not the performer is merged into the body mask (a vase or lamp behind them), the box jumps wide and the camera zooms out for no reason. Look at camera_sheet.jpg (--sheet) and add camera.ignore for each such prop. Changing ignore recomputes the body track (about 20 min for 2.5 min of video on 4 cores) - add every prop in one go.",
+    "Limbs out of frame are counted by the tool (`몸이 잘리는 순간`) - it must be 0 except where the pose is wider than the source itself.",
+    "In a source with several performers side by side, set camera.region to the band of the one to follow.",
+    "If the performer is off screen while the song plays, cut that part and pick up where they are visible again. Cut the start to where the music starts.",
+    "A walk-off ending may be left to leave the frame - cut the keep there or let it go.",
+    "If the prompt calls it a challenge, look at several published versions of that challenge first: challenges punch in on beats (one reference: the upper body for ~4s). Put those moments in edit.json camera.punch ([{ \"s\": 12.0, \"e\": 15.8, \"z\": 2.0 }]) and rerun the camera tool.",
+    "Music runs through: no cuts inside the dance, no audio fades except at the two ends, no audio filters - one fixed gain to the loudness target. If the user asks for the original songs, find them on YouTube and lay the same part of each song over the stage audio.",
+    "If the source's audio starts later or earlier than its video (ffprobe stream start_time), body warns - beat and level times are on the video clock.",
+    "If a whole stretch of masks is wrong (a solid block instead of the body - the tool prints `몸이 아닌 것을 잡은 장`), check camera_sheet.jpg before trusting the camera; the margin rules only work on a correct body box."
+  ],
+  "sources": {
+    "createdAt": "2026-10-01"
+  },
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 60
+  },
+  "brand": {
+    "background": null,
+    "hostColor": "#6FCFF5",
+    "credit": false
+  },
+  "cut": {
+    "source": "waveform",
+    "detector": "hysteresis",
+    "frameSec": 0.01,
+    "thresholdHi": 0.014,
+    "thresholdLo": 0.006,
+    "mergeGapSec": 0.2,
+    "joinGapSec": 0.12,
+    "padSec": 0.08,
+    "headReachSec": 0.4,
+    "footReachSec": 0.6,
+    "minRunSec": 0.06,
+    "minPieceSec": 0.2,
+    "useTranscriptTimesForCuts": false
+  },
+  "audio": {
+    "filters": "none",
+    "fadeSec": 0.008,
+    "targetLufs": -16,
+    "maxTruePeakDb": -1.5
+  },
+  "fonts": {
+    "body": {
+      "family": "Pretendard ExtraBold",
+      "file": [
+        "Pretendard-ExtraBold.otf",
+        "Pretendard-ExtraBold.ttf"
+      ],
+      "get": "https://github.com/orioncactus/pretendard (OFL)"
+    },
+    "hand": {
+      "family": "Nanum Brush Script",
+      "file": "NanumBrush.ttf",
+      "lineToEm": 0.8696,
+      "ascent": 0.8,
+      "get": "https://hangeul.naver.com/font"
+    },
+    "punch": {
+      "family": "Black Han Sans",
+      "file": [
+        "BlackHanSans-Regular.ttf",
+        "Black Han Sans Regular.TTF"
+      ],
+      "get": "https://fonts.google.com/specimen/Black+Han+Sans (OFL)"
+    }
+  },
+  "captions": {
+    "defaultKind": "line",
+    "rules": {
+      "noPeriods": true,
+      "keepMarks": "? ! ...",
+      "repeat": "write a short repeat twice; if it overflows use (xN)",
+      "leadSec": 0.05,
+      "sourceOfTruth": "captions csv"
+    },
+    "markColors": {
+      "yellow": "#FFD23F",
+      "sky": "#6FCFF5",
+      "blue": "#8E9CF1",
+      "red": "#E8403A",
+      "mint": "#5EE6B5",
+      "pink": "#FF8FC7"
+    },
+    "kinds": {
+      "line": {
+        "use": "default dialogue",
+        "font": "body",
+        "size": 112,
+        "fill": "#FFFFFF",
+        "outline": {
+          "width": 9,
+          "color": "#101010"
+        },
+        "shadow": {
+          "offset": 4,
+          "color": "rgba(0,0,0,0.56)"
+        },
+        "anim": {
+          "type": "fade",
+          "inMs": 40
+        }
+      },
+      "hand": {
+        "use": "inner thoughts, trailing or drawn-out lines",
+        "font": "hand",
+        "size": 124,
+        "fill": "#FFFFFF",
+        "outline": {
+          "width": 7,
+          "color": "#1E2A3A"
+        },
+        "shadow": {
+          "offset": 3,
+          "color": "rgba(0,0,0,0.56)"
+        },
+        "anim": {
+          "type": "fade",
+          "inMs": 40
+        }
+      },
+      "char": {
+        "use": "host declarations and resolutions in the host color",
+        "font": "body",
+        "size": 114,
+        "fill": "#6FCFF5",
+        "outline": {
+          "width": 8,
+          "color": "#FFFFFF"
+        },
+        "shadow": {
+          "offset": 4,
+          "color": "rgba(30,58,80,0.75)"
+        },
+        "anim": {
+          "type": "fade",
+          "inMs": 40
+        }
+      },
+      "punch": {
+        "use": "punchlines and angry lines, sparingly",
+        "font": "punch",
+        "size": 122,
+        "fill": "#E8403A",
+        "outline": {
+          "width": 8,
+          "color": "#101010"
+        },
+        "glow": {
+          "width": 17,
+          "color": "#FFFFFF"
+        },
+        "anim": {
+          "type": "pop",
+          "ms": 160,
+          "peak": 1.16
+        }
+      },
+      "react": {
+        "use": "one-word reactions (예?, GG, ㅋㅋ)",
+        "font": "punch",
+        "size": 138,
+        "fill": "#FFD23F",
+        "outline": {
+          "width": 9,
+          "color": "#101010"
+        },
+        "shadow": {
+          "offset": 6,
+          "color": "rgba(0,0,0,0.69)"
+        },
+        "anim": {
+          "type": "pop",
+          "ms": 170,
+          "peak": 1.24,
+          "wobble": true
+        }
+      },
+      "outburst": {
+        "use": "angry outbursts (발끈 look) - where the voice actually snaps",
+        "font": "body",
+        "size": 140,
+        "look": [
+          {
+            "z": 0,
+            "dx": 15,
+            "dy": 15,
+            "fill": "#DAFA78",
+            "stroke": {
+              "width": 3,
+              "color": "#DAFA78"
+            }
+          },
+          {
+            "z": 1,
+            "dx": 11,
+            "dy": 11,
+            "fill": "#0C262A",
+            "stroke": {
+              "width": 3,
+              "color": "#0C262A"
+            }
+          },
+          {
+            "z": 2,
+            "stroke": {
+              "width": 3,
+              "color": "#0C262A"
+            }
+          },
+          {
+            "z": 3,
+            "fill": {
+              "y0": -0.3286,
+              "y1": 0.4,
+              "stops": [
+                [
+                  0,
+                  "#DAFD73"
+                ],
+                [
+                  0.067,
+                  "#DAFD73"
+                ],
+                [
+                  0.096,
+                  "#DFEF6E"
+                ],
+                [
+                  0.135,
+                  "#E0DC6A"
+                ],
+                [
+                  0.173,
+                  "#E7CC67"
+                ],
+                [
+                  0.212,
+                  "#E5BB61"
+                ],
+                [
+                  0.25,
+                  "#E4AB61"
+                ],
+                [
+                  0.288,
+                  "#E39B5F"
+                ],
+                [
+                  0.327,
+                  "#F6885B"
+                ],
+                [
+                  0.365,
+                  "#F97652"
+                ],
+                [
+                  0.404,
+                  "#FA6551"
+                ],
+                [
+                  0.423,
+                  "#FB5D4B"
+                ],
+                [
+                  1,
+                  "#FB5D4B"
+                ]
+              ]
+            }
+          }
+        ],
+        "anim": {
+          "type": "pop",
+          "ms": 147,
+          "upMs": 80,
+          "peak": 1.07
+        },
+        "basis": "derived 2026-09-21 from a private solo preset's outburst look (user: angry captions use that look). measured 2026-09-07 on one published short. Gradient covers the ink box y 1414-1516 at center 1460, only its top 42%; the rest stays #FB5D4B. The dark mass is pushed 11px right-down and lime 4px further - not a thicker outline."
+      },
+      "label": {
+        "use": "editor explanation in a white box",
+        "font": "body",
+        "size": 84,
+        "fill": "#111111",
+        "box": {
+          "pad": 16,
+          "color": "#FFFFFF"
+        },
+        "anim": {
+          "type": "fade",
+          "inMs": 60,
+          "outMs": 60
+        },
+        "lines": {
+          "maxWidth": 940,
+          "maxLines": 2,
+          "shrinkStep": 4
+        }
+      },
+      "note": {
+        "use": "editor stage direction in parentheses",
+        "font": "body",
+        "size": 62,
+        "fill": "#FFE58A",
+        "outline": {
+          "width": 5,
+          "color": "#101010"
+        },
+        "wrap": [
+          "(",
+          ")"
+        ],
+        "anim": {
+          "type": "fade",
+          "inMs": 100,
+          "outMs": 80
+        }
+      },
+      "accent": {
+        "use": "whole-line emphasis (화자 칸 '강조'). Pastel blue by default; red only for full anger",
+        "font": "body",
+        "size": 104,
+        "accentColor": "#45B4EA",
+        "anim": {
+          "type": "pop",
+          "ms": 147,
+          "upMs": 80,
+          "peak": 1.07
+        },
+        "basis": "guess: accent size of a private solo preset scaled by 0.93 to this preset's base size (112)"
+      },
+      "sad": {
+        "use": "gloomy or downcast lines (화자 칸 '슬픔'). Use with a mono screen effect, sparingly",
+        "font": "body",
+        "size": 108,
+        "fill": "#B9C6D6",
+        "outline": {
+          "width": 9,
+          "color": "#22303D"
+        },
+        "shadow": {
+          "offset": 4,
+          "color": "rgba(10,20,30,0.6)"
+        },
+        "anim": {
+          "type": "fade",
+          "inMs": 140
+        },
+        "basis": "guess 2026-09-28 (user request). 기본 자막에서 채움만 옅은 회청으로 내리고 팝 대신 천천히 뜬다"
+      }
+    },
+    "speakers": {
+      "방송인": "line",
+      "채팅": null,
+      "후원": null,
+      "설명": null
+    },
+    "markStyle": "accent",
+    "markKinds": {
+      "balkkeun": "outburst",
+      "sad": "sad"
+    },
+    "accent": {
+      "inner": {
+        "width": 7,
+        "light": "#FFFFFF",
+        "dark": "#000000",
+        "threshold": 0.35
+      },
+      "outer": {
+        "width": 16,
+        "darken": 0.75
+      },
+      "sizeScale": 0.93,
+      "basis": "derived 2026-09-28 from a private solo preset's accent (user-defined design, 2026-09-13). 부분 강조는 «낱말|sky» 처럼 적는다 gapEm 0.12 는 사용자가 '강조와 비 강조 부분이 너무 붙음' 이라 해서 준 틈 (짐작)",
+      "gapEm": 0.12
+    },
+    "kindNames": {
+      "기본": "line",
+      "부분 강조": "line",
+      "부분 발끈": "line",
+      "강조": "accent",
+      "슬픔": "sad",
+      "발끈": "outburst",
+      "펀치": "punch",
+      "리액션": "react",
+      "캐릭": "char",
+      "손글씨": "hand",
+      "설명": "label",
+      "주석": "note"
+    }
+  },
+  "title": {
+    "font": "punch",
+    "size": 124,
+    "keyScale": 1.15,
+    "keyColor": "#FFD23F",
+    "centerY": 265,
+    "lineGap": 1.13,
+    "top": 170,
+    "fill": "#FFFFFF",
+    "outline": {
+      "width": 5,
+      "color": "#111111"
+    },
+    "shadow": {
+      "offset": 7,
+      "color": "rgba(0,0,0,0.6)"
+    },
+    "maxWidth": 960,
+    "basis": "guess from two earlier titled shorts (2026-09-14): 124 / key 142, line centers 195 / 335 in the band above the window. Text: two lines with '\n' or ' / ', key word «word|yellow» / «word|sky»"
+  },
+  "chat": {
+    "height": 208,
+    "border": 22,
+    "radius": 44,
+    "borderColor": "#8AFB93",
+    "fill": "#FFFFFF",
+    "textX": 48,
+    "padRight": 44,
+    "font": "body",
+    "size1": 72,
+    "size2": 62,
+    "textColor": "#000000",
+    "scale": 1,
+    "y": 640,
+    "maxWidth": 1000
+  },
+  "image": {
+    "popSec": 0.14
+  },
+  "effects": {
+    "shake": {
+      "amp": 12,
+      "hz": 14,
+      "zoom": 1.06
+    }
+  },
+  "basis": "2026-09-29 (user): the solo look turned into Basic Shorts with no preset background video, titles like the earlier titled shorts, same title font. Derived from a private test preset (v3); old basic v1 (OFL fonts only) is preset.json.bak / fonts back to OFL (user 2026-09-29): body Pretendard ExtraBold, react Black Han Sans, hand Nanum Brush Script (OFL) / chat as captures, not cards (user 2026-09-29: '채팅은 자막을 쓰는 거 대신에 캡쳐로 - 방송마다 채팅 디자인이 다르다'); chat icon (local path) removed"
+}

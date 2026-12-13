@@ -1,0 +1,82 @@
+.ai-grid{
+  height:100%;
+  display:grid;
+  gap:0;
+  grid-template-rows:minmax(0,1fr);
+  grid-template-columns:
+    var(--ai-c1, 360px) var(--gut)
+    minmax(0, 1fr);
+}
+.ai-grid .fb-grid{min-width:0;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"main"}
+.ai-grid .fb-side{display:grid;gap:var(--gut);grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.ai-grid .fb-grid.is-vert .fb-side{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.2fr) minmax(0,1fr)}
+.ai-grid .fb-side #paneNotes{grid-area:auto}
+.prompt-opts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+.prompt-opts .i{width:14px;height:14px;opacity:.7}
+.prompt-opts #langInput{flex:1 1 140px;min-width:0}
+.prompt-opts #aiPolicy{flex:0 1 auto;max-width:100%}
+
+.subtabs{display:flex;gap:4px}
+.stab{
+  display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;
+  background:transparent;border:1px solid transparent;border-radius:var(--r-sm);
+  color:var(--txt-mute);cursor:pointer;font-size:12px;font-weight:600;
+}
+.stab:hover{color:var(--txt);background:#2e2e32}
+.stab.is-active{background:#37373b;border-color:#39598f;color:#bfd6ff}
+.stab .i{width:14px;height:14px}
+
+.stab-body{display:none}
+.stab-body.is-active{display:flex}
+
+.style-list{display:flex;flex-direction:column;gap:5px;overflow:auto;min-height:60px}
+.style-item{
+  display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:var(--r-sm);
+  background:var(--panel-2);border:1px solid var(--line);
+}
+.style-item.is-sel{border-color:var(--accent);background:#2c2c30}
+.style-item .st-main{flex:1 1 auto;min-width:0}
+.style-item .st-name{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.style-item .st-meta{font-size:10.5px;color:var(--txt-mute);font-family:var(--mono)}
+.style-item .st-act{display:flex;gap:3px;flex:0 0 auto}
+.style-item button{
+  width:22px;height:22px;display:grid;place-items:center;border:0;background:transparent;
+  color:var(--txt-mute);border-radius:4px;cursor:pointer;
+}
+.style-item button:hover{background:#3a3a3e;color:var(--txt)}
+.style-item button.rm:hover{background:#3a2129;color:#ff9d9d}
+.style-list .empty-note{padding:12px 0}
+
+.lang-chips{display:flex;flex-wrap:wrap;gap:5px;min-height:22px}
+.chip{
+  display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;
+  background:#37373b;border:1px solid #39598f;color:#bfd6ff;font-size:11px;font-weight:600;
+}
+.chip .n{color:#7f9dcc;font-family:var(--mono);font-size:10px}
+
+.output-list{display:flex;flex-direction:column;gap:4px;overflow:auto}
+.out-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.out-mode[hidden]{display:none}
+.out-mode button{display:inline-flex;align-items:center;gap:4px;padding:0 9px}
+.out-mode .i{width:13px;height:13px}
+.out-src{list-style:none;margin:0 0 2px 26px;padding:0;display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--txt-mute)}
+.out-src li{font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.out-src .n{display:inline-block;min-width:18px;color:#8fb4ee}
+.out-item{
+  display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:var(--r-sm);
+  background:#17171b;border:1px solid var(--line);font-size:11.5px;
+}
+.out-item .idx{
+  width:18px;height:18px;border-radius:4px;background:var(--panel-2);color:var(--txt-dim);
+  display:grid;place-items:center;font-family:var(--mono);font-size:10px;flex:0 0 auto;
+}
+.out-item .fn{flex:1 1 auto;font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.out-item .lang{color:#8fb4ee;font-weight:600;flex:0 0 auto}
+.out-summary{
+  display:flex;align-items:center;justify-content:space-between;padding:6px 9px;
+  border-radius:var(--r-sm);background:#26262a;border:1px solid #3d3d41;font-size:11.5px;color:var(--txt-dim);
+}
+.out-summary b{color:var(--txt);font-size:13px}
+
+.aspect-seg{display:flex;flex-wrap:wrap}
+.aspect-seg button{flex:1 1 auto}

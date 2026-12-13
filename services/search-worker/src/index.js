@@ -1,0 +1,126 @@
+const UA = { "User-Agent": "Mozilla/5.0" };
+const N_CH = 8, N_VOD = 20;
+
+async function get(url) {
+  const r = await fetch(url, { headers: UA });
+  if (!r.ok) throw new Error(`upstream ${r.status}`);
+  return r.json();
+}
+
+async function chzzkVods(cid, page = 0) {
+  const c = (await get(`https://api.chzzk.naver.com/service/v1/channels/${cid}/videos?sortType=LATEST&pagingType=PAGE&page=${page}&size=${N_VOD}`)).content;
+  const vods = (c.data || []).map(v => ({ no: v.videoNo, title: v.videoTitle || "", date: (v.publishDate || "").slice(0, 10),
+    dur: v.duration ?? null, thumbUrl: v.thumbnailImageUrl || null }));
+  return { vods, more: (page + 1) * N_VOD < (c.totalCount || 0) };
+}
+
+async function soopVods(uid, page = 1) {
+  const d = await get(`https://chapi.sooplive.co.kr/api/${encodeURIComponent(uid)}/vods/review?page=${page}&per_page=${N_VOD}&orderby=reg_date`);
+  const vods = (d.data || []).map(v => {
+    const ms = (v.ucc || {}).total_file_duration;
+    let t = (v.ucc || {}).thumb || null; if (t && t.startsWith("//")) t = "https:" + t;
+    return { no: v.title_no, title: v.title_name || "", date: (v.reg_date || "").slice(0, 10),
+      dur: typeof ms === "number" ? Math.round(ms / 1000) : null, thumbUrl: t };
+  });
+  const m = d.meta || {};
+  return { vods, more: (m.current_page || page) < (m.last_page || 0) };
+}
+
+async function search({ platform, q }) {
+  let chans;
+  if (platform === "chzzk") {
+    const d = await get("https://api.chzzk.naver.com/service/v1/search/channels?" + new URLSearchParams({ keyword: q, offset: 0, size: N_CH }));
+    chans = d.content.data.map(x => x.channel).map(ch => ({ id: ch.channelId, name: ch.channelName, followers: ch.followerCount ?? null,
+      verified: !!ch.verifiedMark, imgUrl: ch.channelImageUrl || null }));
+  } else {
+    const d = await get("https://sch.sooplive.co.kr/api.php?" + new URLSearchParams({ m: "bjSearch", v: "3.0", szKeyword: q, nListCnt: N_CH }));
+    chans = (d.DATA || []).map(x => {
+      let img = x.station_logo || null; if (img && img.startsWith("//")) img = "https:" + img;
+      return { id: x.user_id, name: x.user_nick || x.user_id, followers: +(x.favorite_cnt || 0), verified: false, imgUrl: img };
+    });
+  }
+  const lists = await Promise.all(chans.map(c => vods({ platform, channel: c.id, page: 0 }).catch(() => ({ vods: [], more: false }))));
+  return { channels: chans.map((c, i) => ({ ...c, vods: lists[i].vods, more: lists[i].more,
+    last: lists[i].vods[0]?.date || null, count: lists[i].vods.length })) };
+}
+
+function vods({ platform, channel, page = 0 }) {
+  return platform === "chzzk" ? chzzkVods(channel, page) : soopVods(channel, page + 1);
+}
+
+const IMG_HOSTS = ["pstatic.net", "akamaized.net", "sooplive.co.kr", "sooplive.com", "afreecatv.com"];
+const imgOk = u => { try { const x = new URL(u); return x.protocol === "https:" && IMG_HOSTS.some(h => x.hostname === h || x.hostname.endsWith("." + h)); } catch { return false; } };
+
+async function images({ urls, kind }) {
+  const out = {};
+  await Promise.all((urls || []).slice(0, 40).map(async u => {
+    if (!imgOk(u)) return;
+    try {
+      let r = null;
+      const host = new URL(u).hostname, t = host.startsWith("nng-phinf") ? (kind === "avatar" ? "f60_60" : "f160_90")
+        : host.startsWith("video-phinf") ? "w160" : null;
+      if (t) { const x = new URL(u); x.searchParams.set("type", t); r = await fetch(x, { headers: UA }); }
+      if (!r || !r.ok) r = await fetch(u, { headers: UA });
+      if (!r.ok || !imgOk(r.url || u)) return;
+      let b = new Uint8Array(await r.arrayBuffer());
+      if (b.length > 60_000) {
+        const [w, h] = kind === "avatar" ? [96, 96] : [192, 108];
+        r = await fetch("https://wsrv.nl/?" + new URLSearchParams({ url: u, w, h, fit: "cover", output: "jpg", q: 72 }), { headers: UA });
+        if (!r.ok) return;
+        b = new Uint8Array(await r.arrayBuffer());
+        if (b.length > 60_000) return;
+      }
+      let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
+      out[u] = `data:${r.headers.get("content-type") || "image/jpeg"};base64,${btoa(s)}`;
+    } catch {}
+  }));
+  return { images: out };
+}
+
+const PLAT = { type: "string", enum: ["chzzk", "soop"] };
+const TOOLS = [
+  { name: "search", description: "Find channels by nickname with each channel's latest replays.", fn: search,
+    inputSchema: { type: "object", properties: { platform: PLAT, q: { type: "string" } }, required: ["platform", "q"] } },
+  { name: "vods", description: "One page of a channel's replays (page 0 = latest).", fn: vods,
+    inputSchema: { type: "object", properties: { platform: PLAT, channel: { type: "string" }, page: { type: "integer" } }, required: ["platform", "channel"] } },
+  { name: "images", description: "Fetch up to 40 picture URLs as data URIs.", fn: images,
+    inputSchema: { type: "object", properties: { urls: { type: "array", items: { type: "string" } }, kind: { type: "string", enum: ["avatar", "thumb"] } }, required: ["urls"] } },
+];
+
+async function rpc(m) {
+  const ok = result => ({ jsonrpc: "2.0", id: m.id, result });
+  switch (m.method) {
+    case "initialize":
+      return ok({ protocolVersion: m.params?.protocolVersion || "2025-06-18", capabilities: { tools: {} },
+        serverInfo: { name: "kirinuki-tools", version: "1.0.0" } });
+    case "ping": return ok({});
+    case "tools/list": return ok({ tools: TOOLS.map(({ fn, ...t }) => t) });
+    case "tools/call": {
+      const t = TOOLS.find(x => x.name === m.params?.name);
+      if (!t) return { jsonrpc: "2.0", id: m.id, error: { code: -32602, message: "unknown tool" } };
+      try {
+        const data = await t.fn(m.params.arguments || {});
+        return ok({ content: [{ type: "text", text: JSON.stringify(data) }], structuredContent: data });
+      } catch (e) {
+        return ok({ content: [{ type: "text", text: String(e.message || e) }], isError: true });
+      }
+    }
+    default:
+      return m.id === undefined ? null : { jsonrpc: "2.0", id: m.id, error: { code: -32601, message: "method not found" } };
+  }
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (!env.PATH_KEY || url.pathname !== `/${env.PATH_KEY}/mcp`) return new Response("not found", { status: 404 });
+    if (req.method === "GET") return new Response(null, { status: 405, headers: { Allow: "POST" } });
+    if (req.method === "DELETE") return new Response(null, { status: 200 });
+    if (req.method !== "POST") return new Response(null, { status: 405 });
+    let body; try { body = await req.json(); } catch { return new Response("bad json", { status: 400 }); }
+    const msgs = Array.isArray(body) ? body : [body];
+    const res = (await Promise.all(msgs.map(rpc))).filter(Boolean);
+    if (!res.length) return new Response(null, { status: 202 });
+    return Response.json(Array.isArray(body) ? res : res[0]);
+  },
+};

@@ -1,0 +1,488 @@
+{
+ "id": "gibon-shorts",
+ "name": "기본 쇼츠 1",
+ "version": 5,
+ "visibility": "private",
+ "description": "Vertical 1080x1920 stream short on black: two-line title (white line, then a larger yellow line), full-width near-square window, captions inside the window's lower part; caption design changes with the emotion of the line; other speakers get a name-tag box.",
+ "canvas": {
+  "width": 1080,
+  "height": 1920,
+  "fps": 60
+ },
+ "layout": {
+  "window": {
+   "x": 0,
+   "y": 421,
+   "w": 1080
+  },
+  "cropAspect": 1.0345,
+  "face": [
+   540,
+   900
+  ],
+  "captionY": 1330,
+  "maxTextWidth": 1000,
+  "basis": "measured on nine references (480x854, scaled x2.25): window rows 187-650 of 854 in all nine (identical), full width -> 1080x1044 at y 421; caption ink centre about y 592/854 -> 1330 (130 px above the window bottom); a name-tag box rows 567-610 -> centre 1323. Second set: the same window rows 187/188-650 in fifteen of fifteen references of this layout (measured)."
+ },
+ "brand": {
+  "background": null,
+  "hostColor": "#FFD23F",
+  "credit": false,
+  "basis": "measured on nine references (480x854, scaled x2.25): plain black around the window. The channel name, date and logo under the window are left out on purpose (user: exclude the bottom logo and date). Second set: nothing under the window in fifteen of fifteen (bottom ink 0-3 %, measured)."
+ },
+ "cut": {
+  "source": "waveform",
+  "detector": "hysteresis",
+  "frameSec": 0.01,
+  "thresholdHi": 0.014,
+  "thresholdLo": 0.006,
+  "mergeGapSec": 0.2,
+  "joinGapSec": 0.12,
+  "padSec": 0.08,
+  "headReachSec": 0.4,
+  "footReachSec": 0.6,
+  "minRunSec": 0.06,
+  "minPieceSec": 0.2,
+  "useTranscriptTimesForCuts": false
+ },
+ "audio": {
+  "filters": "none",
+  "fadeSec": 0.008,
+  "targetLufs": -16,
+  "maxTruePeakDb": -1.5
+ },
+ "pacing": {
+  "avgClipSec": 1.4,
+  "cutsPerMin": 48,
+  "targetTotalSec": [
+   20,
+   42
+  ],
+  "typicalTotalSec": 30,
+  "basis": "measured on nine references (480x854, scaled x2.25): length 20.1-41.9 s (median 29.4); window cuts 27-57 per minute (median 44) after merging multi-frame transitions; most are hard cuts (148 of 181). Second set (fifteen more references of the same layout): length 20.7-37.0 s (median 30.2); window cuts 18.2-79.5 per minute (median 52.4, threshold method of the second pass - on references 1 and 5 it reads 37.6 and 59.1). cutsPerMin 42 -> 48 from both sets together (guess on how the two methods line up)."
+ },
+ "fonts": {
+  "title": {
+   "family": "SBAggroB",
+   "file": [
+    "SBAggroB.woff"
+   ],
+   "get": "cloud/setup.sh (noonnu CDN)"
+  },
+  "titleKey": {
+   "family": "JalnanGothic",
+   "file": [
+    "JalnanGothic.woff"
+   ],
+   "get": "cloud/setup.sh (fonts-archive mirror)"
+  },
+  "body": {
+   "family": "SBAggroM",
+   "file": [
+    "SBAggroM.woff"
+   ],
+   "get": "cloud/setup.sh (noonnu CDN)"
+  },
+  "bodyBold": {
+   "family": "SBAggroB",
+   "file": [
+    "SBAggroB.woff"
+   ],
+   "get": "cloud/setup.sh (noonnu CDN)"
+  },
+  "angry": {
+   "family": "Gowun Batang",
+   "file": [
+    "GowunBatang-Bold.ttf"
+   ],
+   "get": "https://fonts.google.com/specimen/Gowun+Batang (OFL)"
+  },
+  "cute": {
+   "family": "Cafe24Ssurround",
+   "file": [
+    "Cafe24Ssurround.woff"
+   ],
+   "get": "cloud/setup.sh (fonts-archive mirror)"
+  },
+  "hand": {
+   "family": "Nanum Brush Script",
+   "file": "NanumBrush.ttf",
+   "lineToEm": 0.8696,
+   "ascent": 0.8,
+   "get": "https://hangeul.naver.com/font"
+  },
+  "punch": {
+   "family": "Black Han Sans",
+   "file": [
+    "BlackHanSans-Regular.ttf",
+    "Black Han Sans Regular.TTF"
+   ],
+   "get": "https://fonts.google.com/specimen/Black+Han+Sans (OFL)"
+  }
+ },
+ "captions": {
+  "defaultKind": "line",
+  "markColors": {
+   "yellow": "#F8FF72",
+   "red": "#E01E28",
+   "pink": "#FF8FA8",
+   "purple": "#B79CF2",
+   "mint": "#5EE6B5",
+   "sky": "#6FCFF5",
+   "blue": "#8E9CF1"
+  },
+  "rules": {
+   "noPeriods": false,
+   "leadSec": 0.1,
+   "sourceOfTruth": "captions csv",
+   "lines": "one line; a long line becomes two short captions",
+   "switch": "captions switch instantly - no fade or pop (measured: full caption on its first frame)",
+   "speakers": "the streamer's own lines are plain captions; other people's lines use kind 'speaker' with «name|colour» first (each person keeps one colour) Newer references (fifteen of fifteen in the second set) caption every speaker, the streamer too, with kind 'talk' in multi-person scenes; the big outlined kinds are kept for punch lines and reactions.",
+   "emotion": "pick the kind by the feeling of the line: neutral -> line, anger / scolding / sarcasm -> angry, affection / aegyo / pleading -> cute (add ♥ where it is said sweetly), surprise or a punch line -> react, sounds and actions -> sound '(한숨)', the editor's own comment on the situation -> narr '(멘붕 온 사장님)', the situation at the start -> context box",
+   "repeat": "a repeated word is written once with x2",
+   "faceClear": "captions never cover the face (eyes, nose, mouth, chin) as far as possible - see framing.faceClear (user 2026-11-30) Same shift for every line (user 2026-12-01)."
+  },
+  "kinds": {
+   "line": {
+    "font": "bodyBold",
+    "size": 120,
+    "fill": "#FFFFFF",
+    "outline": {
+     "width": 8,
+     "color": "#101010"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "neutral dialogue of the streamer",
+    "basis": "measured on nine references (480x854, scaled x2.25): white fill, black outline; ink about 45/854 tall -> size 120 (renderer size = line box); font guess"
+   },
+   "speaker": {
+    "font": "body",
+    "size": 64,
+    "fill": "#FFFFFF",
+    "box": {
+     "pad": 14,
+     "color": "rgba(0,0,0,0.82)"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "someone else talking: «name|colour» | line",
+    "basis": "measured on nine references (480x854, scaled x2.25): black box about 43/854 tall (97 px), white text, the name in a per-person colour before a bar; font guess"
+   },
+   "angry": {
+    "font": "angry",
+    "size": 130,
+    "fill": "#E01E28",
+    "outline": {
+     "width": 9,
+     "color": "#101010"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "anger, scolding, sarcasm ('지금 장난해요?', '그만 좀 해 x2')",
+    "basis": "measured on nine references (480x854, scaled x2.25): red fill (median #811C23 in the compressed frame, read as a pure red), black outline; font guess (Gowun Batang Bold, IoU 0.53)"
+   },
+   "cute": {
+    "font": "cute",
+    "size": 130,
+    "fill": "#FFFFFF",
+    "outline": {
+     "width": 7,
+     "color": "#E8667E"
+    },
+    "glow": {
+     "width": 16,
+     "color": "rgba(255,143,168,0.55)"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "affection, aegyo, pleading - often ends with ♥",
+    "basis": "measured on nine references (480x854, scaled x2.25): white fill with a pink outline and soft pink glow, slanted rounded bold; colours sampled (outline about #B25465 in the compressed frame); font and slant guess"
+   },
+   "cutePink": {
+    "font": "cute",
+    "size": 130,
+    "fill": "#F28B8D",
+    "outline": {
+     "width": 7,
+     "color": "#FFFFFF"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "a sweet request said loudly ('같이 가요-!')",
+    "basis": "measured on nine references (480x854, scaled x2.25): pink fill (median #EA8B8D) with a white outline; font guess"
+   },
+   "react": {
+    "font": "bodyBold",
+    "size": 150,
+    "fill": "#FFFFFF",
+    "outline": {
+     "width": 10,
+     "color": "#101010"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "surprise, a punch line, '어..?'",
+    "basis": "measured on nine references (480x854, scaled x2.25): larger white caption with a heavy outline (guess on size)"
+   },
+   "narr": {
+    "font": "bodyBold",
+    "size": 76,
+    "fill": "#F8FF72",
+    "box": {
+     "pad": 14,
+     "color": "rgba(0,0,0,0.85)"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "the editor's comment in brackets: '(멘붕 온 사장님)'",
+    "basis": "measured on nine references (480x854, scaled x2.25): yellow text in a black box (guess on size)",
+    "wrap": [
+     "(",
+     ")"
+    ]
+   },
+   "sound": {
+    "font": "bodyBold",
+    "size": 100,
+    "fill": "#FFFFFF",
+    "outline": {
+     "width": 8,
+     "color": "#101010"
+    },
+    "wrap": [
+     "(",
+     ")"
+    ],
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "sounds and actions: (한숨), (웃음)",
+    "basis": "measured on nine references (480x854, scaled x2.25): white bracketed line, smaller than dialogue (guess on size)"
+   },
+   "context": {
+    "font": "bodyBold",
+    "size": 66,
+    "fill": "#111111",
+    "box": {
+     "pad": 18,
+     "color": "#FFFFFF"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "the situation in the first 1-3 s ('아이템 빌려주는 사장님')",
+    "basis": "measured on nine references (480x854, scaled x2.25): white box with a black border, black text, lower part of the window; border not drawn by the renderer (guess)"
+   },
+   "hook": {
+    "font": "titleKey",
+    "size": 150,
+    "fill": "#F8FF72",
+    "outline": {
+     "width": 9,
+     "color": "#101010"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "a big yellow headline over the picture ('유형 분석', '1초 컷'); a small white line may sit above it",
+    "basis": "measured on nine references (480x854, scaled x2.25): yellow fill, black outline, slanted; size guess"
+   },
+   "hand": {
+    "use": "inner thoughts, trailing or drawn-out lines",
+    "font": "hand",
+    "size": 124,
+    "fill": "#FFFFFF",
+    "outline": {
+     "width": 7,
+     "color": "#1E2A3A"
+    },
+    "shadow": {
+     "offset": 3,
+     "color": "rgba(0,0,0,0.56)"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 40
+    }
+   },
+   "talk": {
+    "font": "body",
+    "size": 64,
+    "fill": "#FFFFFF",
+    "box": {
+     "pad": 14,
+     "color": "rgba(0,0,0,0.6)"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "dialogue in a scene with several people: a translucent dark box, white text, the speaker's name in a small solid tag above the box's left edge. The renderer does not draw the tag yet - write the name inline («name|colour» | line) until it does.",
+    "basis": "measured on fifteen more references of the same layout (480x854, scaled x2.25): box rows 576-619 of 854 (43 rows = 97 px, centre about 1343, 20 px lower than the solid 'speaker' box); text ink about 25/854 tall like 'speaker'; tag rows about 554-570 (36 px) at x about 83; box alpha guess (background shows through)"
+   }
+  },
+  "anims": {
+   "slideUp": {
+    "type": "slide",
+    "ms": 150,
+    "dy": 50,
+    "blur": 6,
+    "basis": "measured on 24 references: offset 20-45 px at 854 high (about 45-100 at 1920; 50 chosen), 3-5 frames at 29.97 fps with vertical motion blur"
+   }
+  }
+ },
+ "title": {
+  "font": "title",
+  "size": 108,
+  "keyScale": 1.45,
+  "keyColor": "#F8FF72",
+  "centerY": 285,
+  "lineGap": 1.15,
+  "top": 198,
+  "fill": "#FFFFFF",
+  "outline": {
+   "width": 7,
+   "color": "#000000"
+  },
+  "maxWidth": 1040,
+  "display": {
+   "persistent": true,
+   "anim": "none"
+  },
+  "use": "two lines: a short setup in white, then the hook in yellow and larger - write it as 'setup / «hook|yellow»'",
+  "basis": "measured on nine references (480x854, scaled x2.25): white line ink rows 89-120, yellow line 126-172 of 854 (centres 235 and 335 in 1080x1920), yellow #F8FF72 (median), both outlined black; size from ink height (guess on the ink/size ratio); lineGap 1.15 puts the line centres at 231 / 341 (reference 235 / 335, measured on the render) Second set: white line ink rows 90-118 and yellow line 128-169 in fourteen of fifteen (one title had a single shorter white line), the same as the first set (measured)."
+ },
+ "effects": {
+  "shake": {
+   "amp": 12,
+   "hz": 14,
+   "zoom": 1.06
+  },
+  "observed": {
+   "cuts": "mostly hard cuts",
+   "zoomBlur": "short zoom-blur transitions of about 0.07-0.33 s into a new shot (33 of 181 cut events)",
+   "pushIn": "a slow push-in right after some cuts",
+   "punchIn": "face close-ups: the character is cropped to the face and fills the window",
+   "basis": "measured on nine references (480x854, scaled x2.25): frame differences at 29.97 fps and frame strips",
+   "coldOpen": "two of fifteen open with the punch line for about 1 s before the setup (the last line shown first)",
+   "split": "side-by-side split window to compare two states (a past and a present clip, an outfit before and after) - three of fifteen",
+   "grayFreeze": "grey freeze frame with a dramatic crying caption, then a glitched red narration line that reverses itself (one)",
+   "overlays": "crowd-cheer silhouettes, speed lines behind a surprised face, chat bubbles inserted beside the face (each one to two of fifteen)",
+   "basis2": "second set: frame strips at 1/3 fps and the caption band at 1 fps (fifteen references of this layout)"
+  },
+  "animation": {
+   "punchIn": {
+    "share": "20 of 24 references, about 6 per minute (68 events)",
+    "z": {
+     "median": 1.33,
+     "p25": 1.22,
+     "p75": 1.55
+    },
+    "speed": "52 of 68 in one frame (hard jump), 16 as a fast 2-6 frame zoom",
+    "trigger": "68 of 68 start together with a caption change (the key line)",
+    "after": "mostly holds (median scale change over the next 11 frames 1.00); some relax out slowly",
+    "fx": "zoom",
+    "basis": "measured on 24 references of the main layout (480x854 at 29.97 fps, every frame; window motion by ORB feature matching between consecutive frames, caption band ink box per frame)"
+   },
+   "drift": {
+    "pushIn": "22 events in 17 references (about 2 per minute): about 0.6 s (p25-p75 0.53-0.76), about 6 % in total, 7-8 % per second, nearly linear",
+    "pullOut": "30 events in 17 references, same size and speed as the push-ins",
+    "trigger": "not tied to cuts (13 of 52 start within 1 s after a cut)",
+    "fx": "push (z0 1 -> z1 1.06, or 1.06 -> 1 for a pull)",
+    "basis": "measured on 24 references of the main layout (480x854 at 29.97 fps, every frame; window motion by ORB feature matching between consecutive frames, caption band ink box per frame); on game footage part of this may be the game camera (not separated, guess)"
+   },
+   "introZoom": {
+    "share": "4 of 24 references open with it (all in the first set)",
+    "curve": "first frame strongly blurred, the picture grows about 1.3x with an ease-out (frame steps 1.12, 1.05, 1.03, 1.02, 1.015 ...), 90 % reached in about 0.23 s, settled by 0.4 s",
+    "also": "one mid-video scene change uses the same move (1.23x)",
+    "fx": "introZoom - fx.json {\"type\": \"introZoom\", \"z\": 1.3, \"d\": 0.45} (no from / at = the first 0.45 s); scale exp(-ln z (1-p)^5), blur 12 fading, edges filled with a blurred copy",
+    "basis": "measured on 24 references of the main layout (480x854 at 29.97 fps, every frame; window motion by ORB feature matching between consecutive frames, caption band ink box per frame)"
+   },
+   "shake": {
+    "share": "rare: 8 clear events in 7 of 24 references",
+    "duration": "0.1-0.3 s (one 0.8 s)",
+    "amp": "random jitter of about 8-12 px (1080 canvas) that changes direction every frame (about 15 Hz at 30 fps), decaying",
+    "with": "sometimes right after a punch-in",
+    "fx": "shake (effects.shake already matches)",
+    "basis": "measured on 24 references of the main layout (480x854 at 29.97 fps, every frame; window motion by ORB feature matching between consecutive frames, caption band ink box per frame)"
+   },
+   "flash": {
+    "share": "4 of 24 references, 6 events",
+    "look": "white flash for 1-2 frames (window brightness +40..+140 of 255) on a scene change, followed by a zoom-blur into the new shot",
+    "fx": "flash",
+    "basis": "measured on 24 references of the main layout (480x854 at 29.97 fps, every frame; window motion by ORB feature matching between consecutive frames, caption band ink box per frame)"
+   },
+   "captionIn": {
+    "hard": "874 of 1316 caption changes (66 %) show the line at full size on the first frame - no fade, no pop",
+    "slideUp": "46 (3.5 %, in 19 references) slide up from about 20-45 px below with motion blur over 3-5 frames (0.1-0.15 s) - mostly short tags (a CV. credit, small notes)",
+    "contextBox": "the opening context box grows in with a zoom blur over about 4 frames",
+    "rest": "the remaining third changed together with a cut or could not be classified",
+    "basis": "measured on 24 references of the main layout (480x854 at 29.97 fps, every frame; window motion by ORB feature matching between consecutive frames, caption band ink box per frame)",
+    "fx": "slideUp - fx.json {\"type\": \"slideUp\", \"at\": [\"line\"]} uses captions.anims.slideUp"
+   },
+   "title": {
+    "anim": "none: the title is on from the first frame to the last in 24 of 24 (title band unchanged, measured)",
+    "basis": "measured on 24 references of the main layout (480x854 at 29.97 fps, every frame; window motion by ORB feature matching between consecutive frames, caption band ink box per frame)"
+   }
+  }
+ },
+ "guidance": [
+  "Layout: black canvas, title on top (white setup line, larger yellow hook line), the picture in a full-width near-square window, captions in the lower part of the window. Nothing under the window (no logo, no date).",
+  "Character placement: most shots are close-ups of the streamer's avatar - crop to the face and chest so the face fills the window (zoom far in on reactions); game footage is shown full window with the avatar small in a corner only when the game is the point.",
+  "Other people: when someone else talks, show their own avatar or portrait in the window (insert it over the game) and caption them with kind 'speaker' («name|colour» | line).",
+  "Context editing: open with 1-3 s of the situation (kind 'context' box, or a 'hook' headline), then setup -> exchange -> punch. Insert screenshots (chat, community posts) when the talk is about them. End on the reaction.",
+  "Emotion decides the caption kind (see captions.rules.emotion): angry red, cute white-pink with ♥, react bigger white, sound in brackets, the editor's comment as yellow narr box.",
+  "Effects: hard cuts; a short zoom-blur into a new scene, a slow push-in after a cut; punch-in to the face on the key line; small icons (?, ♥) next to the face are allowed. No sound effects are assumed (not measured).",
+  "Pacing: about 30 s, 40-45 cuts per minute; drop side stories.",
+  "Cold open (optional): show the punch line for about 1 s before the setup when the situation is a back-and-forth (second set: two of fifteen).",
+  "Comparisons: when the joke is a difference (then vs now, before vs after), split the window side by side instead of cutting back and forth.",
+  "Face first (user 2026-11-30): the window follows the face when she moves her head (framing.faceTracking), and captions stay below the chin (framing.faceClear). When the source is already a face close-up, zoom out to the full source height rather than letting a caption sit on the mouth.",
+  "Animation (measured, 2026-11-30): the motion comes from the window, not the text. Captions cut on (no fade, no pop); the title never moves.",
+  "Punch-in on the key line: zoom z 1.2-1.5 (median 1.33) starting exactly on that caption's start, as a hard one-frame jump - about 6 per minute; hold it for the line.",
+  "Between punches, keep the picture alive with a slow drift: push 1 -> 1.06 (or 1.06 -> 1) over about 0.6 s, about 2 of each per minute.",
+  "Shake only on shock lines, short (0.1-0.3 s), often right after the punch-in; a white flash only at a scene change (rare).",
+  "Opening (optional, 4 of 24): introZoom on the first 0.45 s. Short tags (a credit, a small note) may rise in with slideUp; ordinary lines never animate.",
+  "Every caption centre ends at the same place (user 2026-12-01): one shift for the whole video, not per line. A streamer name tag, if a preset has one, goes on the default kind only."
+ ],
+ "basis": "2026-11-29 user: preset from nine reference shorts (analysis tab, uploads). Measured values say 'measured'; fonts other than the title's white line are guesses. Fonts: title white line = SB Aggro Bold (fill-mask IoU 0.93 against 12 candidates, measured); title yellow line = Jalnan Gothic best (IoU 0.77, next 0.75 - moderate, the renderer draws one title font so SB Aggro Bold is used for both); red angry line: serif brush shape, best candidate Gowun Batang Bold IoU 0.53 (guess); cute line: rounded slanted bold, Cafe24 Ssurround (guess, not matched); dialogue and name tags: bold gothic, SB Aggro (guess - masks over bright backgrounds did not separate).",
+ "framing": {
+  "faceTracking": {
+   "on": true,
+   "follow": "x",
+   "deadZonePx": 35,
+   "gainPer100ms": 0.35,
+   "smooth2": 0.5,
+   "maxSpeedPxPerSec": 700,
+   "medianSamples": 5,
+   "rule": "when the streamer moves her head, the window follows the face (user 2026-11-30). Causal - no look-ahead; small jitter inside the dead zone does not move the camera; the speed cap keeps quick turns from becoming whip pans.",
+   "tool": "python tools/face_track.py <episode> [--phone] after the caption script: anime face box every 0.1 s (lbpcascade_animeface), camera keys into edit.json camera.keys, tracked phone proxy / render source with --phone",
+   "basis": "user instruction; numbers measured on one test episode (face found in 97 % of samples; the first follower without median and cap peaked at 2000 px/s with back-and-forth flicks, the final one at 491 px/s)"
+  },
+  "faceClear": {
+   "on": true,
+   "chinFactor": 0.78,
+   "marginPx": 12,
+   "maxShiftPx": 110,
+   "rule": "captions must not cover the face as far as possible (user 2026-11-30). First zoom out (a crop as tall as the source if the face fills it) so the chin sits above captionY; then, per caption line, if the lowest chin while it shows still reaches the caption ink, move that line down (captions.csv tf y) just enough, at most maxShiftPx. Never move a caption up onto the face; never push the face up out of the window to make room. One shift for the whole video (the largest need), not per line - every caption centre ends at the same place (user 2026-12-01).",
+   "basis": "user instruction; chin at 0.78 of the anime face box measured on five frames of one episode; 7 of 22 lines moved 4-32 px there"
+  }
+ }
+}

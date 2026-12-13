@@ -1,0 +1,290 @@
+{
+ "id": "gibon-shorts-3",
+ "name": "기본 쇼츠 3",
+ "extends": "gibon-shorts",
+ "version": 1,
+ "visibility": "private",
+ "description": "Black canvas, two-line title (white / lemon yellow), a tall full-width window, captions at the window bottom in a round heavy font with each speaker's colour as a light-to-colour gradient, black edge and white outer edge; almost every line pops in; very fast cuts and frequent punch-ins.",
+ "layout": {
+  "window": {
+   "x": 0,
+   "y": 464,
+   "w": 1080
+  },
+  "cropAspect": 1.0854,
+  "face": [
+   540,
+   900
+  ],
+  "captionY": 1381,
+  "maxTextWidth": 1010,
+  "basis": "measured on 24 references (480x854 at 30 fps, scaled x2.25): window rows 206-648 of 854 in 24 of 24 (identical), full width -> 1080x995 at y 464; single-line caption edge box centre median 613/854 (p25-p75 600-615) -> 1379; captionY set so the rendered ink sits there (checked on a still). Still check: same text '나가. 그럼.' - glyph box 195 px wide at 480 in the reference vs 210 at size 132 -> 123 (the reference font is a little narrower and taller than BMJUA, so heights come out about 10 % short - font guess); glyph centre 612.5 vs 608.5 -> captionY 1381 (the line nearly touches the window bottom)."
+ },
+ "fonts": {
+  "round": {
+   "family": "BMJUA",
+   "file": [
+    "BMJUA.woff"
+   ],
+   "get": "cloud/setup.sh (fonts-archive mirror)",
+   "basis": "guess: closest of six heavy Korean fonts to the caption glyphs (rounded stroke ends, square bowls) compared side by side on one line"
+  }
+ },
+ "title": {
+  "size": 108,
+  "keyScale": 1.0,
+  "keyColor": "#F7FC22",
+  "centerY": 349,
+  "basis": "measured on 24 references (480x854 at 30 fps, scaled x2.25): white line ink rows 123-154, yellow 164-197 (centres 312 / 406 at 1920) in 24 of 24; yellow mean #F8FD1F; ink 31 / 33 rows (gibon-shorts-2: 42 -> size 146, so 108 by ratio; same title font as gibon-shorts is a guess). Still check: lines 121-154 / 164-197 in the reference, 123-157 / 167-201 at keyScale 1.0, lineGap 0.92, centerY 356 -> centerY 349.",
+  "lineGap": 0.92
+ },
+ "brand": {
+  "background": null,
+  "credit": {
+   "format": "YYYY. MM. DD.",
+   "kind": "credit",
+   "share": "24 of 24",
+   "basis": "measured on 24 references (480x854 at 30 fps, scaled x2.25): a channel logo with the channel name (rows 663-690) and the broadcast date as 'YYYY. MM. DD.' (rows 705-718, centre 1601) centred under the window in every reference. The logo is the channel's own and is not copied - put your own logo with fx.json images if wanted."
+  },
+  "basis": "measured on 24 references (480x854 at 30 fps, scaled x2.25): black canvas; under the window only the logo and the date."
+ },
+ "captions": {
+  "defaultKind": "line",
+  "markColors": {
+   "yellow": "#F7FC22",
+   "red": "#F0303A"
+  },
+  "speakerColors": {},
+  "rules": {
+   "speakerColor": "every character's lines use her own colour (hair / image colour) as a gradient: light at the top, the colour at the bottom (some characters reversed). Give it per episode in fx.json speakerColors {name: '#hex'}; without one the line is white.",
+   "context": "the editor adds context in brackets as small white notes right above the caption ('(...)' - what happened, what the line means); the title states the situation",
+   "lines": "one short line at a time (two lines rare); trailing '...', '~', '?!', '♥' and ㅋㅋ / ㅠㅠ kept as spoken",
+   "brackets": "state and context also come as full-size captions in brackets in the speaker style - '(개삐짐)', '(분노의 오물오물)', '(교차 검증중)', '(...........)' for a silence; sound words too '(에잇)', '(철컥)' (seen on 24 references (caption strips every 0.8 s))",
+   "quotes": "text that is read out (a letter, a chat, a fan's words) or thought but not said goes in single quotes: ''털로 다 가려져있으니'', ''내 ○○ 내놔''",
+   "emphasis": "one risky or key word can turn red inside a line (a slip of the tongue) - «word|red»"
+  },
+  "kinds": {
+   "line": {
+    "font": "round",
+    "size": 123,
+    "color": "#FFFFFF",
+    "lightMix": 0.55,
+    "look": [
+     {
+      "z": 1,
+      "stroke": {
+       "width": 13,
+       "color": "#FFFFFF"
+      }
+     },
+     {
+      "z": 2,
+      "stroke": {
+       "width": 7,
+       "color": "#020003"
+      }
+     },
+     {
+      "z": 3,
+      "fill": {
+       "y0": -0.42,
+       "y1": 0.38,
+       "stops": [
+        [
+         0,
+         "$light"
+        ],
+        [
+         1,
+         "$color"
+        ]
+       ]
+      }
+     }
+    ],
+    "anim": {
+     "type": "bounce",
+     "ms": 120,
+     "dy": 10,
+     "scale": 0.04,
+     "cycles": 1,
+     "basis": "measured on 24 references (480x854 at 30 fps, scaled x2.25): 418 caption lines tracked frame by frame (ECC affine of the edge mask against the settled line): 74 % enter with a short move (in 24 of 24), 20 % still, 6 % shake the whole time; entrance median 3 frames (p25-p75 2-5), scale change median 2.9 % (p75 4.6 %), starts lower and rises (142 of 188 with a vertical start offset), offset median 3.4 px at 480 (p75 4.5 -> 10 px at 1080), 35 % wobble once. Checked on edge overlays (6 lines). ms / dy take the p75 so it shows on a phone (guess)."
+    },
+    "basis": "measured on 24 references (480x854 at 30 fps, scaled x2.25): edge box height median 53 rows (p25-p75 50-60) for one line; fill = vertical gradient (lavender line: top #DCC7F4, middle #C8A9F2, bottom #AA7FE8 = the colour mixed about 55 % to white at the top; pink and blue lines use their own colours), black edge #020003 about 3 px at 480 (7 at 1080) and a white outer edge about 2-3 px (13 total) outside it (pixel profiles on 6 lines)",
+    "use": "every spoken line - the colour comes from the speaker"
+   },
+   "react": {
+    "font": "round",
+    "size": 140,
+    "color": "#FFFFFF",
+    "lightMix": 0.55,
+    "look": [
+     {
+      "z": 1,
+      "stroke": {
+       "width": 13,
+       "color": "#FFFFFF"
+      }
+     },
+     {
+      "z": 2,
+      "stroke": {
+       "width": 7,
+       "color": "#020003"
+      }
+     },
+     {
+      "z": 3,
+      "fill": {
+       "y0": -0.42,
+       "y1": 0.38,
+       "stops": [
+        [
+         0,
+         "$light"
+        ],
+        [
+         1,
+         "$color"
+        ]
+       ]
+      }
+     }
+    ],
+    "anim": {
+     "type": "bounce",
+     "ms": 120,
+     "dy": 10,
+     "scale": 0.04,
+     "cycles": 1,
+     "basis": "measured on 24 references (480x854 at 30 fps, scaled x2.25): 418 caption lines tracked frame by frame (ECC affine of the edge mask against the settled line): 74 % enter with a short move (in 24 of 24), 20 % still, 6 % shake the whole time; entrance median 3 frames (p25-p75 2-5), scale change median 2.9 % (p75 4.6 %), starts lower and rises (142 of 188 with a vertical start offset), offset median 3.4 px at 480 (p75 4.5 -> 10 px at 1080), 35 % wobble once. Checked on edge overlays (6 lines). ms / dy take the p75 so it shows on a phone (guess)."
+    },
+    "use": "a short shout or punch line (guess: the same design a little larger; seen once in the middle of the window)"
+   },
+   "shout": {
+    "font": "round",
+    "size": 128,
+    "color": "#FFFFFF",
+    "lightMix": 0.55,
+    "look": [
+     {
+      "z": 1,
+      "stroke": {
+       "width": 13,
+       "color": "#FFFFFF"
+      }
+     },
+     {
+      "z": 2,
+      "stroke": {
+       "width": 7,
+       "color": "#020003"
+      }
+     },
+     {
+      "z": 3,
+      "fill": {
+       "y0": -0.42,
+       "y1": 0.38,
+       "stops": [
+        [
+         0,
+         "$light"
+        ],
+        [
+         1,
+         "$color"
+        ]
+       ]
+      }
+     }
+    ],
+    "anim": {
+     "type": "shake",
+     "amp": 8,
+     "ampX": 8,
+     "ampY": 2,
+     "scale": 0.01,
+     "hold": 2,
+     "basis": "measured on 24 references (480x854 at 30 fps, scaled x2.25): 23 of 418 lines (6 %, in 13 of 24) shake the whole time: sideways median 3.4 px at 480 (8 at 1080), up-down about 1 px, scale about 1 %"
+    },
+    "use": "screaming, panic, being flustered"
+   },
+   "note": {
+    "font": "body",
+    "size": 58,
+    "fill": "#FFFFFF",
+    "outline": {
+     "width": 5,
+     "color": "#101010"
+    },
+    "wrap": [
+     "(",
+     ")"
+    ],
+    "y": 1288,
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "basis": "measured on 24 references (480x854 at 30 fps, scaled x2.25): small white text with a thin black outline in brackets right above the caption (in about 20 of 24 (seen on 24 references (caption strips every 0.8 s))); ink about 18 rows at 480 vs 42 for a caption -> size about 0.45 of a line; position about 40 rows above the caption (guess from frames)",
+    "use": "the editor's context: what just happened or what the speaker means ('(삐져서 대답이 짧아진 딸)', '(마이크 ON)')"
+   },
+   "credit": {
+    "font": "body",
+    "size": 42,
+    "fill": "#E6E6E6",
+    "y": 1601,
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "the broadcast date 'YYYY. MM. DD.' under the window for the whole video (fx.json labels, from 0)"
+   }
+  }
+ },
+ "pacing": {
+  "typicalTotalSec": 18,
+  "targetTotalSec": [
+   14,
+   28
+  ],
+  "shotMedianSec": 1.0,
+  "maxPauseSec": 0.25,
+  "basis": "measured on 24 references (480x854 at 30 fps, scaled x2.25): length 14.3-27.7 s (median 18.3). Cuts 59.8 per minute (gibon-shorts-2: 24.7) - about one shot per second. Pauses (200-4000 Hz, p90 - 18 dB, >= 0.15 s): 3 % of the time, median 0.19 s, longest median 0.26 s. A music or game-sound bed runs under almost everything (quietest 5 % of 0.1 s windows at -26 to -32 dB vs -31 to -45 in gibon-shorts-2), so the syllable counter is not usable here (it counts the bed) - speech speed not measured."
+ },
+ "effects": {
+  "animation": {
+   "punchIn": "12.4 per minute, median z 1.15 (p25-p75 1.09-1.31), one-frame jumps, usually on a caption change; checked on 8 random ones",
+   "punchOut": "4.9 per minute back out (median 0.75 of the previous scale - cutting back wide)",
+   "push": "5.6 per minute, about 0.4 s, to about 1.10",
+   "pull": "2.4 per minute, about 0.33 s, to about 0.92",
+   "pan": "1.9 per minute",
+   "flash": "0.5 per minute (3 of 24)",
+   "blur": "blurred stretches in 10 of 24",
+   "shake": "window shake not confirmed: the detector's hits were the avatar moving or chat scrolling (4 checked)",
+   "captionIn": "74 % of lines pop in (see kinds.line.anim); 6 % shake",
+   "basis": "measured on 24 references (480x854 at 30 fps, scaled x2.25): per-frame window motion (ORB similarity fit, tools/ref_anim/motion.py rows 206-560), same counting as gibon-shorts-2"
+  },
+  "sound": {
+   "effects": "none found: the repeat search (same 0.15 s sound in different places) gave no matching shape on spectrograms, and gibon-shorts-2's pop sweep is not in these videos",
+   "bed": "a music or game-sound bed under the whole video (level floor above)",
+   "basis": "measured on 24 references (480x854 at 30 fps, scaled x2.25)"
+  },
+  "observed": {
+   "timeSkip": "a yellow band '한 평생이 지난 후...' across the window for a time jump (2 of 24)",
+   "inserts": "reaction pictures (a surprised animal), chat and donation cards, the read-out letter or game text as on-screen text, a side-by-side comparison card at the end (1 of 24), an imagined scene ('inside her head')",
+   "bigCenter": "one big caption in the middle of the window for a punch word (1 of 24)",
+   "basis": "seen on 24 references (caption strips every 0.8 s)"
+  }
+ },
+ "guidance": [
+  "Context first: the title says the situation in two lines (white setup, yellow hook); small bracket notes explain what is happening.",
+  "Every line in the speaker's colour: set fx.json speakerColors for each person in the clip (hair or image colour).",
+  "Edit fast: about one shot per second, a punch-in on most key lines (z about 1.15), cut back wide now and then; no long holds.",
+  "Captions pop in (short rise and 4 % scale, 0.12 s) and sit at one height; panicked lines shake sideways.",
+  "Under the window only the broadcast date (YYYY. MM. DD.) and, if the user gives one, their own logo.",
+  "Context devices: bracket notes above the line, bracket state captions, quoted read-out text, a red key word, a yellow time-skip band, reaction picture inserts."
+ ],
+ "basis": "measured on 24 references (480x854 at 30 fps, scaled x2.25)"
+}

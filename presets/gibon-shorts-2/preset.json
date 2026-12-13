@@ -1,0 +1,326 @@
+{
+ "id": "gibon-shorts-2",
+ "name": "기본 쇼츠 2",
+ "version": 3,
+ "visibility": "private",
+ "extends": "gibon-shorts",
+ "description": "Vertical 1080x1920 solo short, second editor: smaller 1.29:1 window lower on the canvas, two-line title (white + gold), the streamer's expressions as cut-out stickers with a white outline, a speaker name tag over the lines, a small date and broadcast credit under the window.",
+ "layout": {
+  "window": {
+   "x": 0,
+   "y": 522,
+   "w": 1080
+  },
+  "cropAspect": 1.2934,
+  "face": [
+   540,
+   900
+  ],
+  "captionY": 1240,
+  "maxTextWidth": 1000,
+  "basis": "measured on 21 references (480x854 at 30 fps, scaled x2.25): window rows 232-603 of 854 in 19 of 21 (two used a narrower picture) -> 1080x835 at y 522; single-line caption ink centre about 555/854 -> 1249, captionY 1240 with the same ink offset as gibon-shorts (measured there)"
+ },
+ "brand": {
+  "background": null,
+  "credit": {
+   "format": "YY.MM.DD <streamer name>방송",
+   "kind": "credit",
+   "share": "6 of 21",
+   "basis": "measured on 21 references (480x854 at 30 fps, scaled x2.25): light grey text (#D1D1D1) centred under the window, rows 622-646 of 854 (centre 1427), centred on the canvas; the other 15 have nothing under the window"
+  },
+  "basis": "measured on 21 references (480x854 at 30 fps, scaled x2.25): black canvas; the only thing under the window is the optional credit"
+ },
+ "title": {
+  "size": 146,
+  "keyScale": 1.0,
+  "keyColor": "#F6CA2C",
+  "centerY": 342,
+  "basis": "measured on 21 references (480x854 at 30 fps, scaled x2.25): white line ink rows 101-143, gold line 158-205 of 854 (centres 275 / 408 at 1920) in 21 of 21; gold median #F6CA2C; white ink 42 rows vs 31 in gibon-shorts -> size 146 from 108, gold 47 vs 46 -> keyScale 1.1 (size from ink ratio; same fonts is a guess) Checked on a still against a reference: keyScale 1.1 made the gold line visibly larger than the reference -> 1.0; the gold comes from captions.markColors.yellow (the title's «hook|yellow» mark), so that is gold in this preset."
+ },
+ "captions": {
+  "kinds": {
+   "line": {
+    "size": 128,
+    "tag": {
+     "font": "body",
+     "size": 34,
+     "fill": "#FFFFFF",
+     "box": "rgba(28,28,28,0.78)",
+     "padX": 22,
+     "padY": 14,
+     "x": 40,
+     "gap": 4
+    },
+    "basis": "measured on 21 references (480x854 at 30 fps, scaled x2.25): single-line ink 31/854 vs 29 in gibon-shorts -> size 128 from 120; name tag = a dark translucent box at the window's left (x about 18/480 -> 40), about 77x28/854 (173x63), white text, its bottom about 4 px over the caption ink (measured on close-ups; box alpha guess); the name tag goes on the default kind only (user 2026-12-01: only the basic caption of each preset carries the streamer name)"
+   },
+   "note": {
+    "font": "bodyBold",
+    "size": 64,
+    "fill": "#FFFFFF",
+    "outline": {
+     "width": 6,
+     "color": "#101010"
+    },
+    "wrap": [
+     "(",
+     ")"
+    ],
+    "y": 610,
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "the editor's aside in brackets at the top of the window ('아직도 그대로', '대답 없음')",
+    "basis": "measured on 21 references (480x854 at 30 fps, scaled x2.25): white bracketed text with a black outline near the window top (ink about rows 245-275/854 -> centre about 610), about half the caption height (read off frames, approximate)"
+   },
+   "credit": {
+    "font": "body",
+    "size": 56,
+    "fill": "#D1D1D1",
+    "y": 1427,
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "date of the broadcast + the streamer's name + 방송, under the window for the whole video (fx.json labels, from 0)",
+    "basis": "measured on 21 references (480x854 at 30 fps, scaled x2.25): ink rows 622-646 (24/854 -> 54 px), grey #D1D1D1, no outline (size from ink height, guess)"
+   },
+   "laugh": {
+    "font": "bodyBold",
+    "size": 380,
+    "fill": "#FFFFFF",
+    "outline": {
+     "width": 14,
+     "color": "#101010"
+    },
+    "anim": {
+     "type": "fade",
+     "inMs": 0
+    },
+    "use": "giant 'ㅋ ㅋ' filling the window for a big laugh (one or two characters, 0.3-0.8 s)",
+    "basis": "measured on 21 references: white 'ㅋ' about half the window height with a heavy black outline over the picture (two references, frame strips; size read off frames)"
+   },
+   "cutePink": {
+    "font": "bodyBold",
+    "fill": "#DC648B",
+    "outline": {
+     "width": 7,
+     "color": "#FFFFFF"
+    },
+    "size": 128,
+    "basis": "measured on 21 references (480x854 at 30 fps): pink fill #DC648B with a white edge, no dark outer edge (measured on one frame)",
+    "anim": {
+     "type": "bounce",
+     "ms": 200,
+     "dy": -24,
+     "scale": 0.04,
+     "cycles": 1.5,
+     "basis": "measured on 21 references (480x854 at 30 fps): every caption line tracked frame by frame (ECC affine fit of the caption edge mask against the line's settled frame, 269 lines): 88 of 269 lines (33 %, in 21 of 21 references) enter with a short move that settles on the line's place - median 0.13 s (p25-p75 0.10-0.21), largest offset median 12.5 px at 1920 and 3 % scale; 42 of 88 wobble (two or more turns), 30 drop from above, 25 rise from below, 33 only scale. dy -24 / scale 0.04 / 200 ms sit a little above the median so the move reads at phone size (guess)"
+    }
+   },
+   "other": {
+    "font": "bodyBold",
+    "size": 128,
+    "look": [
+     {
+      "z": 1,
+      "stroke": {
+       "width": 13,
+       "color": "#20193E"
+      }
+     },
+     {
+      "z": 2,
+      "stroke": {
+       "width": 7,
+       "color": "#FFFFFF"
+      }
+     },
+     {
+      "z": 3,
+      "fill": "#6B5BD6"
+     }
+    ],
+    "anim": {
+     "type": "bounce",
+     "ms": 200,
+     "dy": -24,
+     "scale": 0.04,
+     "cycles": 1.5,
+     "basis": "measured on 21 references (480x854 at 30 fps): every caption line tracked frame by frame (ECC affine fit of the caption edge mask against the line's settled frame, 269 lines): 88 of 269 lines (33 %, in 21 of 21 references) enter with a short move that settles on the line's place - median 0.13 s (p25-p75 0.10-0.21), largest offset median 12.5 px at 1920 and 3 % scale; 42 of 88 wobble (two or more turns), 30 drop from above, 25 rise from below, 33 only scale. dy -24 / scale 0.04 / 200 ms sit a little above the median so the move reads at phone size (guess)"
+    },
+    "use": "another person's line (a guest, a colleague): coloured fill, white inner edge, dark outer edge",
+    "basis": "measured on 21 references (480x854 at 30 fps): purple fill with a white inner and a navy outer edge (outer median #20193E measured; fill read off frames, approximate)"
+   },
+   "shout": {
+    "font": "bodyBold",
+    "size": 136,
+    "look": [
+     {
+      "z": 1,
+      "stroke": {
+       "width": 13,
+       "color": "#110710"
+      }
+     },
+     {
+      "z": 2,
+      "stroke": {
+       "width": 7,
+       "color": "#FFFFFF"
+      }
+     },
+     {
+      "z": 3,
+      "fill": "#D8235A"
+     }
+    ],
+    "anim": {
+     "type": "shake",
+     "amp": 16,
+     "scale": 0.03,
+     "hold": 2,
+     "basis": "measured on 21 references (480x854 at 30 fps): every caption line tracked frame by frame (ECC affine fit of the caption edge mask against the line's settled frame, 269 lines): 12 of 269 lines (7 references) move the whole time they are on screen - shouts and pain lines; vertical offset std median 6 px at 1920 (the loudest, a shout, about 18 px std with 4-5 % scale steps changing every 1-2 frames). amp 16 = uniform +-16 px (std about 9 px)"
+    },
+    "use": "shouting, denial ('아니야!!')",
+    "basis": "measured on 21 references (480x854 at 30 fps): red-pink fill, white inner edge, near-black outer edge (outer #110710 measured; fill approximate)"
+   },
+   "react": {
+    "anim": {
+     "type": "bounce",
+     "ms": 200,
+     "dy": -24,
+     "scale": 0.04,
+     "cycles": 1.5,
+     "basis": "measured on 21 references (480x854 at 30 fps): every caption line tracked frame by frame (ECC affine fit of the caption edge mask against the line's settled frame, 269 lines): 88 of 269 lines (33 %, in 21 of 21 references) enter with a short move that settles on the line's place - median 0.13 s (p25-p75 0.10-0.21), largest offset median 12.5 px at 1920 and 3 % scale; 42 of 88 wobble (two or more turns), 30 drop from above, 25 rise from below, 33 only scale. dy -24 / scale 0.04 / 200 ms sit a little above the median so the move reads at phone size (guess)"
+    }
+   }
+  },
+  "markColors": {
+   "yellow": "#F6CA2C"
+  },
+  "anims": {
+   "bounce": {
+    "type": "bounce",
+    "ms": 200,
+    "dy": -24,
+    "scale": 0.04,
+    "cycles": 1.5,
+    "basis": "measured on 21 references (480x854 at 30 fps): every caption line tracked frame by frame (ECC affine fit of the caption edge mask against the line's settled frame, 269 lines): 88 of 269 lines (33 %, in 21 of 21 references) enter with a short move that settles on the line's place - median 0.13 s (p25-p75 0.10-0.21), largest offset median 12.5 px at 1920 and 3 % scale; 42 of 88 wobble (two or more turns), 30 drop from above, 25 rise from below, 33 only scale. dy -24 / scale 0.04 / 200 ms sit a little above the median so the move reads at phone size (guess)"
+   },
+   "shake": {
+    "type": "shake",
+    "amp": 16,
+    "scale": 0.03,
+    "hold": 2,
+    "basis": "measured on 21 references (480x854 at 30 fps): every caption line tracked frame by frame (ECC affine fit of the caption edge mask against the line's settled frame, 269 lines): 12 of 269 lines (7 references) move the whole time they are on screen - shouts and pain lines; vertical offset std median 6 px at 1920 (the loudest, a shout, about 18 px std with 4-5 % scale steps changing every 1-2 frames). amp 16 = uniform +-16 px (std about 9 px)"
+   },
+   "slideUp": {
+    "type": "slide",
+    "ms": 150,
+    "dy": 50,
+    "blur": 6
+   }
+  }
+ },
+ "effects": {
+  "sticker": {
+   "tool": "python tools/sticker.py <episode> <source sec> <out.png> (isnet-anime cut-out + white outline)",
+   "look": "the streamer's avatar cut out of one frame, thick white outline, laid over the window while the window behind is blurred; marks next to the face (presets/gibon-shorts-2/icons: exclaim, sparkle, sweat, question, lines, anger)",
+   "basis": "measured on 21 references (480x854 at 30 fps, scaled x2.25): seen in frame strips (2 fps) - a surprised line gets the cut-out face with '!!' and sparkles over a blurred game screen; counts not measured"
+  },
+  "animation": {
+   "punchIn": "43 events, about 6.7 per minute, median z 1.19 (p25-p75 1.11-1.40); 19 of 43 in one frame, the rest a fast 2-6 frame zoom; 39 of 43 with a caption change",
+   "captionIn": "second look (2026-12-01): 56 % of lines are still, 33 % enter with a short bounce or drop (0.1-0.2 s), 4 % shake the whole time - the first pass measured only the first frame's width and missed them",
+   "cuts": "24.7 cuts per minute (window changes)",
+   "flash": "rare (2 of 21)",
+   "introZoom": "none of 21",
+   "stills": "freeze frames are rare (1.5 % of the time) - the expression shots are moving close-ups or stickers, not frozen frames",
+   "basis": "measured on 21 references (480x854 at 30 fps) (tools/ref_anim/motion.py rows 240-500, second pass 2026-12-01)",
+   "drift": "slow push-ins 3.4 per minute and pull-outs 3.0 per minute, each about 0.6 s and 5-7 % (gibon-shorts: about 2 each); the window scale is moving in 32 % of frames (gibon-shorts 17 %)",
+   "dynamic": "more dynamic than gibon-shorts: mean frame change 12.7 vs 9.8 (0-255 window mean), shots 1.47 s vs 1.63 s median"
+  },
+  "observed": {
+   "bigLaugh": "giant ㅋ letters over the window (2 of 21)",
+   "xMark": "a red X over a wrong guess (1 of 21)",
+   "gameOver": "a full-window card for a failure ('GAME OVER', 1 of 21)",
+   "timeSkip": "black window with white text ('3초 후', 1 of 21)",
+   "split": "two close-ups side by side or stacked to show two reactions (2 of 21)",
+   "basis": "frame strips of 21 references at 1.25 fps"
+  }
+ },
+ "guidance": [
+  "Layout: black canvas, two-line title (white setup, gold hook - 'setup / «hook|yellow»' uses keyColor), the window lower than gibon-shorts (1.29:1), captions low in the window, optional grey credit under it.",
+  "Credit: '<YY.MM.DD> <streamer name>방송' under the window for the whole video (fx.json labels [{text, kind: credit, from: 0}]) - only the date and whose broadcast it is (user 2026-12-01).",
+  "Expressions first (user 2026-12-01): the streamer's face is the main picture - punch into the face on reactions (zoom 1.1-1.4), and for the strongest reactions make a sticker (tools/sticker.py) over a blurred window (fx blur) with one or two marks (icons) next to the face.",
+  "Asides go to the top of the window in brackets (kind note); a time skip is a black window with white text ('3초 후').",
+  "Chat reactions are shown as stacked chat bubbles over a darkened window (fx.json chats / bubbles).",
+  "Name tag on the default caption kind only (user 2026-12-01); reactions, cute and angry lines go without it.",
+  "Every caption centre ends at the same place (user 2026-12-01): one face-clear shift for the whole video, never per line (tools/face_track.py).",
+  "Pace (second pass): about 15 s per short; cut pauses down to 0.35 s at most (references: pauses are 10 % of the time); a 1.1x speed-up is in character when the source speaks slowly.",
+  "Keep the window moving: a slow 5-7 % push or pull about every 10 s between punch-ins (fx push), on top of face tracking.",
+  "Caption colour by who and how: default white with a black edge (plus the name tag), other people purple ('other'), shouting red ('shout'), cute pink ('cutePink').",
+  "Caption motion (user 2026-12-01 'make caption animation'): plain lines stay still; reactions, cute and other people's lines bounce in (captions.anims.bounce, 0.2 s, settles on the same centre); shouts shake while shown (anims.shake). Any line can take one via fx.json {type: bounce | shake | slideUp, at: [lines]}.",
+  "Window effects are counted per minute of the finished video: after a speed-up, re-count (punch-ins about 6.7 / min, push and pull together about 6.4 / min) - effects placed for the unsped cut get twice as dense at 1.6x and read as flicker (two punch-ins 0.7 s apart were removed on a test).",
+  "Sound: every chat card pops in with the pop sound (automatic); an inserted picture or sticker gets it with \"sound\": true in fx.json images; small marks (icons) get none - not heard on the references."
+ ],
+ "basis": "2026-12-01 user: preset from 21 reference shorts (analysis tab); prompt: keep only the date and whose broadcast it is from the bottom, the streamer's expression shots are used a lot, add features when needed",
+ "chat": {
+  "height": 200,
+  "border": 10,
+  "radius": 46,
+  "borderColor": "#B1C1F9",
+  "fill": "#FFFFFF",
+  "textX": 250,
+  "padRight": 130,
+  "font": "body",
+  "size1": 62,
+  "size2": 54,
+  "textColor": "#111111",
+  "scale": 1.0,
+  "y": 700,
+  "maxWidth": 1000,
+  "icon": {
+   "file": "icons/chat_icon.png",
+   "box": [
+    14,
+    14,
+    172,
+    172
+   ]
+  },
+  "use": "viewer chat as cards (fx.json chats: [{from, to, lines: [text], x, y}]) - stacked 2-3 at a time over a darkened window, each card slightly shifted right of the one above",
+  "basis": "measured on 21 references (480x854 at 30 fps, scaled x2.25): white rounded card about 92/854 tall (207 px), lavender border (median #B1C1F9), a square icon tile on the left (blue to lavender, a yellow wedge; drawn here by tools/make_icons.py, not copied), black text ink about 20/854 tall (45 px -> size 62, guess on the ink/size ratio); seen in 7 of 21 (frame strips); checked on a still against a reference (first try at half size was too small)"
+ },
+ "pacing": {
+  "typicalTotalSec": 15,
+  "targetTotalSec": [
+   10,
+   26
+  ],
+  "shotMedianSec": 1.47,
+  "maxPauseSec": 0.35,
+  "speech": {
+   "syllablesPerSec": 7.3,
+   "pauseShare": 0.1,
+   "medianPauseSec": 0.21,
+   "longestPauseMedianSec": 0.37
+  },
+  "basis": "measured on 21 references (480x854 at 30 fps): length 5.9-56.3 s (median 15.6; 16 of 21 between 10 and 26 s). Shots: median 1.47 s (p25-p75 0.9-2.7), 22 % longer than 3 s. Speech (300-3000 Hz syllable peaks, 10 ms): 7.3 syllables per second of speech (p25-p75 6.2-8.3; gibon-shorts references 7.7; our unsped edit of the same streamer 5.2, our 1.1x edit 7.8). Pauses of 0.15 s or more: 23 per minute, 10 % of the time, median 0.21 s, longest per video median 0.37 s (our edits: 19 %, longest 0.54 s). Whether the references are sped up is not measurable here (guess: tight pause cuts explain part of it, a 1.1x speed-up the rest).",
+  "speedUp": {
+   "minSyllablesPerSec": 6.2,
+   "target": 7.26,
+   "rule": "if the speech is slower than the references' lower quarter (min), speed the whole video up (edit.json speed, atempo keeps pitch) so the speech rate reaches the references' centre (target). Measure with tools/speech_rate.py",
+   "basis": "measured on all 21 references: 4.8-10.5 syll/s of speech, median 7.26, mean 7.22, speech-time weighted 7.24, p25 6.20, p75 8.26"
+  }
+ },
+ "sounds": {
+  "pop": {
+   "file": "sfx/pop_up.wav",
+   "vol": -14.6,
+   "onChat": true,
+   "onImage": true,
+   "basis": "measured on 21 references: the one effect repeated across videos (10+ times in 8) is a rising pop when a chat card or an inserted picture pops in (9 of 9 checked on frames); about -5 dB under the speech (median of 6). Sound made by tools/make_sfx.py from those numbers; vol puts it 5 dB under the speech of a -16 LUFS finish (measured on one test)"
+  }
+ }
+}

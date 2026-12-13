@@ -1,0 +1,6 @@
+{
+  "rules": [
+    { "id": "dl-7d", "enabled": true, "conditions": { "prefix": "dl/" }, "deleteObjectsTransition": { "condition": { "type": "Age", "maxAge": 604800 } } },
+    { "id": "abort-multipart", "enabled": true, "conditions": { "prefix": "" }, "abortMultipartUploadsTransition": { "condition": { "type": "Age", "maxAge": 86400 } } }
+  ]
+}

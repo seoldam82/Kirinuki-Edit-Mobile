@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "node build.mjs web",
+  "outputDirectory": "dist/web",
+  "framework": null,
+  "rewrites": [
+    {
+      "source": "/__/auth/:path*",
+      "destination": "https://ke-m-db.firebaseapp.com/__/auth/:path*"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/prune",
+      "schedule": "17 18 * * *"
+    }
+  ]
+}
