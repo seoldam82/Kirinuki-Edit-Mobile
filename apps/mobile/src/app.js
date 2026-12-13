@@ -1062,39 +1062,120 @@ const bpParts = v => v && typeof v === "object" ? {...(v.parts || {})} : {};
 const bpVal = (base, parts) => { const P = Object.fromEntries(BP_SLOTS.map(([k]) => [k, parts[k]]).filter(([, x]) => x && x !== base)); return Object.keys(P).length ? {bp: 1, base, parts: P} : base; };
 const bpKey = v => JSON.stringify(bpVal(bpBase(v), bpParts(v)));
 const presetName = id => (presetOptions().find(o => o[0] === id) || [id, id])[1];
-function bpEditor(base, parts, onChange, disabled) {
-  const w = el("div", "bp"), opts = presetOptions();
-  const bn = el("div", "bp-node base"); bn.append(el("span", "bp-k", "기본"), el("b", null, presetName(base))); w.append(bn);
-  for (const [k, t] of BP_SLOTS) {
-    const n = el("div", "bp-node" + (parts[k] && parts[k] !== base ? " on" : "")), sel = el("select"); sel.disabled = !!disabled; sel.setAttribute("aria-label", t);
-    const o0 = el("option", null, "기본 따름"); o0.value = ""; sel.append(o0);
-    for (const [v, tt] of opts) if (v !== base) { const o = el("option", null, tt); o.value = v; sel.append(o); }
-    sel.value = parts[k] && parts[k] !== base && opts.some(o => o[0] === parts[k]) ? parts[k] : "";
-    sel.onchange = () => { const P = {...parts, [k]: sel.value || undefined}; onChange(bpVal(base, P)); };
-    n.append(el("span", "bp-k", t), sel); w.append(n);
-  }
-  return w;
+const BP_COL = {layout: "#4aa3ff", brand: "#ff6fb5", captions: "#f2c230", title: "#a07cff", chat: "#3ccf91", effects: "#ff8c3a", pacing: "#e5534b"};
+const bpState = {};
+function bpEditor(key, base, parts, onChange, disabled) {
+  const opts = presetOptions(), st = bpState[key] ||= {pos: {}, extra: [], tx: 0, ty: 0, z: 0};
+  const used = [base, ...Object.values(parts).filter(Boolean)];
+  const ids = [...new Set([...used, ...st.extra])].filter(id => id === base || opts.some(o => o[0] === id) || used.includes(id));
+  const W = 132, RX = 176;
+  let y0 = 8; for (const id of ids) { st.pos[id] ||= {x: 8, y: y0}; y0 = st.pos[id].y + 262; }
+  st.pos.__out ||= {x: RX, y: 8};
+  const wrap = el("div", "bpg-w"), cv = el("div", "bpg"), lay = el("div", "bpg-in"), svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "bpg-wires"); lay.append(svg); cv.append(lay); wrap.append(cv);
+  const pinOut = {}, pinIn = {};
+  const mkPin = (cls, col) => { const p = el("span", "bpg-pin " + cls); if (col) p.style.setProperty("--pc", col); return p; };
+  const mkNode = (id, out) => {
+    const n = el("div", "bpg-node" + (out ? " out" : "") + (!out && id === base ? " base" : "")), h = el("div", "bpg-h");
+    n.style.left = st.pos[id].x + "px"; n.style.top = st.pos[id].y + "px"; n.style.width = W + "px";
+    h.append(el("span", "bpg-ic", out ? "◆" : "ƒ"), el("b", null, out ? "결과" : presetName(id)));
+    if (!out) h.append(el("span", "bpg-sub", id === base ? "기본 프리셋" : "프리셋"));
+    if (!out && id !== base && !disabled) { const x = el("button", "bpg-x", "×"); x.type = "button"; x.setAttribute("aria-label", "노드 빼기");
+      x.onclick = e => { e.stopPropagation(); st.extra = st.extra.filter(v => v !== id); delete st.pos[id];
+        const P = {...parts}; for (const k in P) if (P[k] === id) delete P[k]; onChange(bpVal(base, P)); }; h.append(x); }
+    n.append(h);
+    const rows = [["exec", "기본"], ...BP_SLOTS];
+    for (const [k, t] of rows) { const r = el("div", "bpg-row" + (out ? " in" : "")), p = mkPin(k === "exec" ? "exec" : "data", BP_COL[k]);
+      p.dataset.slot = k; p.dataset.node = id;
+      if (out) { r.append(p, el("span", null, t)); pinIn[k] = p; } else { r.append(el("span", null, t), p); (pinOut[id] ||= {})[k] = p; }
+      n.append(r); }
+    dragNode(n, h, id); lay.append(n); return n;
+  };
+  const dragNode = (n, h, id) => h.onpointerdown = e => { if (e.target.closest("button")) return; e.stopPropagation(); h.setPointerCapture(e.pointerId);
+    const sx = e.clientX, sy = e.clientY, o = {...st.pos[id]}, z = scale();
+    h.onpointermove = ev => { st.pos[id] = {x: o.x + (ev.clientX - sx) / z, y: o.y + (ev.clientY - sy) / z}; n.style.left = st.pos[id].x + "px"; n.style.top = st.pos[id].y + "px"; wires(); };
+    h.onpointerup = () => { h.onpointermove = h.onpointerup = null; }; };
+  for (const id of ids) mkNode(id, false);
+  mkNode("__out", true);
+  const scale = () => st.z || 1;
+  const at = p => { const r = p.getBoundingClientRect(), L = lay.getBoundingClientRect(), z = scale(); return {x: (r.left + r.width / 2 - L.left) / z, y: (r.top + r.height / 2 - L.top) / z}; };
+  const curve = (a, b, col, w) => { const d = Math.max(40, Math.abs(b.x - a.x) / 2), pth = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    pth.setAttribute("d", `M${a.x} ${a.y} C${a.x + d} ${a.y} ${b.x - d} ${b.y} ${b.x} ${b.y}`); pth.setAttribute("stroke", col); pth.setAttribute("stroke-width", w); pth.setAttribute("fill", "none"); svg.append(pth); };
+  let temp = null;
+  const links = () => [["exec", base], ...BP_SLOTS.map(([k]) => [k, parts[k] && parts[k] !== base ? parts[k] : null])].filter(([, v]) => v && pinOut[v]);
+  function wires() { svg.replaceChildren();
+    for (const [k, v] of links()) { curve(at(pinOut[v][k]), at(pinIn[k]), k === "exec" ? "#f4f4f4" : BP_COL[k], k === "exec" ? 3 : 2.5); pinOut[v][k].classList.add("on"); pinIn[k].classList.add("on"); }
+    if (temp) curve(temp.a, temp.b, temp.col, 2); }
+  const apply = () => { lay.style.transform = `translate(${st.tx}px,${st.ty}px) scale(${scale()})`; };
+  const connect = (k, from) => {
+    if (k === "exec") { const P = {...parts}; for (const s0 in P) if (P[s0] === from) delete P[s0]; return onChange(bpVal(from, {...P})); }
+    onChange(bpVal(base, {...parts, [k]: from === base ? undefined : from})); };
+  let armed = null;
+  lay.addEventListener("pointerdown", e => {
+    const p = e.target.closest(".bpg-pin"); if (!p || disabled) return; e.stopPropagation(); e.preventDefault();
+    const k = p.dataset.slot;
+    if (p.closest(".bpg-node.out")) {
+      if (armed && armed.k === k) { connect(k, armed.id); armed = null; return; }
+      if (k !== "exec" && parts[k] && parts[k] !== base) { onChange(bpVal(base, {...parts, [k]: undefined})); }
+      return; }
+    const id = p.dataset.node, a = at(p), col = k === "exec" ? "#f4f4f4" : BP_COL[k]; let moved = false;
+    cv.setPointerCapture(e.pointerId);
+    const mv = ev => { moved = true; const L = lay.getBoundingClientRect(), z = scale(); temp = {a, b: {x: (ev.clientX - L.left) / z, y: (ev.clientY - L.top) / z}, col}; wires(); };
+    const up = ev => { cv.removeEventListener("pointermove", mv); cv.removeEventListener("pointerup", up); temp = null;
+      const tgt = document.elementFromPoint(ev.clientX, ev.clientY)?.closest(".bpg-node.out .bpg-pin");
+      if (tgt && tgt.dataset.slot === k) { connect(k, id); return; }
+      if (!moved) { armed = {k, id}; lay.querySelectorAll(".bpg-pin.armed").forEach(x => x.classList.remove("armed")); p.classList.add("armed"); pinIn[k].classList.add("armed"); }
+      wires(); };
+    cv.addEventListener("pointermove", mv); cv.addEventListener("pointerup", up);
+  });
+  const ptrs = new Map(); let pan = null, pinch = null;
+  cv.onpointerdown = e => { if (e.target.closest(".bpg-node")) return; cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    if (ptrs.size === 1) pan = {x: e.clientX, y: e.clientY, tx: st.tx, ty: st.ty};
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = {d: Math.hypot(a.x - b.x, a.y - b.y), z: scale()}; pan = null; } };
+  cv.onpointermove = e => { if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; st.z = Math.min(1.6, Math.max(0.4, pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d)); apply(); }
+    else if (pan) { st.tx = pan.tx + e.clientX - pan.x; st.ty = pan.ty + e.clientY - pan.y; apply(); } };
+  cv.onpointerup = cv.onpointercancel = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) pan = null; };
+  cv.onwheel = e => { if (!e.ctrlKey) return; e.preventDefault(); st.z = Math.min(1.6, Math.max(0.4, scale() * (e.deltaY < 0 ? 1.1 : 0.9))); apply(); };
+  const bar = el("div", "bpg-bar");
+  if (!disabled) { const add = el("select", "bpg-add"); add.setAttribute("aria-label", "프리셋 노드 추가");
+    const o0 = el("option", null, "+ 프리셋 노드"); o0.value = ""; add.append(o0);
+    for (const [v, t] of opts) if (!ids.includes(v)) { const o = el("option", null, t); o.value = v; add.append(o); }
+    add.onchange = () => { const v = add.value; if (!v) return; st.extra.push(v); const ys = Object.entries(st.pos).filter(([k]) => k !== "__out").map(([, p]) => p.y);
+      st.pos[v] = {x: 8, y: (ys.length ? Math.max(...ys) : -262) + 262}; onChange(bpVal(base, parts)); };
+    bar.append(add); }
+  const fit = el("button", "ghost bpg-fit", "맞추기"); fit.type = "button";
+  fit.onclick = () => { const xs = Object.values(st.pos), w = Math.max(...xs.map(p => p.x)) + W + 16, h = Math.max(...xs.map(p => p.y)) + 262;
+    st.z = Math.min(1, Math.max(0.4, Math.min(cv.clientWidth / w, cv.clientHeight / h))); st.tx = st.ty = 0; apply(); };
+  bar.append(fit, el("span", "small", disabled ? "" : "핀을 끌어 잇기 · 결과 핀을 누르면 끊기"));
+  wrap.append(bar);
+  apply();
+  requestAnimationFrame(() => { if (!st.z) fit.onclick(); wires(); });
+  new ResizeObserver(() => wires()).observe(cv);
+  return wrap;
 }
 function bpDetails(id, base, parts, onChange) {
-  const box = $(id), sig = JSON.stringify([base, parts, presetOptions()]); if (box.dataset.sig === sig) return; box.dataset.sig = sig;
+  const box = $(id), sig = JSON.stringify([base, parts, presetOptions(), bpState[id]?.extra]); if (box.dataset.sig === sig) return; box.dataset.sig = sig;
   const open = box.querySelector("details")?.open, n = Object.keys(bpParts(bpVal(base, parts))).length, d = el("details", "bp-d");
-  d.open = !!open; d.append(el("summary", null, "블루프린트" + (n ? ` · ${n}개 조합` : ""))); d.append(bpEditor(base, parts, onChange)); box.replaceChildren(d);
+  d.open = !!open; d.append(el("summary", null, "프리셋 조합" + (n ? ` · ${n}개 연결` : ""))); d.append(bpEditor(id, base, parts, onChange));
+  d.ontoggle = () => { if (d.open) d.querySelector(".bpg-fit")?.click(); }; box.replaceChildren(d);
 }
 let nParts = {}, hdParts = {};
-const paintNBp = () => bpDetails("n-bp", $("n-preset").value, nParts, v => { nParts = bpParts(v); paintNBp(); });
-const paintHdBp = () => bpDetails("hd-bp", $("hd-preset").value, hdParts, v => { hdParts = bpParts(v); paintHdBp(); });
+const bpSel = (sel, v) => { const b = bpBase(v); if ([...sel.options].some(o => o.value === b)) { sel.value = b; sel.dataset.touched = "1"; } };
+const paintNBp = () => bpDetails("n-bp", $("n-preset").value, nParts, v => { bpSel($("n-preset"), v); nParts = bpParts(v); paintNBp(); });
+const paintHdBp = () => bpDetails("hd-bp", $("hd-preset").value, hdParts, v => { bpSel($("hd-preset"), v); hdParts = bpParts(v); paintHdBp(); });
 $("n-preset").addEventListener("change", paintNBp); $("hd-preset").addEventListener("change", paintHdBp);
 function renderPresetTab(p) {
   const box = $("p-presets"), curP = p.preset || "gibon-shorts-all", pick = draft.preset || curP, opts = presetOptions(), cb = bpBase(curP), pb = bpBase(pick);
   if (!opts.some(o => o[0] === cb)) opts.push([cb, cb]);
-  const sig = JSON.stringify([opts, curP, pick, !!p.closed, p.look?.v, (p.look?.sit || []).length, p.id]); if (box.dataset.sig === sig) return; box.dataset.sig = sig;
+  const sig = JSON.stringify([opts, curP, pick, !!p.closed, p.look?.v, (p.look?.sit || []).length, p.id, bpState.p?.extra]); if (box.dataset.sig === sig) return; box.dataset.sig = sig;
   const setPick = v => { draft.preset = bpKey(v) === bpKey(curP) ? undefined : v; renderPresetTab(p); };
   box.replaceChildren(...opts.map(([v, t]) => {
     const b = el("button"); b.type = "button"; b.disabled = !!p.closed; b.setAttribute("aria-pressed", String(v === pb));
     b.append(el("b", null, t), el("span", "small", v === cb ? "지금 프리셋" : BUILTIN.some(x => x[0] === v) ? "기본" : "분석한 프리셋"));
     b.onclick = () => setPick(bpVal(v, bpParts(pick)));
     return b; }));
-  const bp = el("div", "bp-wrap"); bp.append(el("h3", null, "블루프린트"), bpEditor(pb, bpParts(pick), setPick, !!p.closed));
+  const bp = el("div", "bp-wrap"); bp.append(el("h3", null, "프리셋 조합"), bpEditor("p", pb, bpParts(pick), setPick, !!p.closed));
   $("p-design").replaceChildren(bp, designSection(p));
   $("p-preset-note").textContent = draft.preset ? "AI 재편집을 누르면 이 프리셋으로 다시 편집합니다." : "";
 }

@@ -122,7 +122,7 @@ to frames; audio identical to a build without angles). The phone 수정본 plays
 renders.
 
 **Preset blueprint (2026-12-13, user).** `preset` on a project or request may be an object `{bp: 1, base, parts:
-{layout | brand | captions | title | chat | effects | pacing: <preset id>}}` (picked in the 블루프린트 editor under every
+{layout | brand | captions | title | chat | effects | pacing: <preset id>}}` (wired in the 프리셋 조합 node graph under every
 preset picker). `python3 cloud/blueprint.py '<that json>'` writes `presets/bp-<hash>/preset.json` (base resolved through
 extends; each part replaces its keys: layout = layout + canvas, brand = brand + ident, captions, title, chat = chat +
 chatLooks, effects = effects + sounds, pacing = pacing + guidance + cuts; fonts merged; files made absolute) and prints
