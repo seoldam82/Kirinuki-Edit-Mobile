@@ -83,8 +83,15 @@ function nameList(box, items, key, prefix, empty) {
     b.onclick = () => location.hash = prefix + p.id; box.append(b);
   }
 }
-const projLabel = p => p.closed ? "완료" : p.status === "done" ? "편집됨" : LABEL[p.status] || p.status || "대기";
-const projS = p => p.closed ? "closed" : p.status || "queued";
+function projLive(p) {
+  if (!["queued", "working", "rendering", undefined].includes(p.status)) return null;
+  const r = jobs.filter(x => x.pid === p.id && x.kind !== "upscale-part" && x.kind !== "upscale").sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
+  if (!r || BUSY.has(r.state)) return null;
+  return r.state === "error" ? {status: "error", text: "오류: " + (r.error || r.progress || "")} : {status: "preview", text: r.progress || "완료"};
+}
+const projSt = p => projLive(p)?.status || p.status;
+const projLabel = p => p.closed ? "완료" : projSt(p) === "done" ? "편집됨" : LABEL[projSt(p)] || projSt(p) || "대기";
+const projS = p => p.closed ? "closed" : projSt(p) || "queued";
 const openList = () => projects.filter(p => !p.closed);
 const openProj = () => openList().length >= LIM.open ? openList()[0] : null;
 function blockNew() {
@@ -101,7 +108,7 @@ function applyPlan(r) {
   render();
 }
 function projCards(box, items) {
-  const sig = JSON.stringify(items.map(p => [p.id, p.title, p.posterAsset, p.status, !!p.closed, p.updatedAt]));
+  const sig = JSON.stringify(items.map(p => [p.id, p.title, p.posterAsset, projS(p), !!p.closed, p.updatedAt]));
   if (box.dataset.sig === sig) return; box.dataset.sig = sig; box.replaceChildren();
   if (!items.length) { box.append(el("div", "none", "새 편집에서 원본을 올리거나 하이라이트에서 편집을 누르면 여기에 생깁니다.")); return; }
   for (const p of items) {
@@ -151,7 +158,7 @@ function renderProj() {
   if (!p) { $("p-title").textContent = db ? "불러오는 중" : "연결 안 됨"; return; }
   $("p-title").textContent = p.title || "제목 없음";
   const chip = $("p-chip"); chip.textContent = projLabel(p); chip.dataset.s = projS(p);
-  $("p-text").textContent = p.statusText || ""; $("p-time").textContent = ago(p.updatedAt);
+  $("p-text").textContent = projLive(p)?.text || p.statusText || ""; $("p-time").textContent = ago(p.updatedAt);
   const v = $("p-video"), want = p.previewAsset ? blob(p.previewAsset) : "";
   if (want && v.getAttribute("src") !== want) { v.src = want; if (p.posterAsset) v.poster = blob(p.posterAsset); }
   $("p-dl").disabled = rendering || !(p.finalAsset || p.previewAsset || (p.look && p.renderSrc?.length));
@@ -162,7 +169,7 @@ function renderProj() {
   $("p-vtab").querySelector('[data-v="proxy"]').disabled = !p.proxyAsset;
   showStage(p);
   renderNotes(p); renderWords(p); renderLines(p); renderCapFb(p); renderPresetTab(p);
-  const busy = ["working", "rendering", "uploading", "queued"].includes(p.status);
+  const busy = ["working", "rendering", "uploading", "queued"].includes(projSt(p));
   $("p-reedit").disabled = $("p-render").disabled = busy || !!p.closed;
   $("p-done").disabled = busy || !!p.closed; $("p-done").textContent = p.closed ? "완료됨" : "완료";
   fbModeUi(p);

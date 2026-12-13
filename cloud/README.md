@@ -366,7 +366,7 @@ Vercel env for this: FIREBASE_SERVICE_ACCOUNT only (`/api/health`).
      write `up4k.state: "sent"`.
    - A new render (new finalAsset) makes the page treat the old 4K as gone (`up4k.from` differs); delete the old
      `up4k.asset` when writing a new finalAsset. 완료 deletes it with the other files (`assetIds`).
-9. Request `state: done` (or `error` with `statusText` saying what failed and what to do). Write progress only where the kind belongs: projects/<pid> for new / reedit / render, presets/<sid> for preset, config/main for model - never a projects doc for a preset or model request (2026-11-29: a run without the repository made "preset" project cards). The page also hides project docs without `source` that carry `sid` or `request`.
+9. Request `state: done` (or `error` with `statusText` saying what failed and what to do). **Write the project's `status` / `statusText` and assets first, then the request's `state: done`** (2026-12-13: a reedit set the request done and the project left `queued` for 6 more minutes - the card read 대기; the page now falls back to the latest request's state, but the project doc must still be right). Background uploads that finish after done only add their asset field. Write progress only where the kind belongs: projects/<pid> for new / reedit / render, presets/<sid> for preset, config/main for model - never a projects doc for a preset or model request (2026-11-29: a run without the repository made "preset" project cards). The page also hides project docs without `source` that carry `sid` or `request`.
 
 Nothing is pushed to `Kirinuki-Edit` from here. This repository is the test copy.
 
