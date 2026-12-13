@@ -10,7 +10,8 @@ let presets = [];
 let curPre = null;
 let anaRetry = null;
 let cur = null;
-let draft = {notes: [], caps: {}, spk: {}, chats: {}, kind: {}};
+const newDraft = () => ({notes: [], caps: {}, spk: {}, chats: {}, kind: {}, split: {}, merge: {}, fb: {}});
+let draft = newDraft();
 const upLive = new Set();
 const upStuck = p => p.up && !upLive.has(p.id) && (p.status === "error" || (p.status === "uploading" && Date.now() - (p.updatedAt || 0) > 5 * 60e3));
 let srcMode = "file";
@@ -64,7 +65,7 @@ function route() {
   $("tabs").querySelectorAll("button").forEach(b => { if (b.dataset.go === tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }); $("back").dataset.up = UP[view] || "home"; $("crumb").textContent = CRUMB[view] || "";
   scrollTo(0, 0);
   $("p-actions").hidden = !pid;
-  if (pid !== cur) { cur = pid; draft = {notes: [], caps: {}, spk: {}, chats: {}, kind: {}}; vMode = "render"; wFor = null; selNote = null; lookFor = null; $("p-prompt").value = ""; if (tool) setTool(null); lockStart = null; lockUi(); $("p-video").removeAttribute("src"); $("p-proxy").removeAttribute("src"); }
+  if (pid !== cur) { cur = pid; draft = newDraft(); vMode = "render"; wFor = null; selNote = null; lookFor = null; $("p-prompt").value = ""; if (tool) setTool(null); lockStart = null; lockUi(); $("p-video").removeAttribute("src"); $("p-proxy").removeAttribute("src"); }
   render();
 }
 addEventListener("hashchange", route);
@@ -160,7 +161,7 @@ function renderProj() {
   applyLook(p);
   $("p-vtab").querySelector('[data-v="proxy"]').disabled = !p.proxyAsset;
   showStage(p);
-  renderNotes(p); renderWords(p); renderLines(p); renderPresetTab(p);
+  renderNotes(p); renderWords(p); renderLines(p); renderCapFb(p); renderPresetTab(p);
   const busy = ["working", "rendering", "uploading", "queued"].includes(p.status);
   $("p-reedit").disabled = $("p-render").disabled = busy || !!p.closed;
   $("p-done").disabled = busy || !!p.closed; $("p-done").textContent = p.closed ? "완료됨" : "완료";
@@ -465,7 +466,7 @@ function lkPic(g, L, o, t) {
   g.drawImage(im, x, y, w, h);
 }
 function lkCapAt(p, t) {
-  const L = p.look, ln = linesOf(p).find(l => t >= l.s && t < l.e); if (!ln) return null;
+  const L = p.look, ln = shownLines(p).find(l => t >= l.s && t < l.e); if (!ln) return null;
   const id = ln.id.startsWith("L") ? ln.id.slice(1) : null, ex = (id && L.lines?.[id]) || {}, ty = lineType(p, ln);
   if (ty.type === "chat") return null;
   const main = p.mainSpeaker || "", sp0 = draft.spk[ln.id] ?? ln.spk ?? "", txt = draft.caps[ln.id] ?? ln.text;
@@ -477,7 +478,7 @@ function lkCapAt(p, t) {
 }
 function lkChatsAt(p, t) {
   const L = p.look; if (!L.chat) return [];
-  const ls = linesOf(p), by = id => ls.find(l => l.id === "L" + id);
+  const ls = shownLines(p), by = id => ls.find(l => l.id === "L" + id);
   const own = ls.filter(l => t >= l.s && t < l.e && lineType(p, l).type === "chat").map(l => ({lines: [draft.caps[l.id] ?? l.text], s: l.s, e: l.e, look: lineType(p, l).kind || undefined}));
   return [...(L.chats || []).map((c, i) => { const a = c.from == null ? null : by(c.from), s = a ? a.s : c.s; if (s == null) return null; const b = c.to == null ? null : by(c.to);
     const e = b && b.s > s ? b.s : c.e != null ? c.e : a ? a.e : s; return t >= s && t < e ? {...c, lines: draft.chats?.[i] ?? c.lines, s, e} : null; }).filter(Boolean), ...own];
@@ -538,7 +539,7 @@ for (const id of ["p-video", "p-proxy"]) {
     if (vMode === "proxy" && p.words) {
       const R = planOf(p), t = v.currentTime;
       if (playing && R.length && !R.some(([a, b], j) => t >= a && (t < b - 0.03 || (R[j + 1] && R[j + 1][0] - b < 0.02)))) { const nx = R.find(([a]) => a > t); if (nx) v.currentTime = nx[0]; else if (t >= R[R.length - 1][1] - 0.03) v.pause(); }
-      const L = linesOf(p).find(l => t >= l.s && t < l.e);
+      const L = shownLines(p).find(l => t >= l.s && t < l.e);
       const sp = L ? (draft.spk[L.id] ?? L.spk ?? "") : "", other = L && sp && p.mainSpeaker && sp !== p.mainSpeaker && !p.look?.speakerColors;
       const txt = L ? (other ? sp + " | " : "") + (draft.caps[L.id] ?? L.text) : "";
       if (p.look?.v === 2) { if ($("p-ov").textContent) { $("p-ov").textContent = ""; $("cap-svg").replaceChildren(); } }
@@ -881,42 +882,115 @@ function chatRow(p, i, c, time) {
   r.classList.toggle("changed", i in draft.chats); box.append(ctl, ...ins);
   const tc = el("span", "tc"); tc.append(el("span", null, time)); r.append(tc, box); return r;
 }
+function capView(p, L) {
+  const W = p.words || [], out = [];
+  for (let k = 0; k < L.length; k++) {
+    const c = L[k], m = draft.merge[c.id], sp = draft.split[c.id];
+    if (m) { const n = L[k + 1]; if (n && n.id === m.with) { out.push({...c, e: n.e, words: [...c.words, ...n.words], merged: n, text: m.text}); k++; continue; } delete draft.merge[c.id]; }
+    if (sp && sp.j > 0 && sp.j < c.words.length) { out.push({...c, part: 1, e: +(W[c.words[sp.j]].s - 0.12).toFixed(2), text: sp.texts[0]}); out.push({...c, id: c.id + "#2", base: c.id, part: 2, s: +(W[c.words[sp.j]].s - 0.12).toFixed(2), text: sp.texts[1]}); continue; }
+    if (sp) delete draft.split[c.id];
+    out.push(c);
+  }
+  return out;
+}
+const shownLines = p => capView(p, linesOf(p)).map(c => c.part === 2 ? {...c, id: c.base} : c);
+function splitAt(p, c, t, pos) {
+  const W = p.words || [], ns = x => x.replace(/\s/g, "");
+  if (c.words.length < 2) return toast("낱말이 하나뿐이라 나눌 수 없습니다");
+  if (!ns(t.slice(0, pos)) || !ns(t.slice(pos))) return toast("나눌 자리에 커서를 두고 누르세요");
+  const ws = c.words.map(i => ns(W[i].w).length || 1), tot = ws.reduce((x, y) => x + y, 0), r = ns(t.slice(0, pos)).length / ns(t).length;
+  let j = 1, bd = 9, acc = 0;
+  for (let q = 1; q < ws.length; q++) { acc += ws[q - 1]; const d = Math.abs(acc / tot - r); if (d < bd) { bd = d; j = q; } }
+  draft.split[c.id] = {j, k: c.words[j - 1], texts: [t.slice(0, pos).trim(), t.slice(pos).trim()]}; delete draft.caps[c.id];
+  $("p-caps").dataset.for = ""; render();
+}
+function swipe(r, go) {
+  let x0 = 0, y0 = 0, dx = 0, on = false, live = false, pid = null;
+  const reset = () => { r.classList.remove("drag"); r.style.transform = ""; on = live = false; dx = 0; };
+  r.addEventListener("pointerdown", e => {
+    const t = e.target; if (e.button || t.closest("button,select") || (t.matches("input,textarea") && (e.pointerType === "mouse" || document.activeElement === t))) return;
+    x0 = e.clientX; y0 = e.clientY; on = true; live = false; pid = e.pointerId; });
+  r.addEventListener("pointermove", e => {
+    if (!on || e.pointerId !== pid) return; dx = e.clientX - x0; const dy = e.clientY - y0;
+    if (!live) { if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) return reset(); if (dx > 12 && dx > Math.abs(dy) * 1.5) { live = true; r.classList.add("drag"); try { r.setPointerCapture(pid); } catch {} } else return; }
+    e.preventDefault(); r.style.transform = `translateX(${Math.max(0, Math.min(dx, 140))}px)`; });
+  const up = () => { if (!on) return; const hit = live && dx > 80; if (live) { r.dataset.swiped = "1"; setTimeout(() => delete r.dataset.swiped, 300); } reset(); if (hit) go(); };
+  r.addEventListener("pointerup", up); r.addEventListener("pointercancel", reset);
+  r.addEventListener("click", e => { if (r.dataset.swiped) { e.preventDefault(); e.stopPropagation(); delete r.dataset.swiped; } }, true);
+}
+function setCapTab(t) { capTab = t; $("p-captab").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.t === t))); render(); }
+function openFb(p, c, time) {
+  draft.fb[c.id] ??= {text: "", line: c.text, t: +time.toFixed(2)}; draft.fb[c.id].line = c.text;
+  $("p-capfb").dataset.for = ""; setCapTab("fb");
+  requestAnimationFrame(() => { const a = document.getElementById("capfb-" + c.id); if (a) { a.focus(); a.scrollIntoView({block: "center", behavior: "smooth"}); } });
+}
+function renderCapFb(p) {
+  const box = $("p-capfb"), ids = Object.keys(draft.fb).sort((x, y) => draft.fb[x].t - draft.fb[y].t), n = Object.values(draft.fb).filter(v => v.text.trim()).length;
+  $("p-captab").querySelector('[data-t="fb"]').textContent = "자막 피드백" + (ids.length ? " " + ids.length : "");
+  box.hidden = capTab !== "fb";
+  const key = cur + ":" + ids.join(","); if (box.dataset.for === key) return; box.dataset.for = key; box.replaceChildren();
+  if (!ids.length) { box.append(el("div", "small", "편집 자막에서 줄을 오른쪽으로 밀면 그 줄의 피드백을 여기에 적을 수 있습니다.")); return; }
+  for (const id of ids) {
+    const v = draft.fb[id], r = el("div", "line capfb"), tc = el("span", "tc"), box2 = el("div", "lbox"), q = el("div", "fbq", v.line), ta = el("textarea"), x = el("button", "iconbtn");
+    tc.append(el("span", null, fmt(v.t)));
+    ta.id = "capfb-" + id; ta.value = v.text; ta.placeholder = "이 자막 피드백"; ta.rows = 2; ta.setAttribute("aria-label", "자막 피드백");
+    ta.oninput = () => { v.text = ta.value; r.classList.toggle("changed", !!ta.value.trim()); }; r.classList.toggle("changed", !!v.text.trim());
+    x.type = "button"; x.title = "지우기"; x.setAttribute("aria-label", "지우기"); x.innerHTML = '<svg aria-hidden="true"><use href="#i-x"/></svg>';
+    x.onclick = () => { delete draft.fb[id]; box.dataset.for = ""; $("p-caps").dataset.for = ""; render(); };
+    const top = el("div", "fbtop"); top.append(q, x); box2.append(top, ta); r.append(tc, box2); box.append(r);
+  }
+}
 function renderLines(p) {
   const cl = $("p-caps"); cl.hidden = capTab !== "cut";
   const L = linesOf(p), R = planOf(p);
-  const key = cur + ":" + (p.wordsAt || 0) + ":" + JSON.stringify(wEd);
+  const key = cur + ":" + (p.wordsAt || 0) + ":" + JSON.stringify(wEd) + ":" + JSON.stringify([Object.entries(draft.split).map(([k, v]) => k + v.j), Object.keys(draft.merge), Object.keys(draft.fb)]);
   if (cl.dataset.for === key) return; cl.dataset.for = key; cl.replaceChildren();
   if (!L.length) { cl.append(el("div", "small", "자막이 만들어지면 여기서 줄 단위로 고칠 수 있습니다.")); return; }
-  const extras = lineExtras(p, L, R);
-  for (const c of L) {
-    const r = el("div", "line" + (c.added ? " new" : "")), inp = el("input"); inp.type = "text"; inp.id = "cap-" + c.id;
-    inp.value = draft.caps[c.id] ?? c.text;
-    inp.oninput = () => { if (inp.value === c.text) delete draft.caps[c.id]; else draft.caps[c.id] = inp.value; r.classList.toggle("changed", c.id in draft.caps); };
-    r.classList.toggle("changed", c.id in draft.caps);
-    const o = toOut(R, Math.max(c.s, (R.find(([a, b]) => c.s + 0.12 >= a && c.s <= b) || [c.s])[0]));
-    const tc = el("span", "tc"); tc.append(el("span", null, fmt(o ?? 0))); tc.onclick = () => { setMode(p, "proxy"); const v = $("p-proxy"); v.pause(); v.currentTime = c.s + 0.12; };
-    const sp = el("input", "spk"); sp.type = "text"; sp.value = draft.spk[c.id] ?? c.spk ?? ""; sp.placeholder = "화자"; sp.setAttribute("aria-label", "화자");
-    sp.oninput = () => { if (sp.value === (c.spk ?? "")) delete draft.spk[c.id]; else draft.spk[c.id] = sp.value; r.classList.toggle("changed", c.id in draft.caps || c.id in draft.spk); };
-    r.classList.toggle("changed", c.id in draft.caps || c.id in draft.spk);
+  const extras = lineExtras(p, L, R), V = capView(p, L);
+  const ibtn = (icon, label, fn) => { const b = el("button", "iconbtn lact"); b.type = "button"; b.title = label; b.setAttribute("aria-label", label); b.innerHTML = `<svg aria-hidden="true"><use href="#${icon}"/></svg>`; b.onclick = fn; return b; };
+  const redo = () => { cl.dataset.for = ""; render(); };
+  V.forEach((c, vi) => {
+    const id0 = c.base || c.id, sp0 = draft.split[id0], mg = draft.merge[c.id];
+    const r = el("div", "line" + (c.added ? " new" : "") + (c.part ? " part" : "") + (c.merged ? " merged" : "")), inp = el("input"); inp.type = "text"; inp.id = "cap-" + c.id;
+    const isText = !c.part && !c.merged;
+    inp.value = isText ? (draft.caps[c.id] ?? c.text) : c.text;
+    const mark = () => r.classList.toggle("changed", !!(c.part || c.merged) || c.id in draft.caps || c.id in draft.spk || c.id in draft.kind);
+    inp.oninput = () => { if (c.part) sp0.texts[c.part - 1] = inp.value; else if (c.merged) mg.text = inp.value; else if (inp.value === c.text) delete draft.caps[c.id]; else draft.caps[c.id] = inp.value; mark(); };
+    const o = toOut(R, Math.max(c.s, (R.find(([a, b]) => c.s + 0.12 >= a && c.s <= b) || [c.s])[0])) ?? 0;
+    const tc = el("span", "tc"), tt = el("span", null, fmt(o)); tt.onclick = () => { setMode(p, "proxy"); const v = $("p-proxy"); v.pause(); v.currentTime = c.s + 0.12; }; tc.append(tt);
+    if (c.part || c.merged) { if (c.part !== 2) tc.append(ibtn("i-undo", "되돌리기", () => { delete draft.split[id0]; delete draft.merge[c.id]; redo(); })); }
+    else if (!c.added) {
+      tc.append(ibtn("i-split", "나누기", () => splitAt(p, c, inp.value, inp.selectionStart ?? inp.value.length)));
+      const n = V[vi + 1];
+      if (n && !n.added && !n.part && !n.merged && n.id.startsWith("L")) tc.append(ibtn("i-merge", "아래 줄과 합치기", () => {
+        draft.merge[c.id] = {with: n.id, text: ((draft.caps[c.id] ?? c.text) + " " + (draft.caps[n.id] ?? n.text)).trim()};
+        for (const d of [draft.caps, draft.spk, draft.kind]) delete d[n.id]; delete draft.caps[c.id]; redo(); }));
+    }
+    const sp = el("input", "spk"); sp.type = "text"; sp.value = draft.spk[id0] ?? c.spk ?? ""; sp.placeholder = "화자"; sp.setAttribute("aria-label", "화자");
+    sp.oninput = () => { if (sp.value === (c.spk ?? "")) delete draft.spk[id0]; else draft.spk[id0] = sp.value; mark(); };
+    if (c.part === 2) sp.disabled = true;
     const box = el("div", "lbox");
-    if (p.look?.v === 2) {
+    if (p.look?.v === 2 && c.part !== 2) {
       const ctl = el("div", "kctl"), ty = lineType(p, c), sel = el("select", "ktype"), sb = el("button", "ksit");
       sel.setAttribute("aria-label", "종류"); sb.type = "button"; sb.setAttribute("aria-label", "상황");
       for (const g of p.look.sit.filter(g => g.type !== "title")) { const o = el("option", null, g.name); o.value = g.type; sel.append(o); }
       sel.value = ty.type;
       const nameOf = t => { const g = sitKinds(p.look, t.type); return (g.find(s => (s.kind ?? (typeof s.chat === "string" ? s.chat : null)) === t.kind) || (t.type === "donation" || t.type === "chat" ? g[0] : null))?.name || KIND_NAME[String(t.kind).replace(/\d+$/, "")] || t.kind; };
       const sync = () => { const t = lineType(p, c); sb.textContent = nameOf(t); sb.disabled = sitKinds(p.look, t.type).length < 2; sp.hidden = t.type === "chat";
-        r.dataset.type = t.type; r.classList.toggle("changed", c.id in draft.caps || c.id in draft.spk || c.id in draft.kind); };
+        r.dataset.type = t.type; mark(); };
       const set = v => { const d0 = draft.kind[c.id]; delete draft.kind[c.id]; const o = lineType(p, c); if (d0) draft.kind[c.id] = d0; if (v.type === o.type && v.kind === o.kind) delete draft.kind[c.id]; else draft.kind[c.id] = v; sync(); };
       sel.onchange = () => { const g = sitKinds(p.look, sel.value), was = lineType(p, c);
         set({type: sel.value, kind: sel.value === was.type ? was.kind : sel.value === "chat" ? null : (g[0]?.kind || null)}); };
       sb.onclick = async () => { const t = lineType(p, c), s = await pickSit(p, t.type, t.kind); if (s) set({type: t.type, kind: s.kind || (typeof s.chat === "string" ? s.chat : null)}); };
       ctl.append(sel, sb); box.append(ctl); sync();
-    }
+    } else if (p.look?.v === 2) r.dataset.type = lineType(p, {...c, id: id0}).type;
+    mark();
+    if (c.id in draft.fb) r.classList.add("hasfb");
     const row2 = el("div", "lrow"); row2.append(sp, inp); box.append(row2);
-    for (const x of extras.filter(x => x.at === c.id)) cl.append(x.row());
-    r.append(tc, box); cl.append(r);
-  }
+    if (!c.part || c.part === 1) for (const x of extras.filter(x => x.at === id0 || (c.merged && x.at === c.merged.id))) cl.append(x.row());
+    r.append(tc, box);
+    const wrap = el("div", "swp"); wrap.append(r); swipe(r, () => openFb(p, c, o)); cl.append(wrap);
+  });
   for (const x of extras.filter(x => !x.at)) cl.append(x.row());
 }
 function picRow(p, o, time) {
@@ -935,8 +1009,7 @@ function lineExtras(p, L, R) {
   for (const o of Lk.images || []) out.push({s: o.s, at: atOf(null, o.s), row: () => picRow(p, o, tOut(o.s))});
   return out.sort((a, b) => a.s - b.s);
 }
-$("p-captab").onclick = e => { const b = e.target.closest("button"); if (!b) return; capTab = b.dataset.t;
-  $("p-captab").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); render(); };
+$("p-captab").onclick = e => { const b = e.target.closest("button"); if (b) setCapTab(b.dataset.t); };
 
 function render() { renderJobs(); if (!$("v-hl").hidden) renderHlList(); if (!$("v-hd").hidden) renderHl(); renderHome(); if (!$("v-proj").hidden) renderProj(); if (!$("v-pre").hidden) renderPre(); fillPresetSelect(); }
 ["n-preset", "hd-preset"].forEach(id => $(id).addEventListener("change", e => { e.target.dataset.touched = "1"; }));
@@ -1255,11 +1328,14 @@ function collect() {
   return {prompt: $("p-prompt").value.trim(), notes: draft.notes.map(n => ({...n})),
           capEdits: [...new Set([...Object.keys(draft.caps), ...Object.keys(draft.spk), ...Object.keys(draft.kind)])].map(id => ({id, ...(id in draft.caps ? {text: draft.caps[id]} : {}), ...(id in draft.spk ? {speaker: draft.spk[id]} : {}), ...(id in draft.kind ? {type: draft.kind[id].type, ...(draft.kind[id].kind ? {kind: draft.kind[id].kind} : {})} : {})})), wEdits: {...wEd},
           ...(Object.keys(draft.chats || {}).length ? {chatEdits: Object.entries(draft.chats).map(([i, lines]) => ({i: +i, lines}))} : {}),
+          ...(Object.keys(draft.split).length ? {capSplits: Object.entries(draft.split).map(([id, v]) => ({id, k: v.k, texts: v.texts.map(t => t.trim())}))} : {}),
+          ...(Object.keys(draft.merge).length ? {capMerges: Object.entries(draft.merge).map(([id, v]) => ({ids: [id, v.with], text: v.text.trim()}))} : {}),
+          ...(Object.values(draft.fb).some(v => v.text.trim()) ? {capNotes: Object.entries(draft.fb).filter(([, v]) => v.text.trim()).map(([id, v]) => ({id: id.replace("#2", ""), ...(id.endsWith("#2") ? {part: 2} : {}), line: v.line, t: v.t, text: v.text.trim()}))} : {}),
           ...(draft.preset ? {preset: draft.preset} : {}), ...(p0()?.locks?.length ? {locks: p0().locks} : {})};
 }
 $("p-reedit").onclick = async () => {
   const x = collect(), mf = [...$("p-media").files];
-  if (!x.prompt && !x.notes.length && !x.capEdits.length && !x.chatEdits && !Object.keys(x.wEdits).length && !x.preset && !mf.length) return toast("피드백, 자막, 프롬프트, 프리셋, 추가 소스 중 하나는 바꿔야 합니다");
+  if (!x.prompt && !x.notes.length && !x.capEdits.length && !x.capSplits && !x.capMerges && !x.capNotes && !x.chatEdits && !Object.keys(x.wEdits).length && !x.preset && !mf.length) return toast("피드백, 자막, 자막 피드백, 프롬프트, 프리셋, 추가 소스 중 하나는 바꿔야 합니다");
   if (mf.length && !assets) return toast("이 화면에서는 파일을 올릴 수 없습니다");
   const pid = cur, b = $("p-reedit");
   try {
@@ -1276,7 +1352,7 @@ $("p-reedit").onclick = async () => {
       x.media = added;
     }
     await request(pid, "reedit", x); if (x.preset) await db.doc("projects/" + pid).update({preset: x.preset});
-    draft = {notes: [], caps: {}, spk: {}, chats: {}, kind: {}}; $("p-prompt").value = ""; $("p-media").value = ""; $("p-media-list").replaceChildren(); $("p-caps").dataset.for = ""; render();
+    draft = newDraft(); $("p-prompt").value = ""; $("p-media").value = ""; $("p-media-list").replaceChildren(); $("p-caps").dataset.for = ""; $("p-capfb").dataset.for = ""; render();
   } catch (e) { toast("보내지 못했습니다: " + (e.code || e.message)); }
   finally { $("p-up").hidden = true; b.disabled = false; render(); }
 };
@@ -1290,7 +1366,7 @@ async function loadImg(u) {
 }
 async function firstSupported(E, list) { for (const c of list) { try { if ((await E.isConfigSupported(c)).supported) return c; } catch {} } return null; }
 function capAt(p, t) {
-  const L = linesOf(p).find(l => t >= l.s && t < l.e); if (!L) return null;
+  const L = shownLines(p).find(l => t >= l.s && t < l.e); if (!L) return null;
   const sp = draft.spk[L.id] ?? L.spk ?? "", other = sp && p.mainSpeaker && sp !== p.mainSpeaker && !p.look?.speakerColors;
   return {spk: sp, text: (other ? sp + " | " : "") + (draft.caps[L.id] ?? L.text), kind: other ? "speaker" : L.added ? null : L.kind === "speaker" ? "line" : L.kind};
 }

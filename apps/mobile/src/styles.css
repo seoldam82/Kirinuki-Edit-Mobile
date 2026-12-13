@@ -496,3 +496,18 @@ header.top h1 small:empty{display:none}
 .useico:disabled{opacity:.45} .useico.busy{animation:usebusy 1s ease-in-out infinite}
 @keyframes usebusy{50%{opacity:.4}}
 .iconbtn.busy,button.danger.busy{animation:usebusy 1s ease-in-out infinite}
+.swp{position:relative;border-radius:12px;background:var(--on)}
+.swp::before{content:"피드백";position:absolute;left:16px;top:50%;transform:translateY(-50%);color:#fff;font-weight:700;font-size:14px}
+.swp>.line{position:relative;touch-action:pan-y;transition:transform .18s ease}
+.swp>.line.drag{transition:none}
+.line .lact{width:32px;min-width:32px;height:32px;min-height:32px;padding:0;border-radius:8px;display:grid;place-items:center;background:var(--panel-2);border:1px solid var(--line);color:var(--txt)}
+.line .lact svg{width:18px;height:18px}
+.line.part,.line.merged{border-style:dashed}
+.line.hasfb::after{content:"";position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--on)}
+.capfb .fbtop{display:flex;gap:8px;align-items:flex-start}
+.capfb .fbq{flex:1;min-width:0;color:var(--dim);font-size:14px;padding:6px 2px;overflow-wrap:anywhere}
+.capfb .fbq::before{content:"“"}.capfb .fbq::after{content:"”"}
+.capfb .lbox{flex-direction:column}
+.capfb textarea{width:100%;min-height:60px;resize:vertical}
+.capfb .iconbtn{width:32px;min-width:32px;display:grid;place-items:center;height:32px;min-height:32px;padding:0;flex:0 0 32px}
+.capfb .iconbtn svg{width:18px;height:18px}

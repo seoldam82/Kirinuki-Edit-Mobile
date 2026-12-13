@@ -428,7 +428,7 @@ the whole source, 540 wide, 30 fps, keyframe every second - the page plays it an
 (id `L<n>` = capLines line, `N<word>` = a new line of added words). capEdits may carry `type` (speaker | donation | etc | chat) and `kind` (the chosen situation's kind): donation = kind
 speaker with «name|sky» (name 후원 when it was the main speaker), speaker = the kind for the main speaker (name reset to
 mainSpeaker unless a speaker edit came with it), chat = the line leaves captions.csv and becomes an fx.json chat card at its
-output time (numbers; existing cards that pointed at that line by text get its time). `chatEdits [{i, lines}]` = edited chat cards (index into
+output time (numbers; existing cards that pointed at that line by text get its time). `capSplits [{id, k, texts: [a, b]}]` = split line `id` after word index `k` (both texts given), `capMerges [{ids: [x, y], text}]` = join line y into x with that text - `apply_mobile_edits.py` applies both to capLines by word range (the second half gets a new id and the first half's speaker / type edits) and writes them back to mobile_words.json, so run `mobile_look.py` and write capLines after it as usual. `capNotes [{id, part?, line, t, text}]` = feedback on one caption line (편집 자막 row swiped right -> 자막 피드백 tab; `line` = the row text as the user saw it, `t` = its output time, `part: 2` = the second half of a line split in the same round): handle each like the caption row of the re-edit scope table (that line and its cut only) and write what changed into the request's progress log. `chatEdits [{i, lines}]` = edited chat cards (index into
 fx.json `chats`; empty lines remove the card) - `apply_mobile_edits.py` writes them to fx.json.
 Colours: removed (by the edit or by the user) = opaque red with a red border, added back = opaque light green.
 On a render or re-edit request: save the project doc to a file, then
@@ -477,7 +477,7 @@ had no caption. 24 s for 164 s of audio on CPU. Low scores (< 0.1) are common ov
     애교, 속마음, 속삭임, 강조, 웃음, 다른 사람 ...; the variant used most in the episode is picked per base kind). A preset may
     set `captions.situations {"화자": {"기본": "line1", ...}, "기타": {...}}` to choose them. 제목 uses pseudo kinds `_title` /
     `_titleKey` built from style.title (setup / key box). Fonts of every situation design are uploaded. The 프리셋 tab shows
-    all of them as "가나다Abc" samples; the 편집된 자막 rows have a 종류 select and a 상황 picker with the same samples.
+    all of them as "가나다Abc" samples; the 편집 자막 rows have a 종류 select and a 상황 picker with the same samples.
   - `keep` = edit.json keep as [[s, e]] (also in mobile_words.json "keep"). The cut starts from it; removed words come
     out to the middle of the pauses around them, added words go in as [s - 0.10, e + 0.15] - `planOf` in the page and
     `apply_mobile_edits.py` share this maths. Without `keep` both fall back to rebuilding the cut from kept words.
@@ -487,6 +487,7 @@ had no caption. 24 s for 164 s of audio on CPU. Low scores (< 0.1) are common ov
   the end).
   type range (2026-12-09) = a time span `{type: "range", on, t, e, text}` with no position: the 구간 button marks start
   and end, then 메모 (this note) or 고정 (a lock saved at once, no memo; its optional `title` is set later with the pen button).
+- Caption tabs (2026-12-13): 전체 자막 (words) / 편집 자막 (lines; split at the cursor, join with the next line, undo) / 자막 피드백.
 - 전체 자막 rows: source time, edit time (`--:--:--` when no word of the row is in the cut), 줄 빼기 / 줄 넣기.
 - Analysis links (2026-11-29): the 분석 tab and 추가 분석 take links (a list: add one at a time, delete with x). The URLs are only in the request
   doc (`links`); the preset gets refs `{name: "링크 N", link: true}`. Download with `python cloud/fetch_links.py <dir>
@@ -505,7 +506,7 @@ had no caption. 24 s for 164 s of audio on CPU. Low scores (< 0.1) are common ov
   drive.google.com / docs.google.com links (shared "anyone with the link"). YouTube refused this cloud server
   ("Sign in to confirm you're not a bot") with every player client. Not yet tested with a real Drive file.
 - Speakers (2026-11-29, user): `capLines[].spk` + project
-  `mainSpeaker` (written by the episode's caption script into mobile_words.json). The 편집된 자막 rows have a speaker box;
+  `mainSpeaker` (written by the episode's caption script into mobile_words.json). The 편집 자막 rows have a speaker box;
   capEdits are `{id, text?, speaker?}`. A line whose speaker is not mainSpeaker becomes kind `speaker` with
   `«name|sky» | text` (apply_mobile_edits.py; the 수정본 overlay draws the name-tag box). apply_mobile_edits keeps the
   cut transitions (`tin`) and `crossfadeSec`.

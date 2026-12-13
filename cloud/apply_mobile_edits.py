@@ -30,6 +30,24 @@ if M.get("keep"):
     for a, b in drop:
         keep = [q for x, y in keep for q in ([[x, y]] if b <= x or a >= y else [r for r in ([x, min(y, a)], [max(x, b), y]) if r[1] - r[0] >= 0.1])]
     keep = [[round(a, 2), round(b, 2)] for a, b in keep]
+byid = {f"L{L['id']}": L for L in LINES}
+for m in P.get("capMerges") or []:
+    ids = (m.get("ids") or [])[:2]
+    a, b = (byid.get(ids[0]), byid.get(ids[1])) if len(ids) == 2 else (None, None)
+    if a and b and a is not b:
+        a["a"], a["b"] = min(a["a"], b["a"]), max(a["b"], b["b"])
+        a["text"] = str(m.get("text") or (a["text"] + " " + b["text"])).strip()
+        LINES.remove(b); byid.pop(ids[1])
+split_of, nid = {}, max([L["id"] for L in LINES], default=-1) + 1
+for sp in P.get("capSplits") or []:
+    L, k, T = byid.get(sp.get("id")), sp.get("k"), sp.get("texts") or []
+    if L and isinstance(k, int) and L["a"] <= k < L["b"] and len(T) == 2:
+        nw = {**L, "id": nid, "a": k + 1, "text": str(T[1]).strip()}
+        L["b"], L["text"] = k, str(T[0]).strip()
+        LINES.insert(LINES.index(L) + 1, nw); byid[f"L{nid}"] = nw; split_of[f"L{nid}"] = sp["id"]; nid += 1
+if P.get("capMerges") or split_of:
+    M["capLines"] = LINES
+    json.dump(M, open(os.path.join(ep, "mobile_words.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 out, cov = [], set()
 for L in LINES:
     idx = [i for i in range(L["a"], L["b"] + 1) if eff(i)]
@@ -48,6 +66,8 @@ for k, l in enumerate(out):
     n = out[k + 1] if k + 1 < len(out) else None
     l["e"] = n["s"] if n and n["s"] - l["e"] < 0.6 else l["e"] + 0.25
 edits = {c["id"]: c for c in (P.get("capEdits") or []) if "id" in c}
+for n, o in split_of.items():
+    if o in edits: edits[n] = {k: v for k, v in edits[o].items() if k not in ("id", "text")}
 for l in out:
     ed = edits.get(l["id"]) or {}
     if "text" in ed: l["text"] = ed["text"].strip()
@@ -97,4 +117,4 @@ if (ce or chat_lines) and (os.path.isfile(fxp) or chat_lines):
     fx["chats"] = [c for c in ch if c.get("lines")]
     json.dump(fx, open(fxp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"{len(ce)} chat edits, {len(chat_lines)} lines made chat cards")
-print(f"{len(keep)} pieces, {sum(b - a for a, b in keep):.1f} s, {len(out)} lines, {len(wE)} word edits, {len(edits)} line edits")
+print(f"{len(keep)} pieces, {sum(b - a for a, b in keep):.1f} s, {len(out)} lines, {len(wE)} word edits, {len(edits)} line edits, {len(P.get('capMerges') or [])} merges, {len(split_of)} splits")
