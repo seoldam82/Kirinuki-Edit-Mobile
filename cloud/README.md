@@ -81,6 +81,11 @@ The integrated preset's title slab and the names take the main character's colou
 `pointColors` (point colour, the edge), `main` = whose colours the slab uses; without them the platform colour, then yellow. Put the group in fx.json `group` only when the
 prompt names it; a logo file the user gives goes into the episode folder as fx.json `groupLogo`.
 
+**Account presets.** A project `preset` with no folder under `presets/` is kept in the private notes repo
+(`KE-M/presets/<id>`): copy that folder into `presets/` before cuts or preview (add the private repo to the session with
+add_repo if it is missing; if it cannot be reached, set the request to `error` and say so). Its `guidance` wins over the
+defaults above (for example no date, group, names or tag when it says the space under the window is fixed).
+
 **Style none (`preset: "none"`, shown as 없음, the page default since 2026-12-13, user 2026-12-13).** `presets/none` extends the
 integrated preset but draws nothing by itself. Write edit.json `canvas: {width, height}` = the source size (rounded to even;
 for a range of a vertical source, the vertical size), no `crop` (whole frame), and fx.json / captions only for what the
