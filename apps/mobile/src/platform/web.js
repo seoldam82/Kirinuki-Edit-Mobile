@@ -72,6 +72,7 @@ const P = {
   pageUrl: () => location.origin + location.pathname,
   async sweep(quick) { const r = await this._api("/api/sweep" + (quick ? "?quick=1" : ""), {method: "POST"}); if (!r.ok) throw new Error("sweep " + r.status); return r.json(); },
   async plan(files) { const r = await this._api("/api/plan" + (files ? "?files=1" : "")); if (r.status === 401 && (await r.clone().json().catch(() => ({}))).error === "wiped") { toastWiped(); await firebase.auth().signOut().catch(() => {}); setTimeout(() => location.reload(), 2500); throw new Error("wiped"); } if (!r.ok) throw new Error("plan " + r.status); return r.json(); },
+  async findvod(args) { return (await this._api("/api/findvod", {method: "POST", body: JSON.stringify(args)})).json(); },
   async tool(name, args) { return (await this._api("/api/tools", {method: "POST", body: JSON.stringify({name, args})})).json(); },
   session: {
     status: async () => (await P._api("/api/session")).json(),

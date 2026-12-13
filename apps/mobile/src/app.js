@@ -2633,7 +2633,9 @@ const CB_MAX = 3, CB_FROM = {auto: "자동", start: "방송 시작", end: "방�
 function cbSt(o, k) {
   if (k === "sync" && o && !o.vod) return o.find?.state === "error" ? "다시보기 못 찾음" + (o.find.why ? ": " + o.find.why : "") : "다시보기 찾는 중";
   if (k === "voice" && o && !o.vod) return "";
-  const x = o?.[k]; if (!x || x.state === "pending") return k === "sync" ? "싱크 맞추는 중" : "목소리 찾는 중";
+  const x = o?.[k];
+  if (k === "sync" && x?.state === "pending" && x.meta != null) return `대략 ${x.meta >= 0 ? "+" : ""}${(+x.meta).toFixed(0)}초 · 소리로 맞추는 중`;
+  if (!x || x.state === "pending") return k === "sync" ? "싱크 맞추는 중" : "목소리 찾는 중";
   if (x.state === "error") return (k === "sync" ? "싱크 실패" : "목소리 못 찾음") + (x.why ? ": " + x.why : "");
   return k === "sync" ? `싱크 ${x.offset >= 0 ? "+" : ""}${(+x.offset).toFixed(2)}초` : `목소리 ${CB_FROM[x.from] || x.from || ""} · ${x.n || 0}조각`;
 }
@@ -2670,13 +2672,25 @@ function cbChans(d, plat, chans) {
   for (const ch of chans.slice(0, 8)) { const b = el("button", "chc"), m = el("div", "chm"), nm = el("div", "nm");
     nm.append(el("b", null, ch.name)); if (ch.verified) nm.append(el("span", "vf", "✓"));
     m.append(nm, el("span", "s1", ch.followers != null ? `팔로워 ${Number(ch.followers).toLocaleString("ko-KR")}` : ""));
-    b.type = "button"; b.append(avatarEl(ch), m, el("span", "chgo", "›")); b.onclick = () => cbAdd(d, {platform: plat, channel: String(ch.id), name: ch.name}); box.append(b); }
+    b.type = "button"; b.append(avatarEl(ch), m, el("span", "chgo", "›")); b.onclick = () => cbPick(d, plat, ch); box.append(b); }
+}
+async function cbPick(d, plat, ch) {
+  const x = {platform: plat, channel: String(ch.id), name: ch.name};
+  const fv = P.findvod ? a => P.findvod(a) : P.hasTools ? a => kCall("findvod", a) : null;
+  if (!fv) return cbAdd(d, x);
+  $("hd-cb-chans").hidden = true; cbSay(`${ch.name} · 같은 시간대 다시보기 찾는 중`);
+  try {
+    const items = (d.items || []).map(it => { const r = hlR(it); return (r.s + r.e) / 2; });
+    const r = await fv({platform: plat, channel: x.channel, main: {platform: d.platform || "chzzk", vod: String(d.vod)}, times: items.slice(0, 12)});
+    if (!r?.ok) { cbSay(r?.why || "다시보기를 찾지 못했습니다"); $("hd-cb-chans").hidden = false; return; }
+    return cbAdd(d, {...x, vod: r.vod, find: {state: "ok", title: r.title}, sync: {state: "pending", meta: r.meta}});
+  } catch (e) { cbSay(""); return cbAdd(d, x); }
 }
 async function cbAdd(d, x) {
   const M = d.members || []; if (M.length >= CB_MAX) return toast(`멤버는 ${CB_MAX}명까지 넣을 수 있습니다`);
   if (x.vod && (x.vod === String(d.vod) || M.some(m => m.vod === x.vod))) return toast("이미 들어 있는 다시보기입니다");
   if (x.channel && M.some(m => m.channel === x.channel)) return toast("이미 들어 있는 채널입니다");
-  const m = {id: uid().slice(0, 8), where: "auto", sync: {state: "pending"}, voice: {state: "pending"}, name: "", vod: null, ...x, ...(x.vod ? {} : {find: {state: "pending"}})};
+  const m = {id: uid().slice(0, 8), where: "auto", sync: {state: "pending"}, voice: {state: "pending"}, name: "", vod: null, ...x, ...(x.vod || x.find ? {} : {find: {state: "pending"}})};
   const mv = d.mainVoice?.state === "ok" ? d.mainVoice : {...(d.mainVoice || {}), state: "pending"};
   if (await cbSave(d, {members: [...M, m], mainVoice: mv})) { $("hd-cb-url").value = ""; $("hd-cb-chans").hidden = true; cbSay(""); toast(x.vod ? "멤버를 넣었습니다 · 싱크를 맞추는 중" : "같은 시간대 다시보기를 찾는 중"); }
 }

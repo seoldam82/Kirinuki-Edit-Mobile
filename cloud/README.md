@@ -86,7 +86,10 @@ member replays (chzzk / soop links) to a highlight doc: `members [{id, platform,
 sync {state pending | ok | error, offset, why?}, voice {state, from, n, why?}}]`, `mainVoice {where, state, from, n}`,
 and sends `{kind: "highlight", hid, step: "members"}`. Web build: `kedb.py whoami` first; plan other than pro -> request
 error "합방 편집은 pro 전용입니다". Handle every member whose sync or voice is pending, plus mainVoice when pending:
-0. A member without `vod` was picked by channel (`channel` = channel id, from the page's channel search on 합방 멤버:
+0. On the web build the page finds the replay itself (`/api/findvod`, apps/mobile/lib/findvod.js, ~3 s; the worker has the same
+   `findvod` tool for the artifact once deployed) and writes the member with `vod`, `find {state: ok}` and `sync {state:
+   pending, meta}` (meta = start-time offset) - only sync and voice are left for the session.
+   A member without `vod` was picked by channel (`channel` = channel id, from the page's channel search on 합방 멤버:
    name -> channel list -> pick): `python3 cloud/collab.py find '{"platform", "channel", "name", "main": {platform, vod},
    "times": [item mids]}'` picks the channel's replay that covers the most item times on the wall clock (main start +
    time; each replay's start from its own liveOpenDate). Write `vod`, `name`, `find {state: ok}` and go on; on failure

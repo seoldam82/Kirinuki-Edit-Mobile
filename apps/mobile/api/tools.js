@@ -1,5 +1,5 @@
 import { uidOf } from "../lib/auth.js";
-const ALLOWED = new Set(["search", "vods", "images"]);
+const ALLOWED = new Set(["search", "vods", "images", "findvod"]);
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).end();
   if (!(await uidOf(req))) return res.status(401).end();
