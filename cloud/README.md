@@ -249,10 +249,10 @@ Vercel env for this: FIREBASE_SERVICE_ACCOUNT only (`/api/health`).
    the frame) and `prompt`; same re-edit scope table as CLAUDE.md. If the request has `preset` (chosen in the project's
    프리셋 tab; the page also writes it to the project's `preset`), restyle the whole video with that preset - keep the
    cuts and caption text, redo the look (style row of the scope table). Then step 5 again.
-   **Locked spans (2026-12-07, user):** the 피드백 tab's 구간 tab 고정 button stores `locks [{s, e, src: [{a, b}...], at, on?, lost?, title?, av?}]` (objects: Firestore rejects nested arrays from the page) on Locks with `auto: true` (title "메모 외") come from the 설정 switch 메모 외 구간 고정: the page locks every part of the render outside this request's range memos just before sending; treat them like any other lock.
+   **Locked spans (2026-12-07, user):** the 피드백 tab's 구간 tab 고정 button stores `locks [{s, e, src: [{a, b}...], at, on?, lost?, title?, av?}]` (objects: Firestore rejects nested arrays from the page) on
    the project (s / e = render output time, src = source ranges the page computed from `keep`; the request carries a
    copy). Locks made in the 수정본 view carry `on: "edit"`: src is the source span the user saw there (it can include
-   words restored in the page but not yet in `keep`), s / e are only an estimate on the render timeline. They persist across reedits until the user removes them. A lock without `src` gets it from the current keep
+   words restored in the page but not yet in `keep`), s / e are only an estimate on the render timeline. They persist across reedits until the user removes them. Locks with `auto: true` (title "메모 외") come from the 설정 switch 메모 외 구간 고정: the page locks every part of the render outside this request's range memos just before sending; treat them like any other lock. A lock without `src` gets it from the current keep
    before anything changes. **`av` (2026-12-09, user): missing = both, `"v"` =
    picture only (source ranges, crop / tf / colour / vhide, captions, fx, camera stay; gain and ahide may change), `"a"` =
    sound only (source ranges, gainDb and ahide stay; picture, captions and effects may change). Cutting changes both, so
