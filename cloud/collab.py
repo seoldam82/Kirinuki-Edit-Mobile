@@ -182,24 +182,42 @@ def solo_at(ch, others, t0, t1):
     return True
 
 
-def enroll(ch, others=(), where="auto", length=600.0):
-    dur = vod_len(ch["platform"], ch["vod"]) or 0
-    spans = {"start": (min(180.0, dur * 0.05), min(180.0, dur * 0.05) + length), "end": (max(0.0, dur - 60 - length), max(0.0, dur - 60))}
-    order = ["start", "end"] if where == "auto" else [where]
+def voiced(c, rate=RATE):
+    f = int(0.025 * rate)
+    e = np.sqrt((c[:len(c) // f * f].reshape(-1, f) ** 2).mean(1)) + 1e-9
+    d = 20 * np.log10(e / e.max())
+    return (d < -20).mean() > 0.12 and (d > -10).mean() > 0.25
+
+
+def first_voice(ch, others=(), need=60.0, limit=1200.0, step=60.0, s0=0.0):
+    dur = vod_len(ch["platform"], ch["vod"]) or limit
+    rel = [{**o, "offset": o.get("offset_to_ch")} for o in others]
+    got, at, t = [], None, s0
+    while t < min(dur, s0 + limit) and len(got) * 3 < need:
+        x = audio(ch["platform"], ch["vod"], t, min(t + step, dur))
+        C = [c for c in speech_chunks(x, top=1.0) if voiced(c)]
+        if C and at is None:
+            if rel and not solo_at(ch, rel, t, t + 20):
+                return None, t, "합방 중"
+            at = t
+        got += C
+        t += step
+    return got[:int(need / 3)], at, None
+
+
+def enroll(ch, others=(), need=60.0):
     tried = []
-    for w in order:
-        s, e = spans[w]
-        if e - s < 60:
+    dur = vod_len(ch["platform"], ch["vod"]) or 0
+    for w, s0 in (("start", 0.0), ("end", max(0.0, dur - 900))):
+        if w == "end" and dur < 1800:
+            break
+        C, at, why = first_voice(ch, others, need, 900 if w == "end" else 1200, s0=s0)
+        if why:
+            tried.append(f"{w}: {why}")
             continue
-        rel = [{**o, "offset": o.get("offset_to_ch")} for o in others]
-        if where == "auto" and not solo_at(ch, rel, s + (e - s) / 2, e):
-            tried.append(f"{w}: 합방 중")
-            continue
-        x = audio(ch["platform"], ch["vod"], s, e)
-        C = speech_chunks(x)
-        c, n = dominant(embed(C))
-        if c is not None and n >= 10:
-            return {"ok": True, "from": w, "s": round(s), "e": round(e), "n": n, "emb": [round(float(v), 5) for v in c]}
+        c, n = dominant(embed(C)) if C else (None, 0)
+        if c is not None and n >= 8:
+            return {"ok": True, "from": w, "s": round(at), "n": n, "emb": [round(float(v), 5) for v in c]}
         tried.append(f"{w}: 목소리 {n}조각")
     return {"ok": False, "why": "솔로 구간에서 목소리를 충분히 찾지 못했습니다 (" + ", ".join(tried) + ")"}
 
@@ -345,7 +363,7 @@ if __name__ == "__main__":
     elif cmd == "sync":
         print(json.dumps(sync(arg["main"], arg["member"], arg["anchors"]), ensure_ascii=False))
     elif cmd == "enroll":
-        print(json.dumps(enroll(arg["ch"], arg.get("others", []), arg.get("where", "auto")), ensure_ascii=False))
+        print(json.dumps(enroll(arg["ch"], arg.get("others", [])), ensure_ascii=False))
     elif cmd == "find":
         print(json.dumps(find_member(arg["platform"], arg.get("name", ""), arg["main"], arg["times"], arg.get("channel")), ensure_ascii=False))
     elif cmd == "member":

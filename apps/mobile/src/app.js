@@ -2630,12 +2630,11 @@ async function hlSaveFile(d, it, btn) {
   } catch (e) { toast("받지 못했습니다: " + (e.code || e.message)); }
   finally { btn.disabled = false; btn.textContent = lab; }
 }
-const CB_MAX = 3;
 let cbUnsub = null;
 const cbSay = t => { $("n-cb-st").hidden = !t; $("n-cb-st").textContent = t || ""; };
 function paintCollab() {
   const box = $("n-cb"), on = PLAN === "pro" && !!hlSrc; box.hidden = !on; if (!on) return;
-  const M = hlSrc.members ||= []; $("n-cb-n").textContent = `${M.length}/${CB_MAX}`; $("n-cb-go").disabled = M.length >= CB_MAX;
+  const M = hlSrc.members ||= []; $("n-cb-n").textContent = M.length ? `${M.length}명` : "";
   if (!$("n-cb-plat").dataset.touched) $("n-cb-plat").value = hlSrc.source.platform || "chzzk";
   const L = $("n-cb-list"); L.replaceChildren();
   M.forEach((m, i) => { const r = el("div", "cb-row"), t = el("div", "cb-t");
@@ -2666,7 +2665,6 @@ async function cbPick(plat, ch) {
 }
 function cbAdd(x) {
   if (!hlSrc) return; const M = hlSrc.members ||= [];
-  if (M.length >= CB_MAX) return toast(`멤버는 ${CB_MAX}명까지 넣을 수 있습니다`);
   if (x.vod && (x.vod === String(hlSrc.source.vod) || M.some(m => m.vod === x.vod))) return toast("이미 들어 있는 다시보기입니다");
   if (x.channel && M.some(m => m.channel === x.channel)) return toast("이미 들어 있는 채널입니다");
   M.push({id: uid().slice(0, 8), name: "", vod: null, ...x}); $("n-cb-url").value = ""; $("n-cb-chans").hidden = true; cbSay(""); paintCollab(); paintHlSrc();
@@ -2686,9 +2684,8 @@ $("n-cb-go").onclick = async () => {
       cbUnsub(); cbUnsub = null; if (S.state === "error") cbSay(S.statusText || "찾지 못했습니다"); else cbChans(plat, S.channels || []); }, e => console.warn(e));
     const rid = uid(); await db.doc("requests/" + rid).set({kind: "search", qid, state: "pending", createdAt: Date.now()}); await wake(rid, "search");
   } catch (e) { cbSay("찾지 못했습니다: " + (e.code || e.message)); }
-  finally { btn.disabled = M0() >= CB_MAX; }
+  finally { btn.disabled = false; }
 };
-const M0 = () => hlSrc?.members?.length || 0;
 function renderHl(force) {
   const d = highlights.find(x => x.id === curHl);
   if (!d) { $("hd-title").textContent = db ? "불러오는 중" : "연결 안 됨"; return; }
