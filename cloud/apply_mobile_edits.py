@@ -73,14 +73,12 @@ for l in out:
     if "text" in ed: l["text"] = ed["text"].strip()
     if ed.get("speaker", "").strip(): l["spk"] = ed["speaker"].strip()
     t = ed.get("type")
-    if t == "chat": l["chat"] = ed.get("kind") or True
-    elif t == "donation":
-        l["kind"] = "speaker"
-        if l["spk"] == MAIN: l["spk"] = "후원"
+    if t in ("chat", "donation"):
+        l["chat"] = ed.get("kind") or True
+        if t == "donation": l["donation"] = True
     elif t in ("speaker", "etc"):
         l["kind"] = ed.get("kind") or l["kind"]
-        if l["kind"] == "speaker": l["kind"] = "line"
-        if t == "speaker" and l["spk"] != MAIN and not ed.get("speaker", "").strip(): l["spk"] = MAIN
+        if l["kind"] == "speaker" and l["spk"] == MAIN: l["kind"] = "line"
     elif l["spk"] != MAIN: l["kind"] = "speaker"
     elif l["kind"] == "speaker": l["kind"] = "line"
 out = [l for l in out if l["text"]]
@@ -91,6 +89,16 @@ def out_t(x):
         if x <= b: return round((acc + max(0.0, x - a)) / speed, 2)
         acc += b - a
     return round(acc / speed, 2)
+ce = [c for c in (P.get("chatEdits") or []) if isinstance(c.get("i"), int)]
+fxp = os.path.join(ep, "fx.json")
+FX = json.load(open(fxp, encoding="utf-8")) if os.path.isfile(fxp) else {}
+for c in ce:
+    ch = FX.get("chats") or []
+    if c.get("type") in ("speaker", "etc") and 0 <= c["i"] < len(ch) and c.get("s") is not None:
+        txt = " ".join(str(x).strip() for x in (c.get("lines") or ch[c["i"]].get("lines") or []) if str(x).strip())
+        if txt: out.append({"id": f"C{c['i']}", "s": float(c["s"]) - 0.12, "e": float(c.get("e") or float(c["s"]) + 2), "kind": c.get("kind") or "line", "spk": MAIN, "text": txt})
+        c["lines"] = []
+out.sort(key=lambda l: l["s"])
 chat_lines = [l for l in out if l.get("chat")]
 out = [l for l in out if not l.get("chat")]
 with open(os.path.join(ep, "captions.csv"), "w", newline="", encoding="utf-8") as f:
@@ -100,20 +108,23 @@ ed = json.load(open(os.path.join(ep, "edit.json"), encoding="utf-8"))
 old = [k for k in ed.get("keep", []) if "s" in k]; tins = [k["tin"] for k in old if k.get("tin")]
 ed["keep"] = [{"s": a, "e": b, "raw": True, **({"tin": tins[0]} if k and tins else {})} for k, (a, b) in enumerate(keep)]; ed["captionClock"] = "source"
 json.dump(ed, open(os.path.join(ep, "edit.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-ce = [c for c in (P.get("chatEdits") or []) if isinstance(c.get("i"), int)]
-fxp = os.path.join(ep, "fx.json")
 if (ce or chat_lines) and (os.path.isfile(fxp) or chat_lines):
     import re
     fx = json.load(open(fxp, encoding="utf-8")) if os.path.isfile(fxp) else {}; ch = fx.get("chats") or []
     for c in ce:
-        if 0 <= c["i"] < len(ch): ch[c["i"]]["lines"] = [str(x).strip() for x in c.get("lines") or [] if str(x).strip()]
+        if not 0 <= c["i"] < len(ch): continue
+        if "lines" in c: ch[c["i"]]["lines"] = [str(x).strip() for x in c.get("lines") or [] if str(x).strip()]
+        if c.get("type") in ("chat", "donation"):
+            ch[c["i"]].pop("look", None); ch[c["i"]].pop("kind", None)
+            if c.get("kind"): ch[c["i"]]["look"] = c["kind"]
+            if c["type"] == "donation": ch[c["i"]]["kind"] = "donation"
     plain = lambda t: re.sub(r"«(.+?)\|[A-Za-z]+»", r"\1", str(t))
     gone = {plain(f"{l['spk']} | {l['text']}" if l["spk"] != MAIN else l["text"]): out_t(l["s"] + 0.12) for l in chat_lines}
     gone.update({l["text"]: out_t(l["s"] + 0.12) for l in chat_lines})
     for c in ch:
         for k in ("from", "to"):
             if isinstance(c.get(k), str) and plain(c[k]) in gone: c[k] = gone[plain(c[k])]
-    ch += [{"lines": [l["text"]], "from": out_t(l["s"] + 0.12), "to": out_t(l["e"]), **({"look": l["chat"]} if isinstance(l["chat"], str) else {})} for l in chat_lines]
+    ch += [{"lines": [l["text"]], "from": out_t(l["s"] + 0.12), "to": out_t(l["e"]), **({"look": l["chat"]} if isinstance(l["chat"], str) else {}), **({"kind": "donation"} if l.get("donation") else {})} for l in chat_lines]
     fx["chats"] = [c for c in ch if c.get("lines")]
     json.dump(fx, open(fxp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"{len(ce)} chat edits, {len(chat_lines)} lines made chat cards")

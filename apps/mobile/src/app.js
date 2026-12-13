@@ -10,7 +10,7 @@ let presets = [];
 let curPre = null;
 let anaRetry = null;
 let cur = null;
-const newDraft = () => ({notes: [], caps: {}, spk: {}, chats: {}, kind: {}, split: {}, merge: {}, fb: {}});
+const newDraft = () => ({notes: [], caps: {}, spk: {}, chats: {}, kind: {}, split: {}, merge: {}, fb: {}, chatKind: {}});
 let draft = newDraft();
 const upLive = new Set();
 const upStuck = p => p.up && !upLive.has(p.id) && (p.status === "error" || (p.status === "uploading" && Date.now() - (p.updatedAt || 0) > 5 * 60e3));
@@ -449,12 +449,21 @@ function lkChat(g, L, o, t) {
     if (ts) { g.lineWidth = ts.width; g.strokeStyle = ts.color; g.lineJoin = "round"; g.strokeText(l, x, y); } g.fillText(l, x, y); });
   g.restore();
 }
-const sitKinds = (L, type) => (L.sit || []).find(g => g.type === type)?.sits || [];
+const SITS = new WeakMap();
+function sitsOf(L) {
+  if (!L) return []; if (SITS.has(L)) return SITS.get(L);
+  const G = L.sit || [], chat = G.find(g => g.type === "chat");
+  const out = G.flatMap(g => g.type !== "donation" ? [g] : chat ? [{...g, sits: chat.sits}] : []);
+  if (chat && !out.some(g => g.type === "donation")) out.splice(out.indexOf(chat), 0, {type: "donation", name: "후원", sits: chat.sits});
+  SITS.set(L, out); return out;
+}
+const sitKinds = (L, type) => sitsOf(L).find(g => g.type === type)?.sits || [];
+const CARD = t => t === "chat" || t === "donation";
 function lineType(p, ln) {
   const L = p.look, d = draft.kind[ln.id]; if (d) return d;
   const id = ln.id.startsWith("L") ? ln.id.slice(1) : null, ex = (id && L.lines?.[id]) || {};
   const sp = ln.spk ?? "", main = p.mainSpeaker || "", kind = ln.added ? L.defaultKind : ex.kind || ln.kind || L.defaultKind;
-  if ((sp && main && sp !== main) || kind === "speaker") return {type: "donation", kind: "speaker"};
+  if ((sp && main && sp !== main) || kind === "speaker") return {type: "speaker", kind: "speaker"};
   if (sitKinds(L, "etc").some(x => x.kind === kind)) return {type: "etc", kind};
   return {type: "speaker", kind: kind === "speaker" ? L.defaultKind : kind};
 }
@@ -479,8 +488,8 @@ function lkCapAt(p, t) {
 function lkChatsAt(p, t) {
   const L = p.look; if (!L.chat) return [];
   const ls = shownLines(p), by = id => ls.find(l => l.id === "L" + id);
-  const own = ls.filter(l => t >= l.s && t < l.e && lineType(p, l).type === "chat").map(l => ({lines: [draft.caps[l.id] ?? l.text], s: l.s, e: l.e, look: lineType(p, l).kind || undefined}));
-  return [...(L.chats || []).map((c, i) => { const a = c.from == null ? null : by(c.from), s = a ? a.s : c.s; if (s == null) return null; const b = c.to == null ? null : by(c.to);
+  const own = ls.filter(l => t >= l.s && t < l.e && CARD(lineType(p, l).type)).map(l => ({lines: [draft.caps[l.id] ?? l.text], s: l.s, e: l.e, look: lineType(p, l).kind || undefined, ...(lineType(p, l).type === "donation" ? {kind: "donation"} : {})}));
+  return [...(L.chats || []).map((c0, i) => { const ck = draft.chatKind?.[i]; if (ck && !CARD(ck.type)) return null; const c = ck ? {...c0, look: ck.kind || undefined, kind: ck.type === "donation" ? "donation" : undefined} : c0; const a = c.from == null ? null : by(c.from), s = a ? a.s : c.s; if (s == null) return null; const b = c.to == null ? null : by(c.to);
     const e = b && b.s > s ? b.s : c.e != null ? c.e : a ? a.e : s; return t >= s && t < e ? {...c, lines: draft.chats?.[i] ?? c.lines, s, e} : null; }).filter(Boolean), ...own];
 }
 function lkPaint(g, p, t) {
@@ -856,7 +865,7 @@ function lkSample(p, sit, type) {
 }
 function pickSit(p, type, curKind) {
   return new Promise(res => {
-    const L = p.look, g = (L.sit || []).find(x => x.type === type); if (!g) return res(null);
+    const L = p.look, g = sitsOf(L).find(x => x.type === type); if (!g) return res(null);
     const ov = el("div", "kpick"), pane = el("div", "kpane"), head = el("div", "khead"), x = el("button", "kx", "닫기"), grid = el("div", "kgrid");
     head.append(el("b", null, g.name + " · 상황"), x); x.type = "button";
     const done = v => { ov.remove(); res(v); }; x.onclick = () => done(null); ov.onclick = e => { if (e.target === ov) done(null); };
@@ -868,18 +877,26 @@ function pickSit(p, type, curKind) {
 function designSection(p) {
   const L = p.look, box = el("div", "kdesign"); if (L?.v !== 2 || !L.sit?.length) return box;
   box.append(el("h3", null, "자막 디자인"));
-  for (const g of L.sit) { const sec = el("div", "kgroup"), grid = el("div", "kgrid"); sec.append(el("b", null, g.name));
+  for (const g of sitsOf(L)) { const sec = el("div", "kgroup"), grid = el("div", "kgrid"); sec.append(el("b", null, g.name));
     for (const s of g.sits) { const t = el("div", "ktile"); t.append(lkSample(p, s, g.type), el("span", null, s.name)); grid.append(t); }
     sec.append(grid); box.append(sec); }
   return box;
 }
 function chatRow(p, i, c, time) {
-  const r = el("div", "line"), box = el("div", "lbox"), ctl = el("div", "kctl"), sel = el("select", "ktype"), sb = el("button", "ksit", "기본");
-  const don = c.kind === "donation"; r.dataset.type = don ? "donation" : "chat"; sel.append(el("option", null, don ? "후원" : "채팅")); sel.disabled = true;
-  sb.textContent = (c.look && p.look.chatLooks?.[c.look]?.name) || "기본"; sb.type = "button"; sb.disabled = true; ctl.append(sel, sb);
+  const r = el("div", "line"), box = el("div", "lbox"), ctl = el("div", "kctl"), sel = el("select", "ktype"), sb = el("button", "ksit");
+  const c0 = {type: c.kind === "donation" ? "donation" : "chat", kind: c.look || null}, now = () => draft.chatKind[i] || c0;
+  sel.setAttribute("aria-label", "종류"); sb.type = "button"; sb.setAttribute("aria-label", "상황");
+  for (const g of sitsOf(p.look).filter(g => g.type !== "title")) { const o = el("option", null, g.name); o.value = g.type; sel.append(o); }
+  const nameOf = t => (sitKinds(p.look, t.type).find(s => (s.kind ?? (typeof s.chat === "string" ? s.chat : null)) === t.kind))?.name || (t.kind ? KIND_NAME[String(t.kind).replace(/\d+$/, "")] || t.kind : "기본");
+  const mark = () => r.classList.toggle("changed", i in draft.chats || i in draft.chatKind);
+  const sync = () => { const t = now(); sel.value = t.type; sb.textContent = nameOf(t); sb.disabled = sitKinds(p.look, t.type).length < 2; r.dataset.type = t.type; mark(); };
+  const set = v => { if (v.type === c0.type && (v.kind || null) === c0.kind) delete draft.chatKind[i]; else draft.chatKind[i] = {...v, s: c.s, e: c.e}; sync(); };
+  sel.onchange = () => { const was = now(), g = sitKinds(p.look, sel.value); set({type: sel.value, kind: CARD(sel.value) && CARD(was.type) ? was.kind : CARD(sel.value) ? null : (g[0]?.kind || null)}); };
+  sb.onclick = async () => { const t = now(), x = await pickSit(p, t.type, t.kind); if (x) set({type: t.type, kind: x.kind || (typeof x.chat === "string" ? x.chat : null)}); };
+  ctl.append(sel, sb);
   const cur = () => draft.chats[i] ?? c.lines, ins = c.lines.map((t, j) => { const n = el("input"); n.type = "text"; n.value = cur()[j] ?? t; n.setAttribute("aria-label", "채팅 " + (j + 1) + "줄");
-    n.oninput = () => { const v = ins.map(x => x.value); if (v.join("\n") === c.lines.join("\n")) delete draft.chats[i]; else draft.chats[i] = v; r.classList.toggle("changed", i in draft.chats); }; return n; });
-  r.classList.toggle("changed", i in draft.chats); box.append(ctl, ...ins);
+    n.oninput = () => { const v = ins.map(x => x.value); if (v.join("\n") === c.lines.join("\n")) delete draft.chats[i]; else draft.chats[i] = v; mark(); }; return n; });
+  box.append(ctl, ...ins); sync();
   const tc = el("span", "tc"); tc.append(el("span", null, time)); r.append(tc, box); return r;
 }
 function capView(p, L) {
@@ -973,14 +990,14 @@ function renderLines(p) {
     if (p.look?.v === 2 && c.part !== 2) {
       const ctl = el("div", "kctl"), ty = lineType(p, c), sel = el("select", "ktype"), sb = el("button", "ksit");
       sel.setAttribute("aria-label", "종류"); sb.type = "button"; sb.setAttribute("aria-label", "상황");
-      for (const g of p.look.sit.filter(g => g.type !== "title")) { const o = el("option", null, g.name); o.value = g.type; sel.append(o); }
+      for (const g of sitsOf(p.look).filter(g => g.type !== "title")) { const o = el("option", null, g.name); o.value = g.type; sel.append(o); }
       sel.value = ty.type;
       const nameOf = t => { const g = sitKinds(p.look, t.type); return (g.find(s => (s.kind ?? (typeof s.chat === "string" ? s.chat : null)) === t.kind) || (t.type === "donation" || t.type === "chat" ? g[0] : null))?.name || KIND_NAME[String(t.kind).replace(/\d+$/, "")] || t.kind; };
-      const sync = () => { const t = lineType(p, c); sb.textContent = nameOf(t); sb.disabled = sitKinds(p.look, t.type).length < 2; sp.hidden = t.type === "chat";
+      const sync = () => { const t = lineType(p, c); sb.textContent = nameOf(t); sb.disabled = sitKinds(p.look, t.type).length < 2; sp.hidden = CARD(t.type);
         r.dataset.type = t.type; mark(); };
       const set = v => { const d0 = draft.kind[c.id]; delete draft.kind[c.id]; const o = lineType(p, c); if (d0) draft.kind[c.id] = d0; if (v.type === o.type && v.kind === o.kind) delete draft.kind[c.id]; else draft.kind[c.id] = v; sync(); };
       sel.onchange = () => { const g = sitKinds(p.look, sel.value), was = lineType(p, c);
-        set({type: sel.value, kind: sel.value === was.type ? was.kind : sel.value === "chat" ? null : (g[0]?.kind || null)}); };
+        set({type: sel.value, kind: sel.value === was.type || (CARD(sel.value) && CARD(was.type)) ? was.kind : CARD(sel.value) ? null : (g[0]?.kind || null)}); };
       sb.onclick = async () => { const t = lineType(p, c), s = await pickSit(p, t.type, t.kind); if (s) set({type: t.type, kind: s.kind || (typeof s.chat === "string" ? s.chat : null)}); };
       ctl.append(sel, sb); box.append(ctl); sync();
     } else if (p.look?.v === 2) r.dataset.type = lineType(p, {...c, id: id0}).type;
@@ -1328,7 +1345,7 @@ const p0 = () => projects.find(x => x.id === cur);
 function collect() {
   return {prompt: $("p-prompt").value.trim(), notes: draft.notes.map(n => ({...n})),
           capEdits: [...new Set([...Object.keys(draft.caps), ...Object.keys(draft.spk), ...Object.keys(draft.kind)])].map(id => ({id, ...(id in draft.caps ? {text: draft.caps[id]} : {}), ...(id in draft.spk ? {speaker: draft.spk[id]} : {}), ...(id in draft.kind ? {type: draft.kind[id].type, ...(draft.kind[id].kind ? {kind: draft.kind[id].kind} : {})} : {})})), wEdits: {...wEd},
-          ...(Object.keys(draft.chats || {}).length ? {chatEdits: Object.entries(draft.chats).map(([i, lines]) => ({i: +i, lines}))} : {}),
+          ...(Object.keys(draft.chats).length || Object.keys(draft.chatKind).length ? {chatEdits: [...new Set([...Object.keys(draft.chats), ...Object.keys(draft.chatKind)])].map(i => ({i: +i, ...(i in draft.chats ? {lines: draft.chats[i]} : {}), ...(i in draft.chatKind ? draft.chatKind[i] : {})}))} : {}),
           ...(Object.keys(draft.split).length ? {capSplits: Object.entries(draft.split).map(([id, v]) => ({id, k: v.k, texts: v.texts.map(t => t.trim())}))} : {}),
           ...(Object.keys(draft.merge).length ? {capMerges: Object.entries(draft.merge).map(([id, v]) => ({ids: [id, v.with], text: v.text.trim()}))} : {}),
           ...(Object.values(draft.fb).some(v => v.text.trim()) ? {capNotes: Object.entries(draft.fb).filter(([, v]) => v.text.trim()).map(([id, v]) => ({id: id.replace("#2", ""), ...(id.endsWith("#2") ? {part: 2} : {}), line: v.line, t: v.t, text: v.text.trim()}))} : {}),
