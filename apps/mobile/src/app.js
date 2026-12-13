@@ -1160,11 +1160,10 @@ function bpDetails(id, base, parts, onChange) {
   d.open = !!open; d.append(el("summary", null, "프리셋 조합" + (n ? ` · ${n}개 연결` : ""))); d.append(bpEditor(id, base, parts, onChange));
   d.ontoggle = () => { if (d.open) d.querySelector(".bpg-fit")?.click(); }; box.replaceChildren(d);
 }
-let nParts = {}, hdParts = {};
+let nParts = {};
 const bpSel = (sel, v) => { const b = bpBase(v); if ([...sel.options].some(o => o.value === b)) { sel.value = b; sel.dataset.touched = "1"; } };
 const paintNBp = () => bpDetails("n-bp", $("n-preset").value, nParts, v => { bpSel($("n-preset"), v); nParts = bpParts(v); paintNBp(); });
-const paintHdBp = () => bpDetails("hd-bp", $("hd-preset").value, hdParts, v => { bpSel($("hd-preset"), v); hdParts = bpParts(v); paintHdBp(); });
-$("n-preset").addEventListener("change", paintNBp); $("hd-preset").addEventListener("change", paintHdBp);
+$("n-preset").addEventListener("change", paintNBp);
 function renderPresetTab(p) {
   const box = $("p-presets"), curP = p.preset || "gibon-shorts-all", pick = draft.preset || curP, opts = presetOptions(), cb = bpBase(curP), pb = bpBase(pick);
   if (!opts.some(o => o[0] === cb)) opts.push([cb, cb]);
@@ -1191,7 +1190,7 @@ function fillPresetOpts() {
   for (const [v, t] of want) { const o = el("option", null, t); o.value = v; sel.append(o); }
   sel.value = want.some(w => w[0] === keep) && sel.dataset.touched ? keep : "none";
 }
-function fillPresetSelect() { fillPresetOpts(); paintNBp(); paintHdBp(); }
+function fillPresetSelect() { fillPresetOpts(); paintNBp(); }
 
 let jobs = [];
 const BUSY = new Set(["pending", "taken"]);
@@ -1683,8 +1682,8 @@ function paintHlSrc() {
   const on = !!hlSrc; $("box-hl").hidden = !on; $("box-file").hidden = on || srcMode !== "file"; $("box-url").hidden = on || srcMode !== "url";
   $("n-range").hidden = on;
   const sw = $("box-url").nextElementSibling; if (sw?.classList.contains("swap")) sw.hidden = on;
-  if (!on) { $("n-hl-v").removeAttribute("src"); return; }
-  $("n-hl-t").textContent = `${hlSrc.title} · ${hms(hlSrc.s)} ~ ${hms(hlSrc.e)}` + (hlSrc.cb ? ` · 합방 ${hlSrc.cb + 1}명 교차 편집` : "");
+  paintCollab(); if (!on) { $("n-hl-v").removeAttribute("src"); return; }
+  $("n-hl-t").textContent = `${hlSrc.title} · ${hms(hlSrc.s)} ~ ${hms(hlSrc.e)}` + (hlSrc.members?.length ? ` · 합방 ${hlSrc.members.length + 1}명` : "");
   const v = $("n-hl-v"), want = hlSrc.pv ? blob(hlSrc.pv) : "";
   v.hidden = !want; if (want && v.getAttribute("src") !== want) v.src = want;
 }
@@ -1766,7 +1765,7 @@ $("n-go").onclick = async () => {
   upLive.add(pid);
   $("n-go").disabled = true;
   try {
-    if (hlSrc) source = hlSrc.source;
+    if (hlSrc) source = {...hlSrc.source, ...(PLAN === "pro" && hlSrc.members?.length ? {collab: hlSrc.members.map(m => ({...m}))} : {})};
     else if (srcMode === "url") {
       const u = $("n-url").value.trim(); if (!isDrive(u)) throw {message: "구글 드라이브 링크만 넣을 수 있습니다"};
       source = {kind: "url", url: u};
@@ -2595,14 +2594,11 @@ async function hlEdit(d, it, btn) {
   const r = hlR(it); btn.disabled = true; clearTimeout(hlSaveT);
   try {
     await db.doc("highlights/" + d.id).update({edits: structuredClone(hlEd), updatedAt: Date.now()});
-    const cb = PLAN === "pro" ? (d.members || []).filter(m => m.sync?.state === "ok" && m.voice?.state === "ok").map(m => m.id) : [];
-    if (PLAN === "pro" && (d.members || []).length && cb.length < d.members.length && !await sheet({title: "합방 멤버", text: `싱크와 목소리가 준비된 멤버 ${cb.length}명만 넣습니다. 계속할까요?`, ok: "계속"})) return;
-    if (cb.length && d.mainVoice?.state !== "ok") return toast("메인 목소리를 아직 찾는 중입니다");
-    hlSrc = {title: it.title || `구간 ${hms(r.s)}`, pv: it.pv || null, s: r.s, e: r.e, ...(cb.length ? {cb: cb.length} : {}),
-      source: {kind: "vod", platform: d.platform || "chzzk", vod: d.vod, s: r.s, e: r.e, hid: d.id, item: it.id, ...(cb.length ? {collab: cb} : {})}};
+    hlSrc = {title: it.title || `구간 ${hms(r.s)}`, pv: it.pv || null, s: r.s, e: r.e,
+      source: {kind: "vod", platform: d.platform || "chzzk", vod: d.vod, s: r.s, e: r.e, hid: d.id, item: it.id}, members: []};
     $("n-title").value = hlSrc.title;
     if ([...$("n-preset").options].some(o => o.value === $("hd-preset").value)) $("n-preset").value = $("hd-preset").value;
-    nParts = {...hdParts}; paintNBp();
+
     hlVid.pause(); paintHlSrc(); location.hash = "new";
     toast("편집에 영상을 넣었습니다");
   } catch (e) { toast("편집에 넣지 못했습니다: " + (e.code || e.message)); }
@@ -2629,80 +2625,65 @@ async function hlSaveFile(d, it, btn) {
   } catch (e) { toast("받지 못했습니다: " + (e.code || e.message)); }
   finally { btn.disabled = false; btn.textContent = lab; }
 }
-const CB_MAX = 3, CB_FROM = {start: "방송 시작", end: "방송 끝"};
-function cbSt(o, k) {
-  if (k === "sync" && o && !o.vod) return o.find?.state === "error" ? "다시보기 못 찾음" + (o.find.why ? ": " + o.find.why : "") : "다시보기 찾는 중";
-  if (k === "voice" && o && !o.vod) return "";
-  const x = o?.[k];
-  if (k === "sync" && x?.state === "pending" && x.meta != null) return `대략 ${x.meta >= 0 ? "+" : ""}${(+x.meta).toFixed(0)}초 · 소리로 맞추는 중`;
-  if (!x || x.state === "pending") return k === "sync" ? "싱크 맞추는 중" : "목소리 찾는 중";
-  if (x.state === "error") return (k === "sync" ? "싱크 실패" : "목소리 못 찾음") + (x.why ? ": " + x.why : "");
-  return k === "sync" ? `싱크 ${x.offset >= 0 ? "+" : ""}${(+x.offset).toFixed(2)}초` : `목소리 ${CB_FROM[x.from] || x.from || ""} · ${x.n || 0}조각`;
-}
-async function cbSave(d, patch, ask = true) {
-  try { await db.doc("highlights/" + d.id).update({...patch, updatedAt: Date.now()}); Object.assign(d, patch); if (ask) await hlRequest(d.id, {step: "members"}); renderHl(true); return true; }
-  catch (e) { toast("저장 못 함: " + (e.code || e.message)); return false; }
-}
-function renderCollab(d) {
-  const box = $("hd-collab"), on = PLAN === "pro" && !!d.items?.length; box.hidden = !on; if (!on) return;
-  const M = d.members || [], sig = JSON.stringify([M, d.mainVoice, d.mainName]); $("hd-cb-n").textContent = `${M.length}/${CB_MAX}`;
-  $("hd-cb-go").disabled = M.length >= CB_MAX; if (!$("hd-cb-plat").dataset.touched) $("hd-cb-plat").value = d.platform || "chzzk";
-  const L = $("hd-cb-list"); if (L.dataset.sig === sig) return; L.dataset.sig = sig; L.replaceChildren();
-  const row = (name, sub, onX) => { const r = el("div", "cb-row"), t = el("div", "cb-t");
-    t.append(el("b", null, name)); for (const x of sub) if (x) t.append(el("span", "small", x)); r.append(t);
-    if (onX) { const x = el("button", "cb-x"); x.type = "button"; x.innerHTML = ICON("x"); x.setAttribute("aria-label", name + " 빼기"); x.onclick = onX; r.append(x); }
-    L.append(r); };
-  row(d.mainName ? d.mainName + " · 메인" : "메인", M.length ? [cbSt(d, "mainVoice")] : ["멤버를 넣으면 목소리를 찾습니다"]);
-  M.forEach((m, i) => row((m.name || `${PLAT[m.platform]} ${m.vod}`) + (m.vod ? "" : ` · ${PLAT[m.platform]}`), [cbSt(m, "sync"), cbSt(m, "voice")],
-    () => cbSave(d, {members: M.filter((_, j) => j !== i)}, false)));
-}
-$("hd-cb-plat").onchange = e => { e.target.dataset.touched = "1"; };
+const CB_MAX = 3;
 let cbUnsub = null;
-const cbSay = t => { $("hd-cb-st").hidden = !t; $("hd-cb-st").textContent = t || ""; };
-function cbChans(d, plat, chans) {
-  const box = $("hd-cb-chans"); box.hidden = !chans.length; box.replaceChildren();
+const cbSay = t => { $("n-cb-st").hidden = !t; $("n-cb-st").textContent = t || ""; };
+function paintCollab() {
+  const box = $("n-cb"), on = PLAN === "pro" && !!hlSrc; box.hidden = !on; if (!on) return;
+  const M = hlSrc.members ||= []; $("n-cb-n").textContent = `${M.length}/${CB_MAX}`; $("n-cb-go").disabled = M.length >= CB_MAX;
+  if (!$("n-cb-plat").dataset.touched) $("n-cb-plat").value = hlSrc.source.platform || "chzzk";
+  const L = $("n-cb-list"); L.replaceChildren();
+  M.forEach((m, i) => { const r = el("div", "cb-row"), t = el("div", "cb-t");
+    t.append(el("b", null, m.name || `${PLAT[m.platform]} ${m.vod}`));
+    t.append(el("span", "small", m.vod ? (m.meta != null ? `대략 ${m.meta >= 0 ? "+" : ""}${(+m.meta).toFixed(0)}초 · 편집 시작 때 소리로 맞춤` : "편집 시작 때 싱크를 맞춥니다") : "편집 시작 때 같은 시간대 다시보기를 찾습니다"));
+    const x = el("button", "cb-x"); x.type = "button"; x.innerHTML = ICON("x"); x.setAttribute("aria-label", (m.name || "멤버") + " 빼기");
+    x.onclick = () => { M.splice(i, 1); paintCollab(); paintHlSrc(); }; r.append(t, x); L.append(r); });
+}
+function cbChans(plat, chans) {
+  const box = $("n-cb-chans"); box.hidden = !chans.length; box.replaceChildren();
   cbSay(chans.length ? "합방한 채널을 고르세요" : "찾은 채널이 없습니다");
   for (const ch of chans.slice(0, 8)) { const b = el("button", "chc"), m = el("div", "chm"), nm = el("div", "nm");
     nm.append(el("b", null, ch.name)); if (ch.verified) nm.append(el("span", "vf", "✓"));
     m.append(nm, el("span", "s1", ch.followers != null ? `팔로워 ${Number(ch.followers).toLocaleString("ko-KR")}` : ""));
-    b.type = "button"; b.append(avatarEl(ch), m, el("span", "chgo", "›")); b.onclick = () => cbPick(d, plat, ch); box.append(b); }
+    b.type = "button"; b.append(avatarEl(ch), m, el("span", "chgo", "›")); b.onclick = () => cbPick(plat, ch); box.append(b); }
 }
-async function cbPick(d, plat, ch) {
-  const x = {platform: plat, channel: String(ch.id), name: ch.name};
+async function cbPick(plat, ch) {
+  if (!hlSrc) return;
+  const x = {platform: plat, channel: String(ch.id), name: ch.name}, src = hlSrc.source;
   const fv = P.findvod ? a => P.findvod(a) : P.hasTools ? a => kCall("findvod", a) : null;
-  if (!fv) return cbAdd(d, x);
-  $("hd-cb-chans").hidden = true; cbSay(`${ch.name} · 같은 시간대 다시보기 찾는 중`);
+  if (!fv) return cbAdd(x);
+  $("n-cb-chans").hidden = true; cbSay(`${ch.name} · 같은 시간대 다시보기 찾는 중`);
   try {
-    const items = (d.items || []).map(it => { const r = hlR(it); return (r.s + r.e) / 2; });
-    const r = await fv({platform: plat, channel: x.channel, main: {platform: d.platform || "chzzk", vod: String(d.vod)}, times: items.slice(0, 12)});
-    if (!r?.ok) { cbSay(r?.why || "다시보기를 찾지 못했습니다"); $("hd-cb-chans").hidden = false; return; }
-    return cbAdd(d, {...x, vod: r.vod, find: {state: "ok", title: r.title}, sync: {state: "pending", meta: r.meta}});
-  } catch (e) { cbSay(""); return cbAdd(d, x); }
+    const r = await fv({platform: plat, channel: x.channel, main: {platform: src.platform || "chzzk", vod: String(src.vod)}, times: [src.s, (src.s + src.e) / 2, src.e]});
+    if (!r?.ok) { cbSay(r?.why || "다시보기를 찾지 못했습니다"); $("n-cb-chans").hidden = false; return; }
+    cbAdd({...x, vod: r.vod, meta: r.meta});
+  } catch (e) { cbAdd(x); }
 }
-async function cbAdd(d, x) {
-  const M = d.members || []; if (M.length >= CB_MAX) return toast(`멤버는 ${CB_MAX}명까지 넣을 수 있습니다`);
-  if (x.vod && (x.vod === String(d.vod) || M.some(m => m.vod === x.vod))) return toast("이미 들어 있는 다시보기입니다");
+function cbAdd(x) {
+  if (!hlSrc) return; const M = hlSrc.members ||= [];
+  if (M.length >= CB_MAX) return toast(`멤버는 ${CB_MAX}명까지 넣을 수 있습니다`);
+  if (x.vod && (x.vod === String(hlSrc.source.vod) || M.some(m => m.vod === x.vod))) return toast("이미 들어 있는 다시보기입니다");
   if (x.channel && M.some(m => m.channel === x.channel)) return toast("이미 들어 있는 채널입니다");
-  const m = {id: uid().slice(0, 8), sync: {state: "pending"}, voice: {state: "pending"}, name: "", vod: null, ...x, ...(x.vod || x.find ? {} : {find: {state: "pending"}})};
-  const mv = d.mainVoice?.state === "ok" ? d.mainVoice : {...(d.mainVoice || {}), state: "pending"};
-  if (await cbSave(d, {members: [...M, m], mainVoice: mv})) { $("hd-cb-url").value = ""; $("hd-cb-chans").hidden = true; cbSay(""); toast(x.vod ? "멤버를 넣었습니다 · 싱크를 맞추는 중" : "같은 시간대 다시보기를 찾는 중"); }
+  M.push({id: uid().slice(0, 8), name: "", vod: null, ...x}); $("n-cb-url").value = ""; $("n-cb-chans").hidden = true; cbSay(""); paintCollab(); paintHlSrc();
 }
-$("hd-cb-go").onclick = async () => {
-  const d = highlights.find(x => x.id === curHl); if (!d || PLAN !== "pro") return;
-  const q = $("hd-cb-url").value.trim(), plat = $("hd-cb-plat").value; if (!q) return toast("채널 이름이나 다시보기 링크를 넣어 주세요");
-  if (/^https?:|^\d{4,}$/.test(q)) { const v = vodNo(q, plat); if (!v) return toast("치지직이나 SOOP 다시보기 링크가 아닙니다"); return cbAdd(d, {platform: v.platform, vod: v.no}); }
-  const btn = $("hd-cb-go"); btn.disabled = true; cbSay(`${PLAT[plat]}에서 채널 찾는 중`); $("hd-cb-chans").hidden = true;
+$("n-cb-plat").onchange = e => { e.target.dataset.touched = "1"; };
+$("n-cb-go").onclick = async () => {
+  if (!hlSrc || PLAN !== "pro") return;
+  const q = $("n-cb-url").value.trim(), plat = $("n-cb-plat").value; if (!q) return toast("채널 이름이나 다시보기 링크를 넣어 주세요");
+  if (/^https?:|^\d{4,}$/.test(q)) { const v = vodNo(q, plat); if (!v) return toast("치지직이나 SOOP 다시보기 링크가 아닙니다"); return cbAdd({platform: v.platform, vod: v.no}); }
+  const btn = $("n-cb-go"); btn.disabled = true; cbSay(`${PLAT[plat]}에서 채널 찾는 중`); $("n-cb-chans").hidden = true;
   try {
-    if (P.hasTools) { try { const r = await kCall("search", {platform: plat, q}); cbChans(d, plat, r.channels || []); return; } catch (e) { console.warn("cb search", e?.code || e); } }
+    if (P.hasTools) { try { const r = await kCall("search", {platform: plat, q}); cbChans(plat, r.channels || []); return; } catch (e) { console.warn("cb search", e?.code || e); } }
     const qid = uid();
     await db.doc("searches/" + qid).set({platform: plat, q, state: "pending", statusText: `${PLAT[plat]}에서 찾는 중`, createdAt: Date.now(), updatedAt: Date.now()});
     if (cbUnsub) cbUnsub();
     cbUnsub = db.doc("searches/" + qid).onSnapshot(sn => { const S = sn.data(); if (!S || S.state === "pending") return;
-      cbUnsub(); cbUnsub = null; if (S.state === "error") cbSay(S.statusText || "찾지 못했습니다"); else cbChans(d, plat, S.channels || []); }, e => console.warn(e));
+      cbUnsub(); cbUnsub = null; if (S.state === "error") cbSay(S.statusText || "찾지 못했습니다"); else cbChans(plat, S.channels || []); }, e => console.warn(e));
     const rid = uid(); await db.doc("requests/" + rid).set({kind: "search", qid, state: "pending", createdAt: Date.now()}); await wake(rid, "search");
   } catch (e) { cbSay("찾지 못했습니다: " + (e.code || e.message)); }
-  finally { btn.disabled = false; }
+  finally { btn.disabled = M0() >= CB_MAX; }
 };
+const M0 = () => hlSrc?.members?.length || 0;
 function renderHl(force) {
   const d = highlights.find(x => x.id === curHl);
   if (!d) { $("hd-title").textContent = db ? "불러오는 중" : "연결 안 됨"; return; }
@@ -2712,12 +2693,11 @@ function renderHl(force) {
   $("hd-text").textContent = d.statusText || ""; $("hd-time").textContent = ago(d.updatedAt);
   $("hd-vod").textContent = vodUrl(d.vod, null, d.platform); $("hd-vod").href = vodUrl(d.vod, null, d.platform);
   $("hd-req").textContent = `${d.from ?? 0}~${d.to ?? 100}%` + (d.prompt ? "\n" + d.prompt : "");
-  renderCollab(d);
   const heat = d.heat || [], svg = $("hd-heat"); svg.toggleAttribute("hidden", heat.length < 2);
   if (heat.length > 1) { const mx = Math.max(...heat, 1);
     svg.querySelector("path").setAttribute("d", "M0 40 " + heat.map((v, i) => `L${(i / (heat.length - 1) * 100).toFixed(2)} ${(40 - v / mx * 36).toFixed(2)}`).join(" ") + " L100 40Z"); }
   const all = d.items || [], box = $("hd-items");
-  $("hd-opts").hidden = $("hd-tools").hidden = $("hd-bp").hidden = !all.length;
+  $("hd-opts").hidden = $("hd-tools").hidden = !all.length;
   const fun = it => it.level ?? (it.hot ? 1 : 0);
   const sorted = [...all].sort(hlSort === "fun" ? (a, b) => fun(b) - fun(a) || a.s - b.s : (a, b) => a.s - b.s);
   const per = hlN || all.length || 1, pages = Math.max(1, Math.ceil(all.length / per));

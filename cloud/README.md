@@ -81,43 +81,40 @@ The integrated preset's title slab and the names take the main character's colou
 `pointColors` (point colour, the edge), `main` = whose colours the slab uses; without them the platform colour, then yellow. Put the group in fx.json `group` only when the
 prompt names it; a logo file the user gives goes into the episode folder as fx.json `groupLogo`.
 
-**Collab members (pro only, 2026-12-13, user).** The highlight screen (plan pro, items present) lets the user add up to 3
-member replays (chzzk / soop links) to a highlight doc: `members [{id, platform, vod, name,
-sync {state pending | ok | error, offset, why?}, voice {state, from, n, why?}}]`, `mainVoice {state, from, n}`,
-and sends `{kind: "highlight", hid, step: "members"}`. Web build: `kedb.py whoami` first; plan other than pro -> request
-error "합방 편집은 pro 전용입니다". Handle every member whose sync or voice is pending, plus mainVoice when pending:
-0. On the web build the page finds the replay itself (`/api/findvod`, apps/mobile/lib/findvod.js, ~3 s; the worker has the same
-   `findvod` tool for the artifact once deployed) and writes the member with `vod`, `find {state: ok}` and `sync {state:
-   pending, meta}` (meta = start-time offset) - only sync and voice are left for the session.
-   A member without `vod` was picked by channel (`channel` = channel id, from the page's channel search on 합방 멤버:
-   name -> channel list -> pick): `python3 cloud/collab.py find '{"platform", "channel", "name", "main": {platform, vod},
-   "times": [item mids]}'` picks the channel's replay that covers the most item times on the wall clock (main start +
-   time; each replay's start from its own liveOpenDate). Write `vod`, `name`, `find {state: ok}` and go on; on failure
-   `find {state: error, why}` and sync / voice `{state: error, why: "다시보기 못 찾음"}`. SOOP channels: not yet (the why says so).
-1. `mainName` and an empty member `name` = the channel name of that VOD.
-2. Sync: `python3 cloud/collab.py sync '{"main": {platform, vod}, "member": {platform, vod}, "anchors": [...]}'` with
-   3-5 anchors = VOD seconds spread over the highlight items (item mids). It takes the broadcast start times first
+**Collab members (pro only, 2026-12-13).** Members are added on the new-edit screen when it was opened from a highlight
+item (`source.kind: vod` with `hid`, `s`, `e`); highlight docs carry no members. The project `source.collab = [{id,
+platform, vod | null, channel?, name, meta?}]` (max 3; `meta` = start-time offset from the page's findvod, ~3 s,
+apps/mobile/lib/findvod.js; the worker has the same `findvod` tool for the artifact once deployed). Web build: `kedb.py
+whoami` first; plan other than pro -> ignore `collab` and say so in the project status line. On the `new` request, after
+the main range is cut, per member:
+0. No `vod` (picked by channel id, or SOOP): `python3 cloud/collab.py find '{"platform", "channel", "name", "main":
+   {platform, vod}, "times": [s, mid, e]}'` picks the channel's replay that covers the range on the wall clock (main start +
+   time; each replay's start from its own liveOpenDate). On failure record the member `{state: error, why: "다시보기 못
+   찾음"}` and go on without it. SOOP channels: not yet (the why says so).
+1. Empty `name` = the channel name of that VOD.
+2. Sync: `python3 cloud/collab.py sync '{"main": {platform, vod}, "member": {platform, vod}, "anchors": [...]}'` with 3-5
+   anchors spread inside [s, e] (20 s windows may overlap on a short range). It takes the broadcast start times first
    (chzzk liveOpenDate, + the part length when the VOD is a 17 h split of the same livePv; soop: none) and then matches the
    sound (each stream carries the others through Discord): normalised cross-correlation, 20 s of main against ±15 s of
    member, score >= 0.10 at 3+ anchors agreeing within 0.3 s -> median; no start time -> a ±15 min search at 4 kHz first.
-   `offset` = member VOD time - main VOD time. Write `sync {state: ok, offset}` or `{state: error, why}` (the printed Korean `why`).
-3. Voice: `python3 cloud/collab.py enroll '{"ch": {platform, vod}, "others": [{platform, vod,
-   offset_to_ch}]}'` (always `where: auto`; the user does not pick it; others = every other channel; offset_to_ch = their VOD time - this VOD time). It takes 10 min of
-   the solo part - start = from 3 min in, end = the last 11..1 min; auto = start unless the others' sound is heard there
-   (collab already running), then end - embeds 3 s speech chunks with WavLM x-vectors (`get_models.py spk`, ~400 MB,
-   downloaded on first use) and keeps the largest cluster. Write `voice {state: ok, from, n}` (or error + why) and the
-   vector into the doc's `voices {main | <member id>: [512 numbers]}` (the page never reads it). Measured 2026-12-13 on
-   real chzzk replays: same streamer on two replays 0.977, a different streamer 0.61-0.64.
-Status per member only; never touch the doc `status`.
+   `offset` = member VOD time - main VOD time.
+3. Cut: `python3 cloud/collab.py member '{"member": {platform, vod, offset}, "s": <s>, "e": <e>, "out":
+   "edit/<ep>/media/m_<id>.mp4"}'` (same range on the member's clock, so it shares the main timeline from 0). It is an
+   edit source video like a `media` clip: register it in edit.json `angles {<id>: {file: "media/m_<id>.mp4", name}}` so the
+   dashboard and later rounds see it, and write the project `collab [{id, name, offset, state: ok | error, why?}]`.
+The page UI stops at sync. Who speaks when and which shot to show is decided while editing (below).
 
-**Collab edit.** 편집 on a highlight item with ready members writes `source.collab = [member ids]`. After the main
-source is cut: per member `python3 cloud/collab.py member '{"member": {platform, vod, offset}, "s": <s>, "e": <e>,
-"out": "edit/<ep>/m_<id>.mp4"}'` (same range on the member's clock, so the files share the main timeline). Transcribe the
-main once, write captions as usual, then `collab.json {channels: [{id: "main", name, emb}, {id, name, file: "m_<id>.mp4",
-emb, crop?}]}` and `python3 cloud/collab.py cut edit/<ep> collab.json`: per caption line the speaker = the closest voice
-(cosine); when the best is under 0.7 or two are within 0.05 the channel whose own sound is loudest (>= 3 dB) wins, else
-the previous speaker. Runs shorter than 1.2 s stay on the previous shot. It writes edit.json `angles {id: {file, name,
-crop?}}` and `angleCuts [{s, e, angle}]` (source time; cut halfway through the pause between lines), sets the speaker of
+**Collab edit (AI edit-time guidance).** With member sources present, the edit may cross-cut by speaker. Voices:
+`python3 cloud/collab.py enroll '{"ch": {platform, vod}, "others": [{platform, vod, offset_to_ch}]}'` per channel
+(others = every other channel; offset_to_ch = their VOD time - this VOD time). It takes 10 min of the solo part - start =
+from 3 min in, end = the last 11..1 min; start unless the others' sound is heard there (collab already running), then end
+- embeds 3 s speech chunks with WavLM x-vectors (`get_models.py spk`, ~400 MB, downloaded on first use) and keeps the
+largest cluster. Measured 2026-12-13 on real chzzk replays: same streamer on two replays 0.977, a different streamer
+0.61-0.64. Transcribe the main once, write captions as usual, then `collab.json {channels: [{id: "main", name, emb}, {id,
+name, file: "media/m_<id>.mp4", emb, crop?}]}` and `python3 cloud/collab.py cut edit/<ep> collab.json`: per caption line
+the speaker = the closest voice (cosine); when the best is under 0.7 or two are within 0.05 the channel whose own sound is
+loudest (>= 3 dB) wins, else the previous speaker. Runs shorter than 1.2 s stay on the previous shot. It writes edit.json
+`angles` and `angleCuts [{s, e, angle}]` (source time; cut halfway through the pause between lines), sets the speaker of
 each captions.csv row and capLine to the channel name, mainSpeaker = main. Synthetic test: 16 / 16 lines right. Give a
 member its own `crop` when its layout differs (look at one frame). Sound stays the main channel's (no member audio: it
 would double every voice). shortsmith body.mjs draws each span from its angle file (`angleSpans`, boundaries snapped
@@ -125,8 +122,8 @@ to frames; audio identical to a build without angles). The phone 수정본 plays
 renders.
 
 **Preset blueprint (2026-12-13, user).** `preset` on a project or request may be an object `{bp: 1, base, parts:
-{layout | brand | captions | title | chat | effects | pacing: <preset id>}}` (wired in the 프리셋 조합 node graph under every
-preset picker). `python3 cloud/blueprint.py '<that json>'` writes `presets/bp-<hash>/preset.json` (base resolved through
+{layout | brand | captions | title | chat | effects | pacing: <preset id>}}` (wired in the 프리셋 조합 node graph on the
+new-edit and preset screens). `python3 cloud/blueprint.py '<that json>'` writes `presets/bp-<hash>/preset.json` (base resolved through
 extends; each part replaces its keys: layout = layout + canvas, brand = brand + ident, captions, title, chat = chat +
 chatLooks, effects = effects + sounds, pacing = pacing + guidance + cuts; fonts merged; files made absolute) and prints
 the id to put in edit.json. Copy account presets in first (below). A plain string works as before.

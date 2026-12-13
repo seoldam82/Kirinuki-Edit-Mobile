@@ -76,6 +76,13 @@
       <div class="hlsrc-h"><b>하이라이트 구간</b><button class="ghost" id="n-hl-x" type="button">빼기</button></div>
       <video id="n-hl-v" playsinline controls preload="metadata" hidden></video>
       <span class="small" id="n-hl-t"></span>
+      <div class="collab" id="n-cb" hidden>
+        <div class="hlsrc-h"><b>합방 멤버</b><span class="small" id="n-cb-n"></span></div>
+        <div class="cb-list" id="n-cb-list"></div>
+        <div class="cb-add"><select id="n-cb-plat" aria-label="플랫폼"><option value="chzzk">치지직</option><option value="soop">SOOP</option></select><input type="text" id="n-cb-url" placeholder="채널 이름 또는 다시보기 링크"><button class="ghost" id="n-cb-go" type="button">찾기</button></div>
+        <div class="small" id="n-cb-st" hidden></div>
+        <div class="cb-chans" id="n-cb-chans" hidden></div>
+      </div>
     </div>
     <div class="drop" id="box-file">휴대폰에 있는 영상
       <input type="file" id="n-file">
@@ -153,19 +160,11 @@
     <div class="status"><span class="chip" id="hd-chip"></span><p id="hd-text"></p><span class="small" id="hd-time"></span></div>
     <div class="kv"><span>다시보기</span><p><a id="hd-vod" target="_blank" rel="noopener"></a></p></div>
     <div class="kv"><span>범위 · 지시</span><p id="hd-req"></p></div>
-    <div class="hlsrc collab" id="hd-collab" hidden>
-      <div class="hlsrc-h"><b>합방 멤버</b><span class="small" id="hd-cb-n"></span></div>
-      <div class="cb-list" id="hd-cb-list"></div>
-      <div class="cb-add"><select id="hd-cb-plat" aria-label="플랫폼"><option value="chzzk">치지직</option><option value="soop">SOOP</option></select><input type="text" id="hd-cb-url" placeholder="채널 이름 또는 다시보기 링크"><button class="ghost" id="hd-cb-go" type="button">찾기</button></div>
-      <div class="small" id="hd-cb-st" hidden></div>
-      <div class="cb-chans" id="hd-cb-chans" hidden></div>
-    </div>
     <svg class="hl-heat" id="hd-heat" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="채팅 화력" hidden><path/></svg>
     <div class="row" id="hd-opts" hidden>
       <label class="f">편집 스타일<select id="hd-preset"></select></label>
       <label class="f">다운로드 화질<select id="hd-q"><option value="best">원본</option><option value="1080">1080p</option><option value="720">720p</option></select></label>
     </div>
-    <div id="hd-bp" class="hd-bp"></div>
     <div class="hl-tools" id="hd-tools" hidden>
       <div class="seg" id="hd-sort" role="group" aria-label="정렬"><button data-v="time" aria-pressed="true">시간순</button><button data-v="fun" aria-pressed="false">재미순</button></div>
       <label class="hl-n"><span id="hd-count"></span><select id="hd-n" aria-label="표시 개수"><option value="5">5개씩</option><option value="10">10개씩</option><option value="0">전체</option></select></label>
