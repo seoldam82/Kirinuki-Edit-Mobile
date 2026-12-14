@@ -545,4 +545,8 @@ header.top h1 small:empty{display:none}
 .bpg-pin.l{left:-5px} .bpg-pin.r{right:-5px}
 .bpg-hint{display:block;text-align:center;font-size:10px;color:#888;line-height:22px}
 .bpg-wires .bpg-hit{stroke:transparent;stroke-width:14;fill:none;pointer-events:stroke;cursor:pointer}
+.bpg-mdl{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.bpg-mbox{width:min(360px,100%);max-height:70vh;display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.bpg-mbox>b{font-size:15px} .bpg-mlist{display:flex;flex-direction:column;gap:6px;overflow:auto;min-height:0}
+.bpg-mlist button{text-align:left;padding:10px 12px;font-size:14px}
 .bpg-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap} .bpg-add{width:auto;padding:6px 8px;font-size:13px} .bpg-fit{padding:6px 10px;font-size:13px} .bpg-bar .small{font-size:11px;color:var(--dim)}

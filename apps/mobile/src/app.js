@@ -1137,14 +1137,28 @@ function bpEditor(key, base, G0, chs, onChange, disabled) {
         svg.append(p, hit); } } }
   const apply = () => { lay.style.transform = `translate(${st.tx}px,${st.ty}px) scale(${scale()})`; };
   chs.forEach(c => mkNode("ch:" + c.id)); pids.forEach(mkNode); mkNode("__out");
-  const ptrs = new Map(); let pan = null, pinch = null;
-  cv.onpointerdown = e => { if (e.target.closest(".bpg-node, .bpg-hit")) return; cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  const addAt = (v, x, y) => { st.extra.push(v); st.pos[v] = {x, y}; emit(); };
+  const pickAt = (cx, cy) => { if (disabled) return; const L = lay.getBoundingClientRect(), z = scale(), gx = (cx - L.left) / z - W / 2, gy = (cy - L.top) / z - 12;
+    const left = opts.filter(([v]) => v !== "none" && !pids.includes(v));
+    const m = el("div", "bpg-mdl"), box = el("div", "bpg-mbox"); m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); m.setAttribute("aria-label", "프리셋 추가");
+    const close = () => { m.remove(); document.removeEventListener("keydown", esc); }, esc = e => { if (e.key === "Escape") close(); };
+    box.append(el("b", null, "프리셋 추가")); const L2 = el("div", "bpg-mlist");
+    if (!left.length) L2.append(el("span", "small", "더 넣을 프리셋이 없습니다"));
+    for (const [v, t] of left) { const b = el("button", "ghost", t); b.type = "button"; b.onclick = () => { close(); addAt(v, gx, gy); }; L2.append(b); }
+    const c = el("button", "ghost", "닫기"); c.type = "button"; c.onclick = close;
+    box.append(L2, c); m.append(box); m.onclick = e => { if (e.target === m) close(); };
+    document.addEventListener("keydown", esc); document.body.append(m); L2.querySelector("button")?.focus(); };
+  cv.oncontextmenu = e => { if (e.target.closest(".bpg-node, .bpg-hit")) return; e.preventDefault(); if (e.pointerType !== "touch" && e.button === 2) pickAt(e.clientX, e.clientY); };
+  const ptrs = new Map(); let pan = null, pinch = null, hold = null;
+  const unhold = () => { if (hold) { clearTimeout(hold.t); hold = null; } };
+  cv.onpointerdown = e => { if (e.target.closest(".bpg-node, .bpg-hit")) return; if (e.button === 2) return; cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    unhold(); if (ptrs.size === 1) hold = {x: e.clientX, y: e.clientY, t: setTimeout(() => { const h = hold; hold = null; ptrs.clear(); pan = pinch = null; navigator.vibrate?.(15); pickAt(h.x, h.y); }, 550)};
     if (ptrs.size === 1) pan = {x: e.clientX, y: e.clientY, tx: st.tx, ty: st.ty};
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = {d: Math.hypot(a.x - b.x, a.y - b.y), z: scale()}; pan = null; } };
-  cv.onpointermove = e => { if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  cv.onpointermove = e => { if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY}); if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 8) unhold();
     if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; st.z = Math.min(1.6, Math.max(0.4, pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d)); apply(); }
     else if (pan) { st.tx = pan.tx + e.clientX - pan.x; st.ty = pan.ty + e.clientY - pan.y; apply(); } };
-  cv.onpointerup = cv.onpointercancel = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) pan = null; };
+  cv.onpointerup = cv.onpointercancel = e => { unhold(); ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) pan = null; };
   cv.onwheel = e => { if (!e.ctrlKey) return; e.preventDefault(); st.z = Math.min(1.6, Math.max(0.4, scale() * (e.deltaY < 0 ? 1.1 : 0.9))); apply(); };
   const bar = el("div", "bpg-bar");
   if (!disabled) { const add = el("select", "bpg-add"); add.setAttribute("aria-label", "프리셋 블럭 추가");
@@ -1156,7 +1170,7 @@ function bpEditor(key, base, G0, chs, onChange, disabled) {
   const fit = el("button", "ghost bpg-fit", "맞추기"); fit.type = "button";
   fit.onclick = () => { const xs = Object.values(st.pos), w = Math.max(...xs.map(p => p.x)) + W + 16, h = Math.max(...xs.map(p => p.y)) + 90;
     st.z = Math.min(1, Math.max(0.4, Math.min(cv.clientWidth / w, cv.clientHeight / h))); st.tx = st.ty = 0; apply(); };
-  bar.append(fit, el("span", "small", disabled ? "" : "블럭을 다음 블럭 위에 놓으면 연결 · 선을 누르면 끊기"));
+  bar.append(fit, el("span", "small", disabled ? "" : "빈 곳을 꾹 누르면 추가 · 블럭을 다음 블럭 위에 놓으면 연결 · 선을 누르면 끊기"));
   wrap.append(bar);
   apply();
   requestAnimationFrame(() => { if (!st.z) fit.onclick(); wires(); });
