@@ -101,17 +101,22 @@ the main range is cut, per member:
 3. Cut: `python3 cloud/collab.py member '{"member": {platform, vod, offset}, "s": <s>, "e": <e>, "out":
    "edit/<ep>/media/m_<id>.mp4"}'` (same range on the member's clock, so it shares the main timeline from 0). It is an
    edit source video like a `media` clip: register it in edit.json `angles {<id>: {file: "media/m_<id>.mp4", name}}` so the
-   dashboard and later rounds see it, and write the project `collab [{id, name, offset, state: ok | error, why?}]`.
+   dashboard and later rounds see it, and write the project `collab [{id, name, offset, state: ok | error, why?, voice?}]`.
 The page UI stops at sync. Who speaks when and which shot to show is decided while editing (below).
 
-**Collab edit (AI edit-time guidance).** With member sources present, the edit may cross-cut by speaker. Voices:
-`python3 cloud/collab.py enroll '{"ch": {platform, vod}, "others": [{platform, vod, offset_to_ch}]}'` per channel
-(others = every other channel; offset_to_ch = their VOD time - this VOD time). It takes the first minute of voice from the
-start of that replay: scans 60 s blocks from 0 (up to 20 min) and keeps 3 s chunks that are loud enough and speech-like
-(syllable gaps in the 25 ms energy, which steady waiting-screen music lacks), until 20 chunks; if the others' sound is
-heard where the voice starts (collab already running) it uses the last 15 min instead. WavLM x-vectors (`get_models.py
-spk`, ~400 MB, downloaded on first use), largest cluster, needs 8+ chunks. Measured 2026-12-13 on three real chzzk replays (40-60 s each): same
-streamer on two replays 0.973, a different streamer 0.49-0.51. Transcribe the main once, write captions as usual, then `collab.json {channels: [{id: "main", name, emb}, {id,
+**Collab edit (AI edit-time guidance).** With member sources present, the edit may cross-cut by speaker. Voices (after every replay is found and synced, before
+the cross-cut; nothing is uploaded by the user): `python3 cloud/collab.py enroll '{"ch": {platform, vod}, "others":
+[{platform, vod, offset_to_ch}]}'` per channel (main and each member; others = every other channel; offset_to_ch = their
+VOD time - this VOD time). It fills one minute of that streamer talking alone from 60 s blocks in this order: the start
+(first 20 min), the end (last 15 min), then 12 blocks spread over the middle. In each block it keeps 3 s chunks that are
+loud enough and speech-like (syllable gaps in the 25 ms energy, which steady waiting-screen music lacks) and skips the
+block when the others' sound is heard there (collab running). WavLM x-vectors (`get_models.py spk`, ~400 MB, downloaded
+on first use), largest cluster, needs 8+ chunks. It prints `link`, `spans [{s, e}]` (VOD seconds), `from`, `n` and
+`emb`. Store only `voice {link, spans, n}` on that channel's entry of the project `collab` (the main as id `main`) -
+never the audio, a clip or the vector. A later round rebuilds the vector from the spans with `python3 cloud/collab.py
+voice '{"ch": {platform, vod}, "spans": [...]}'` (one minute of audio, a few seconds). Measured 2026-12-14 on three real chzzk replays: 40-150 s per channel, spans found at the start
+on all three, same streamer on two replays 0.973, a different streamer 0.49-0.51; the rebuilt vector equals the
+original (1.0, 9 s); a channel heard in collab everywhere fails after 42 blocks (~4 min) with the reason. Transcribe the main once, write captions as usual, then `collab.json {channels: [{id: "main", name, emb}, {id,
 name, file: "media/m_<id>.mp4", emb, crop?}]}` and `python3 cloud/collab.py cut edit/<ep> collab.json`: per caption line
 the speaker = the closest voice (cosine); when the best is under 0.7 or two are within 0.05 the channel whose own sound is
 loudest (>= 3 dB) wins, else the previous speaker. Runs shorter than 1.2 s stay on the previous shot. It writes edit.json

@@ -148,15 +148,18 @@ def embed(chunks):
     return np.concatenate(out) if out else np.zeros((0, 512))
 
 
-def speech_chunks(x, sec=3.0, rate=RATE, top=0.5):
-    n = int(sec * rate)
-    C = [x[i:i + n] for i in range(0, len(x) - n + 1, n)]
+def speech_ok(C, top=0.5):
     if not C:
         return []
     db = np.array([10 * np.log10((c * c).mean() + 1e-12) for c in C])
     act = np.array([(np.abs(c) > 0.02).mean() for c in C])
-    ok = (db > np.percentile(db, 100 * (1 - top)) - 3) & (act > 0.2) & (db > -45)
-    return [c for c, k in zip(C, ok) if k]
+    return list((db > np.percentile(db, 100 * (1 - top)) - 3) & (act > 0.2) & (db > -45))
+
+
+def speech_chunks(x, sec=3.0, rate=RATE, top=0.5):
+    n = int(sec * rate)
+    C = [x[i:i + n] for i in range(0, len(x) - n + 1, n)]
+    return [c for c, k in zip(C, speech_ok(C, top)) if k]
 
 
 def dominant(E, thr=0.6):
@@ -189,37 +192,77 @@ def voiced(c, rate=RATE):
     return (d < -20).mean() > 0.12 and (d > -10).mean() > 0.25
 
 
-def first_voice(ch, others=(), need=60.0, limit=1200.0, step=60.0, s0=0.0):
-    dur = vod_len(ch["platform"], ch["vod"]) or limit
+def vod_link(ch):
+    return f"https://chzzk.naver.com/video/{ch['vod']}" if ch["platform"] == "chzzk" else f"https://vod.sooplive.co.kr/player/{ch['vod']}"
+
+
+def merge_spans(T, sec=3.0):
+    out = []
+    for t in sorted(T):
+        if out and t - out[-1][1] < 0.01:
+            out[-1][1] = t + sec
+        else:
+            out.append([t, t + sec])
+    return [{"s": round(a, 2), "e": round(b, 2)} for a, b in out]
+
+
+def voice_blocks(dur, step=60.0):
+    if dur <= 0:
+        return [("start", t) for t in np.arange(0, 1200, step)]
+    start = [("start", float(t)) for t in np.arange(0, min(1200, dur - step), step)]
+    end = [("end", float(t)) for t in np.arange(max(0, dur - 900), dur - step, step)][::-1]
+    lo, hi = 1200, max(1200, dur - 900)
+    mid = [("mid", float(t)) for t in np.linspace(lo, hi - step, 12)] if hi - lo > 6 * step else []
+    seen, out = set(), []
+    for w, t in start + end + mid:
+        k = int(t // step)
+        if k not in seen:
+            seen.add(k)
+            out.append((w, t))
+    return out
+
+
+def voice_spans(ch, others=(), need=60.0, step=60.0):
+    dur = vod_len(ch["platform"], ch["vod"]) or 0
     rel = [{**o, "offset": o.get("offset_to_ch")} for o in others]
-    got, at, t = [], None, s0
-    while t < min(dur, s0 + limit) and len(got) * 3 < need:
-        x = audio(ch["platform"], ch["vod"], t, min(t + step, dur))
-        C = [c for c in speech_chunks(x, top=1.0) if voiced(c)]
-        if C and at is None:
-            if rel and not solo_at(ch, rel, t, t + 20):
-                return None, t, "합방 중"
-            at = t
-        got += C
-        t += step
-    return got[:int(need / 3)], at, None
+    C, T, used, busy = [], [], [], 0
+    for w, t in voice_blocks(dur, step):
+        if len(C) * 3 >= need:
+            break
+        e = min(t + step, dur) if dur else t + step
+        x = audio(ch["platform"], ch["vod"], t, e)
+        n = int(3.0 * RATE)
+        ks = [(k, x[k:k + n]) for k in range(0, len(x) - n + 1, n)]
+        ks = [(k, c) for (k, c), ok in zip(ks, speech_ok([c for _, c in ks], 1.0)) if ok and voiced(c)]
+        if not ks:
+            continue
+        if rel and not solo_at(ch, rel, t + ks[0][0] / RATE, t + ks[0][0] / RATE + 20):
+            busy += 1
+            continue
+        for k, c in ks:
+            C.append(c)
+            T.append(t + k / RATE)
+        used.append(w)
+    T, C = T[:int(need / 3)], C[:int(need / 3)]
+    return C, merge_spans(T), sorted(set(used), key=["start", "end", "mid"].index), busy
 
 
 def enroll(ch, others=(), need=60.0):
-    tried = []
-    dur = vod_len(ch["platform"], ch["vod"]) or 0
-    for w, s0 in (("start", 0.0), ("end", max(0.0, dur - 900))):
-        if w == "end" and dur < 1800:
-            break
-        C, at, why = first_voice(ch, others, need, 900 if w == "end" else 1200, s0=s0)
-        if why:
-            tried.append(f"{w}: {why}")
-            continue
-        c, n = dominant(embed(C)) if C else (None, 0)
-        if c is not None and n >= 8:
-            return {"ok": True, "from": w, "s": round(at), "n": n, "emb": [round(float(v), 5) for v in c]}
-        tried.append(f"{w}: 목소리 {n}조각")
-    return {"ok": False, "why": "솔로 구간에서 목소리를 충분히 찾지 못했습니다 (" + ", ".join(tried) + ")"}
+    C, spans, used, busy = voice_spans(ch, others, need)
+    c, n = dominant(embed(C)) if C else (None, 0)
+    if c is None or n < 8:
+        return {"ok": False, "why": f"혼자 말하는 목소리를 충분히 찾지 못했습니다 ({len(C) * 3}초, 합방 중인 구간 {busy}개)"}
+    return {"ok": True, "link": vod_link(ch), "spans": spans, "from": used, "n": n, "emb": [round(float(v), 5) for v in c]}
+
+
+def embed_spans(ch, spans):
+    C = []
+    n = int(3.0 * RATE)
+    for sp in spans:
+        x = audio(ch["platform"], ch["vod"], sp["s"], sp["e"])
+        C += [x[k:k + n] for k in range(0, len(x) - n + 1, n)]
+    c, k = dominant(embed(C)) if C else (None, 0)
+    return {"ok": c is not None, "n": k, "emb": [round(float(v), 5) for v in c] if c is not None else None}
 
 
 def wav_of(path, rate=RATE):
@@ -364,6 +407,8 @@ if __name__ == "__main__":
         print(json.dumps(sync(arg["main"], arg["member"], arg["anchors"]), ensure_ascii=False))
     elif cmd == "enroll":
         print(json.dumps(enroll(arg["ch"], arg.get("others", [])), ensure_ascii=False))
+    elif cmd == "voice":
+        print(json.dumps(embed_spans(arg["ch"], arg["spans"]), ensure_ascii=False))
     elif cmd == "find":
         print(json.dumps(find_member(arg["platform"], arg.get("name", ""), arg["main"], arg["times"], arg.get("channel")), ensure_ascii=False))
     elif cmd == "member":
