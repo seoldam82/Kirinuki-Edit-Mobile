@@ -1161,16 +1161,10 @@ function bpEditor(key, base, G0, chs, onChange, disabled) {
   cv.onpointerup = cv.onpointercancel = e => { unhold(); ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) pan = null; };
   cv.onwheel = e => { if (!e.ctrlKey) return; e.preventDefault(); st.z = Math.min(1.6, Math.max(0.4, scale() * (e.deltaY < 0 ? 1.1 : 0.9))); apply(); };
   const bar = el("div", "bpg-bar");
-  if (!disabled) { const add = el("select", "bpg-add"); add.setAttribute("aria-label", "프리셋 블럭 추가");
-    const o0 = el("option", null, "+ 프리셋"); o0.value = ""; add.append(o0);
-    for (const [v, t] of opts) if (v !== "none" && !pids.includes(v)) { const o = el("option", null, t); o.value = v; add.append(o); }
-    add.onchange = () => { const v = add.value; if (!v) return; st.extra.push(v); const ys = Object.entries(st.pos).filter(([k]) => !k.startsWith("ch:") && k !== "__out").map(([, p]) => p.y);
-      const ox = st.pos.__out?.x, cx = ox != null && ox <= 8 + DX + W ? ox + DX : 8 + DX; st.pos[v] = {x: cx, y: (ys.length ? Math.max(...ys) + 74 : 8)}; emit(); };
-    bar.append(add); }
   const fit = el("button", "ghost bpg-fit", "맞추기"); fit.type = "button";
   fit.onclick = () => { const xs = Object.values(st.pos), w = Math.max(...xs.map(p => p.x)) + W + 16, h = Math.max(...xs.map(p => p.y)) + 90;
     st.z = Math.min(1, Math.max(0.4, Math.min(cv.clientWidth / w, cv.clientHeight / h))); st.tx = st.ty = 0; apply(); };
-  bar.append(fit, el("span", "small", disabled ? "" : "빈 곳을 꾹 누르면 추가 · 블럭을 다음 블럭 위에 놓으면 연결 · 선을 누르면 끊기"));
+  bar.append(fit, el("span", "small", disabled ? "" : "빈 곳을 꾹 눌러 추가 · 블럭을 다음 블럭 위에 놓으면 연결 · 선을 누르면 끊기"));
   wrap.append(bar);
   apply();
   requestAnimationFrame(() => { if (!st.z) fit.onclick(); wires(); });
@@ -1185,8 +1179,8 @@ function bpDetails(id, base, G, chs, onChange) {
   d.ontoggle = () => { if (d.open) d.querySelector(".bpg-fit")?.click(); }; box.replaceChildren(d);
 }
 let nG = {};
-const nChs = () => [{id: "main", name: "내 방송"}, ...(hlSrc?.members || []).map(m => ({id: m.id, name: m.name || `${PLAT[m.platform] || ""} ${m.vod || ""}`.trim()}))];
-const pChs = p => [{id: "main", name: "내 방송"}, ...(p.source?.collab || []).map(m => typeof m === "object" ? {id: m.id, name: m.name || m.vod || m.id} : {id: m, name: m})];
+const nChs = () => [{id: "main", name: hlSrc ? "내 방송" : "편집본"}, ...(hlSrc?.members || []).map(m => ({id: m.id, name: m.name || `${PLAT[m.platform] || ""} ${m.vod || ""}`.trim()}))];
+const pChs = p => [{id: "main", name: "편집본"}, ...(p.source?.collab || []).map(m => typeof m === "object" ? {id: m.id, name: m.name || m.vod || m.id} : {id: m, name: m})];
 const bpSel = (sel, v) => { const b = bpBase(v); if ([...sel.options].some(o => o.value === b)) { sel.value = b; sel.dataset.touched = "1"; } };
 const paintNBp = () => bpDetails("n-bp", $("n-preset").value, nG, nChs(), v => { bpSel($("n-preset"), v); nG = bpG(v); paintNBp(); });
 $("n-preset").addEventListener("change", paintNBp);
