@@ -1066,10 +1066,11 @@ const presetName = id => (presetOptions().find(o => o[0] === id) || [id, id])[1]
 const CH_COL = ["#ff8c3a", "#4aa3ff", "#3ccf91", "#a07cff", "#ff6fb5", "#f2c230", "#e5534b", "#5fd3e0"];
 const CH_L = i => String.fromCharCode(97 + i % 26);
 const bpState = {};
-function bpEditor(key, base, G0, chs, onChange, disabled) {
+function bpEditor(key, base, G0, chs, onChange, disabled, lead) {
   const opts = presetOptions(), st = bpState[key] ||= {pos: {}, extra: [], tx: 0, ty: 0, z: 0};
   const G = {}; for (const c of chs) G[c.id] = G0[c.id] ? {p: [...G0[c.id].p], out: !!G0[c.id].out} : {p: [], out: true};
-  const emit = () => onChange(bpVal(base, G, chs));
+  if (lead && G.main && G.main.p[0] !== lead) G.main.p = [lead, ...G.main.p.filter(v => v !== lead)];
+  const emit = () => { const H = structuredClone(G); if (lead && H.main?.p[0] === lead) H.main.p.shift(); onChange(bpVal(base, H, chs)); };
   const col = c => CH_COL[chs.findIndex(x => x.id === c) % CH_COL.length];
   const seq = c => ["ch:" + c, ...G[c].p, ...(G[c].out ? ["__out"] : [])];
   const pids = [...new Set([...chs.flatMap(c => G[c.id].p), ...st.extra])];
@@ -1090,7 +1091,8 @@ function bpEditor(key, base, G0, chs, onChange, disabled) {
     n.style.left = st.pos[id].x + "px"; n.style.top = st.pos[id].y + "px"; n.style.width = W + "px";
     if (isCh) n.style.setProperty("--cc", col(c.id));
     const h = el("div", "bpg-h"); h.append(el("span", "bpg-ic", isOut ? "◆" : isCh ? CH_L(ci) : "ƒ"), el("b", null, isOut ? "출력" : isCh ? c.name : presetName(id)));
-    if (!isCh && !isOut && !disabled) { const x = el("button", "bpg-x", "×"); x.type = "button"; x.setAttribute("aria-label", "블럭 빼기");
+    if (id === lead) h.append(el("span", "bpg-sub", "기존 프리셋"));
+    if (!isCh && !isOut && !disabled && id !== lead) { const x = el("button", "bpg-x", "×"); x.type = "button"; x.setAttribute("aria-label", "블럭 빼기");
       x.onclick = e => { e.stopPropagation(); st.extra = st.extra.filter(v => v !== id); delete st.pos[id]; for (const k in G) G[k].p = G[k].p.filter(v => v !== id); emit(); }; h.append(x); }
     n.append(h);
     const I = isCh ? [] : ins(id), O = isOut ? [] : outs(id), rows = Math.max(I.length, O.length, 1), body = el("div", "bpg-pins");
@@ -1106,6 +1108,7 @@ function bpEditor(key, base, G0, chs, onChange, disabled) {
   const connect = (S, T) => {
     if (S === "__out") return toast2("출력은 다음 요소에 연결할 수 없습니다");
     if (T.startsWith("ch:")) return toast2("채널 블럭 앞에는 연결할 수 없습니다");
+    if (lead && S === "ch:main") S = lead;
     const cand = [];
     for (const c of chs) { const q = seq(c.id), k = q.indexOf(S); if (k < 0) continue;
       if (T !== "__out" && G[c.id].p.includes(T)) continue;
@@ -1133,7 +1136,7 @@ function bpEditor(key, base, G0, chs, onChange, disabled) {
         const A = at(a, "r"), B = at(b, "l"), d = Math.max(40, Math.abs(B.x - A.x) / 2), D = `M${A.x} ${A.y} C${A.x + d} ${A.y} ${B.x - d} ${B.y} ${B.x} ${B.y}`;
         const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", D); p.setAttribute("stroke", col(c.id)); p.setAttribute("stroke-width", 2.5); p.setAttribute("fill", "none");
         const hit = document.createElementNS("http://www.w3.org/2000/svg", "path"); hit.setAttribute("d", D); hit.setAttribute("class", "bpg-hit");
-        if (!disabled) hit.onclick = () => { const g = G[c.id]; if (k >= g.p.length) g.out = false; else { g.p = g.p.slice(0, k); g.out = false; } emit(); };
+        if (!disabled) hit.onclick = () => { if (lead && c.id === "main" && k === 0) return toast("기존 프리셋은 프리셋 탭에서 바꿉니다"); const g = G[c.id]; if (k >= g.p.length) g.out = false; else { g.p = g.p.slice(0, k); g.out = false; } emit(); };
         svg.append(p, hit); } } }
   const apply = () => { lay.style.transform = `translate(${st.tx}px,${st.ty}px) scale(${scale()})`; };
   chs.forEach(c => mkNode("ch:" + c.id)); pids.forEach(mkNode); mkNode("__out");
@@ -1194,7 +1197,7 @@ function renderPresetTab(p) {
     b.append(el("b", null, t), el("span", "small", v === cb ? "지금 프리셋" : BUILTIN.some(x => x[0] === v) ? "기본" : "분석한 프리셋"));
     b.onclick = () => setPick(bpVal(v, bpG(pick), pChs(p)));
     return b; }));
-  const bp = el("div", "bp-wrap"); bp.append(bpEditor("p", pb, bpG(pick), pChs(p), setPick, !!p.closed));
+  const bp = el("div", "bp-wrap"); bp.append(bpEditor("p", pb, bpG(pick), pChs(p), setPick, !!p.closed, pb !== "none" ? pb : null));
   $("p-pbp").replaceChildren(bp); $("p-design").replaceChildren(designSection(p));
   $("p-preset-note").textContent = draft.preset ? "AI 재편집을 누르면 이 프리셋으로 다시 편집합니다." : "";
 }

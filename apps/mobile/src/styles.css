@@ -540,7 +540,7 @@ header.top h1 small:empty{display:none}
 .bpg-node.ch .bpg-h{background:linear-gradient(180deg,color-mix(in srgb,var(--cc) 70%,#000),color-mix(in srgb,var(--cc) 35%,#000))}
 .bpg-node.out .bpg-h{background:linear-gradient(180deg,#8c1f1f,#561010)}
 .bpg-ic{font-style:italic;color:#cfe6ff;font-size:12px} .bpg-node.out .bpg-ic,.bpg-node.ch .bpg-ic{color:#fff;font-style:normal;font-weight:700}
-.bpg-pins{position:relative}
+.bpg-pins{position:relative} .bpg-sub{flex-basis:100%;font-size:10px;color:#c8d4de;margin-top:-2px}
 .bpg-pin{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--pc);box-shadow:0 0 0 2px rgba(0,0,0,.6)}
 .bpg-pin.l{left:-5px} .bpg-pin.r{right:-5px}
 .bpg-hint{display:block;text-align:center;font-size:10px;color:#888;line-height:22px}
