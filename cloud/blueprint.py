@@ -75,6 +75,39 @@ def build(bp):
     out.pop("extends", None)
     out["id"], out["name"] = pid, out.get("name", base) + " + " + ", ".join(names) if names else out.get("name", base)
     out["blueprint"] = {"base": base, "parts": parts}
+    return save(out, fontsrc, pid)
+
+
+def build_chain(base, chain):
+    chain = [c for c in chain if c and c != "none"]
+    key = json.dumps({"base": base, "chain": chain})
+    pid = "bp-" + hashlib.sha1(key.encode()).hexdigest()[:8]
+    out, odirs = load(base)
+    absolutize(out, odirs)
+    fontsrc, names = list(odirs), []
+    for src in chain:
+        p, dirs = load(src)
+        absolutize(p, dirs)
+        p.pop("extends", None)
+        merge(out, {k: v for k, v in p.items() if k not in ("id", "name", "doc", "blueprint")})
+        fontsrc += dirs
+        names.append(p.get("name", src))
+    out.pop("extends", None)
+    out["id"], out["name"] = pid, " -> ".join([out.get("name", base)] + names)
+    out["blueprint"] = {"base": base, "chain": chain}
+    return save(out, fontsrc, pid)
+
+
+def build_any(bp):
+    if isinstance(bp, str):
+        return bp
+    if bp.get("bp") == 2:
+        base = bp.get("base") or "gibon-shorts-all"
+        return {ch: build_chain(base, g.get("p") or []) if g.get("p") else base for ch, g in (bp.get("chains") or {}).items()} or {"main": base}
+    return build(bp)
+
+
+def save(out, fontsrc, pid):
     d = os.path.join(ROOT, "presets", pid)
     os.makedirs(os.path.join(d, "fonts"), exist_ok=True)
     for sd in fontsrc:
@@ -91,4 +124,5 @@ def build(bp):
 
 if __name__ == "__main__":
     a = json.loads(sys.argv[1])
-    print(a if isinstance(a, str) else build(a))
+    r = build_any(a)
+    print(r if isinstance(r, str) else json.dumps(r, ensure_ascii=False))
