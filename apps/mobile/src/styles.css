@@ -527,7 +527,7 @@ header.top h1 small:empty{display:none}
 .bp-d[open] summary{margin-bottom:8px}
 .bp-wrap{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
 .bpg-w{display:flex;flex-direction:column;gap:6px}
-.bpg{position:relative;height:380px;overflow:hidden;border-radius:10px;touch-action:none;user-select:none;-webkit-user-select:none;
+.bpg{position:relative;height:min(240px,34vh);overflow:hidden;border-radius:10px;touch-action:none;user-select:none;-webkit-user-select:none;
   background-color:#1b1b1d;background-image:linear-gradient(#2a2a2d 1px,transparent 1px),linear-gradient(90deg,#2a2a2d 1px,transparent 1px),linear-gradient(#111 1px,transparent 1px),linear-gradient(90deg,#111 1px,transparent 1px);
   background-size:16px 16px,16px 16px,128px 128px,128px 128px;border:1px solid #000}
 .bpg-in{position:absolute;left:0;top:0;transform-origin:0 0}
