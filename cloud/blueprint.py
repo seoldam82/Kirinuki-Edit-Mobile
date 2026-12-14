@@ -78,10 +78,13 @@ def build(bp):
     return save(out, fontsrc, pid)
 
 
-def build_chain(base, chain):
+def build_chain(chain):
     chain = [c for c in chain if c and c != "none"]
-    key = json.dumps({"base": base, "chain": chain})
+    if len(chain) == 1:
+        return chain[0]
+    key = json.dumps({"chain": chain})
     pid = "bp-" + hashlib.sha1(key.encode()).hexdigest()[:8]
+    base, chain = chain[0], chain[1:]
     out, odirs = load(base)
     absolutize(out, odirs)
     fontsrc, names = list(odirs), []
@@ -94,7 +97,7 @@ def build_chain(base, chain):
         names.append(p.get("name", src))
     out.pop("extends", None)
     out["id"], out["name"] = pid, " -> ".join([out.get("name", base)] + names)
-    out["blueprint"] = {"base": base, "chain": chain}
+    out["blueprint"] = {"chain": [base] + chain}
     return save(out, fontsrc, pid)
 
 
@@ -103,7 +106,8 @@ def build_any(bp):
         return bp
     if bp.get("bp") == 2:
         base = bp.get("base") or "gibon-shorts-all"
-        return {ch: build_chain(base, g.get("p") or []) if g.get("p") else base for ch, g in (bp.get("chains") or {}).items()} or {"main": base}
+        r = {ch: build_chain(g.get("p") or []) for ch, g in (bp.get("chains") or {}).items() if [c for c in g.get("p") or [] if c and c != "none"]}
+        return {"main": base, **r}
     return build(bp)
 
 

@@ -129,13 +129,16 @@ renders.
 
 **Preset combination (2026-12-14).** `preset` on a project or request may be an object `{bp: 2, base, chains: {<channel>:
 {p: [preset ids in order], out: bool}}}` from the 프리셋 조합 graph (project preset tab and new edit). Channels are `main`
-plus the ids in `source.collab`; a channel missing from `chains` uses `base`. Each preset is one block; a chain applies its
-presets in order on top of `base` (deep merge, later wins); a block appears once per chain (no repeats, no loops) and
-`out: false` means the user left that channel unfinished (use what is there). `python3 cloud/blueprint.py '<that json>'`
-writes `presets/bp-<hash>/preset.json` per chain (base resolved through extends; fonts merged; files made absolute) and
-prints `{channel: preset id}`. Use the `main` id as the edit preset in edit.json; a member's preset sets how that member's
-angle is framed (its layout / crop) when the cross-cut shows it. The old `{bp: 1, base, parts: {slot: id}}` (per-slot
-pins) still builds and prints one id. Copy account presets in first (below). A plain string works as before.
+plus the ids in `source.collab`. Each preset is one block; a chain is the whole preset list of that channel: the first
+preset, then each next one merged on top (deep merge, later wins). `base` is only for a channel missing from `chains`. On
+an existing edit the graph starts as 편집본 -> <current preset> -> 출력; that alone (or every chain equal to `[base]`) is
+saved as the plain `base` string, so only adding, removing or replacing presets is a change. A block appears once per
+chain (no repeats, no loops); `out: false` means the user left that channel unfinished (use what is there).
+`python3 cloud/blueprint.py '<that json>'` prints `{channel: preset id}`: a one-preset chain is that id, a longer one is
+written to `presets/bp-<hash>/preset.json` (extends resolved; fonts merged; files made absolute). Use the `main` id as
+the edit preset in edit.json; a member's preset sets how that member's angle is framed (its layout / crop) when the
+cross-cut shows it. The old `{bp: 1, base, parts: {slot: id}}` (per-slot pins) still builds and prints one id. Copy
+account presets in first (below). A plain string works as before.
 
 **Account presets.** A project `preset` with no folder under `presets/` is kept in the private notes repo
 (`KE-M/presets/<id>`): copy that folder into `presets/` before cuts or preview (add the private repo to the session with
