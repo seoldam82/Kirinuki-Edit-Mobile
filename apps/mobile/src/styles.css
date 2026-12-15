@@ -415,6 +415,7 @@ header.top h1 small:empty{display:none}
 .fb .edge{border:1px solid var(--line);background:var(--panel-2);border-radius:8px;padding:3px 8px;font-size:12px;width:auto;height:auto;flex:none}
 .tlocks i.memo{top:12px;bottom:auto;height:9px;border-left:2px solid #FF8A3D;border-right:2px solid #FF8A3D;background:repeating-linear-gradient(90deg,#FF8A3D 0 7px,transparent 7px 10px) 0 1.5px/100% 6px no-repeat}
 .tlocks i.pend.memo{top:0;height:auto;bottom:0;border-left:2px solid #FF8A3D;border-right:0;background:none}
+.tlocks i.plan{border-left:1.5px dashed #4FA3D9;border-right:1.5px dashed #4FA3D9;background:repeating-linear-gradient(90deg,#4FA3D9 0 5px,transparent 5px 9px) 0 2px/100% 6px no-repeat;opacity:.75}
 .tlocks i.sel{top:-1px;bottom:-1px;border:1.5px dotted var(--on);border-radius:3px;background:none;min-width:4px}
 .fb.memo .k,.fb.memo .tc{color:#FF8A3D}
 .fb.memo{border-left:3px solid #FF8A3D}

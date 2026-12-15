@@ -639,11 +639,12 @@ function lockBar(p, d) {
   const ps = lockStart && lockStart.src === (vMode === "proxy") ? lockAt(p, lockStart.v, d) : null, pp = ps == null ? null : Math.min(100, Math.max(0, ps / d * 100));
   const on = vMode === "proxy" ? "edit" : "render", pc = x => Math.min(100, Math.max(0, x / d * 100));
   const M = d ? allNotes(p).filter(n => n.type === "range" && (n.on || "render") === on).map(n => [pc(n.t), pc(n.e)]) : [];
-  const box = $("t-locks"), key = JSON.stringify([S, M, pp, lockStart?.k], (k, x) => typeof x === "number" ? +x.toFixed(2) : x);
+  const box = $("t-locks"), key = JSON.stringify([S, M, pp, lockStart?.k, memoLockOn() && memoGaps(p)], (k, x) => typeof x === "number" ? +x.toFixed(2) : x);
   if (box.dataset.k === key) return; box.dataset.k = key; box.replaceChildren();
   const seg = (a, b, c) => { const i = document.createElement("i"); if (c) i.className = c; i.style.left = a + "%"; i.style.width = Math.max(0, b - a) + "%"; box.append(i); };
   for (const [a, b, av] of S) seg(a, b, av === "v" ? "vo" : av === "a" ? "ao" : "");
   for (const [a, b] of M) seg(a, b, "memo");
+  if (vMode !== "proxy" && memoLockOn()) for (const [a, b] of memoGaps(p)) seg(pc(a), pc(b), "plan");
   if (pp != null) { const i = document.createElement("i"); i.className = "pend" + (lockStart.k === "memo" ? " memo" : ""); i.style.left = pp + "%"; box.append(i); }
 }
 const spansOf = l => (l.src || []).map(r => Array.isArray(r) ? r : [r.a, r.b]);
@@ -679,17 +680,24 @@ function makeLock(p, a, b, src) {
   return {s: +a.toFixed(2), e: +b.toFixed(2), src: srcOf(p.keep, a, b).map(([a, b]) => ({a, b})), at: Date.now()};
 }
 const memoLockOn = () => lsGet("ke-memolock", "0") === "1";
-async function memoLock(p) {
-  const keep = p.keep || [], D = plen(keep);
-  const old = (p.locks || []).filter(l => l.auto), base = (p.locks || []).filter(l => !l.auto);
+function memoGaps(p) {
+  const keep = p.keep || [], D = plen(keep) || (cur === p.id ? $("p-video").duration || 0 : 0) || 0;
   const M = draft.notes.filter(n => n.type === "range");
-  if (!M.length || !D) { if (old.length) await saveLocks(p, base); return 0; }
+  if (!M.length || !D) return [];
   const iv = [];
-  for (const n of M) for (const [a, b] of srcOf(n.on === "edit" ? planOf(p) : keep, n.t, n.e)) {
-    const x = keepOut(keep, a), y = keepOut(keep, b, true); if (y > x) iv.push([x, y]); }
+  for (const n of M) {
+    if (!keep.length) { if ((n.on || "render") === "render" && n.e > n.t) iv.push([n.t, n.e]); continue; }
+    for (const [a, b] of srcOf(n.on === "edit" ? planOf(p) : keep, n.t, n.e)) { const x = keepOut(keep, a), y = keepOut(keep, b, true); if (y > x) iv.push([x, y]); } }
+  if (!iv.length) return [];
   iv.sort((u, v) => u[0] - v[0]);
-  const add = []; let c = 0;
-  for (const [x, y] of [...iv, [D, D]]) { if (x - c >= 0.3) { const L = makeLock(p, c, x, false); if (L) add.push({...L, auto: true, title: "메모 외"}); } c = Math.max(c, y); }
+  const G = []; let c = 0;
+  for (const [x, y] of [...iv, [D, D]]) { if (x - c >= 0.3) G.push([c, Math.min(x, D)]); c = Math.max(c, y); }
+  return G;
+}
+async function memoLock(p) {
+  const old = (p.locks || []).filter(l => l.auto), base = (p.locks || []).filter(l => !l.auto);
+  const add = [];
+  for (const [a, b] of memoGaps(p)) { const L = makeLock(p, a, b, false); if (L) { if (!L.src.length) delete L.src; add.push({...L, auto: true, title: "메모 외"}); } }
   if (!add.length && !old.length) return 0;
   if (!await saveLocks(p, [...base, ...add])) throw new Error("고정을 저장하지 못했습니다");
   return add.length;
@@ -1313,7 +1321,7 @@ function link(href, text) { const a = el("a", null, text || href); a.href = href
 function appLink(url) { return link(url, UIL["Scheduled tasks"][{ko: 0, ja: 1}[lang]] ?? "Scheduled tasks"); }
 function chromeLink(url) { const w = el("span"); w.append(document.createTextNode(tx("pasteUrl") + " "), cpy(url)); return w; }
 function where(w) { const t = el("span", "where", tx(w)); t.dataset.w = w; return t; }
-$("st-ml").onchange = e => lsSet("ke-memolock", e.target.checked ? "1" : "0");
+$("st-ml").onchange = e => { lsSet("ke-memolock", e.target.checked ? "1" : "0"); render(); };
 function renderSettings() {
   document.documentElement.lang = lang;
   $("st-acct-h").textContent = tx("acct"); $("st-lang-b").textContent = tx("lang"); $("st-sess-b").textContent = tx("sess");
