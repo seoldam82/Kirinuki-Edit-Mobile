@@ -55,6 +55,21 @@ chat - never wait for an answer.
    belongs to another running session: skip it; older than that, take it over (`--state taken` again).
    A ping run counts too: if its queue is not empty, it handles the requests and re-checks the same way.
 
+5. **Interrupted runs (2026-12-14).** A run can stop in the middle (usage limit, container reset) and must be able to go
+   on in a later run without redoing finished work:
+   - Heartbeat: during a long step write `kedb.py progress` at least every 10 min (a queued request quiet for 15 min
+     counts as stopped and is taken over, by this rule and by the wake-ups below).
+   - Checkpoints: after each finished step add its name to the request: `kedb.py update requests/<rid>
+     '{"stages": [...]}'` (source, transcript, silhouettes, cuts, captions, preview, render, upload, or the kind's own
+     steps such as items for a highlight find). After an expensive step (source, transcript, silhouettes, render) on a
+     project also run `python3 cloud/workpack.py save edit/<episode> <pid>` (only new big files upload).
+   - Resume: a fire text ending in "· 이어서", or a queued request already `taken` and quiet for 15 min: take it over
+     (`--state taken`, log "이어서 진행"), load the work pack, read `stages` and `log`, skip what is done and continue
+     from the first unfinished step. Never restart from scratch; never transcribe again when a transcript exists.
+   - Wake-ups: the page re-sends a stuck request when it opens, every 5 min while it is visible and when the user comes
+     back to it (at most once an hour per request), and the daily cron (`/api/prune` -> `lib/revive.js`) fires the
+     routine once per user with stuck queue entries. So after a usage limit resets, the next of these continues the job.
+
 Data and files - the page's db is the same layout as the artifact build:
 - Projects with `closed: true` are finished by the user: their source, media, renderSrc and proxy are deleted. Skip any request for them (state "done", statusText "완료된 프로젝트").
 - docs: `kedb.py get|list|set|update|delete <path>` (paths like `projects/<pid>`; JSON via `@file`, never inline base64).

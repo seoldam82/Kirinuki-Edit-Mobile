@@ -241,6 +241,10 @@ last 30 requests. So for **every** request kind:
    writes per job, not per second. Keep the target doc's `status` / `statusText` too (chips there spin while
    status is queued / uploading / working / rendering).
 3. End with `state: "done"` (or `"error"` plus `error: "<Korean reason and what to do>"`).
+4. Interrupted runs (2026-12-14): the same heartbeat, `stages` checkpoints, work-pack saves and resume rules as
+   cloud/ROUTINE.md step 5. The page re-fires the trigger for a request that is `taken` (or sent / queued and
+   pending) and quiet for 15 min - on open, every 5 min while visible, on return; at most once an hour per request;
+   the fire text ends in "· 이어서".
 Never ask the user to type in the Claude window for a dashboard request; if something needs their decision, write
 it as the target doc's statusText / the request's error and stop.
 

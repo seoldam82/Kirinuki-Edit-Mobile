@@ -1165,7 +1165,7 @@ function bpEditor(key, base, G0, chs, onChange, disabled, lead) {
   cv.onpointerup = cv.onpointercancel = e => { unhold(); ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) pan = null; };
   cv.onwheel = e => { if (!e.ctrlKey) return; e.preventDefault(); st.z = Math.min(1.6, Math.max(0.4, scale() * (e.deltaY < 0 ? 1.1 : 0.9))); apply(); };
   const bar = el("div", "bpg-bar");
-  const fit = el("button", "ghost bpg-fit", "맞추기"); fit.type = "button";
+  const fit = el("button", "bpg-fit"); fit.type = "button"; fit.hidden = true;
   fit.onclick = () => { const xs = Object.values(st.pos), w = Math.max(...xs.map(p => p.x)) + W + 16, h = Math.max(...xs.map(p => p.y)) + 90;
     st.z = Math.min(1, Math.max(0.4, Math.min(cv.clientWidth / w, cv.clientHeight / h))); st.tx = st.ty = 0; apply(); };
   bar.append(fit, el("span", "small", disabled ? "" : "빈 곳을 꾹 눌러 추가 · 블럭을 다음 블럭 위에 놓으면 연결 · 선을 누르면 끊기"));
@@ -1434,22 +1434,25 @@ async function wake(rid, kind) {
     : why === "http_424" ? "루틴 ID나 토큰이 맞지 않습니다 · 세션 연결을 다시 해 주세요" : "세션을 깨우지 못했습니다 · 로그에서 다시 보내기");
   return false;
 }
-const rewoke = new Set();
+const rewoke = new Map(), STALE = 15 * 6e4;
+const stuck = (r, now) => (r.state === "taken" || r.state === "pending" && (r.wake === "queued" || r.wake === "sent")) && now - Math.max(r.updatedAt || 0, r.wokeAt || 0, r.createdAt || 0) > STALE;
 async function autoWake() {
   if (needSetup) return;
-  const now = Date.now(), bad = jobs.filter(r => r.state === "pending" && !rewoke.has(r.id) && now - (r.createdAt || 0) > 30e3
-    && (!r.wake || (String(r.wake).startsWith("failed:") && !/http_412|http_424|not_granted/.test(r.wake)))).reverse();
-  if (!bad.length) return; bad.forEach(r => rewoke.add(r.id));
+  const now = Date.now(), bad = jobs.filter(r => now - (rewoke.get(r.id) || 0) > 4 * STALE && (stuck(r, now) || r.state === "pending" && now - (r.createdAt || 0) > 30e3
+    && (!r.wake || (String(r.wake).startsWith("failed:") && !/http_412|http_424|not_granted/.test(r.wake))))).reverse();
+  if (!bad.length) return; bad.forEach(r => rewoke.set(r.id, now));
   let tid = null; try { tid = (await db.doc("config/main").get()).data()?.triggerId || null; } catch {}
   let ok = 0;
   for (const r of P.name === "web" ? bad : bad.slice(0, 1)) {
-    const why = await P.wake({rid: r.id, kind: r.kind, text: `모바일 대시보드 요청 처리: ${r.id} (${r.kind})`, triggerId: tid}).catch(e => e.code || "error");
+    const why = await P.wake({rid: r.id, kind: r.kind, text: `모바일 대시보드 요청 처리: ${r.id} (${r.kind})` + (stuck(r, now) ? " · 이어서" : ""), triggerId: tid}).catch(e => e.code || "error");
     const w = !why ? "sent" : why === "queued" ? "queued" : "failed:" + why; if (!w.startsWith("failed")) ok++;
     for (const x of P.name === "web" ? [r] : bad) db.doc("requests/" + x.id).update({wake: w, wokeAt: Date.now()}).catch(() => {});
     if (w.startsWith("failed")) break;
   }
-  if (ok) toast(`못 보낸 요청 ${bad.length}개를 다시 보냈습니다`);
+  if (ok) toast(bad.some(r => stuck(r, now)) ? `멈춘 작업 ${bad.length}개를 이어서 하도록 다시 보냈습니다` : `못 보낸 요청 ${bad.length}개를 다시 보냈습니다`);
 }
+setInterval(() => { if (!document.hidden) autoWake(); }, 5 * 6e4);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) autoWake(); });
 const openJobs = new Set();
 const hmsT = t => { const d = new Date(t), z = n => String(n).padStart(2, "0"); return `${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`; };
 function jobSteps(r) {
