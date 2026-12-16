@@ -291,7 +291,7 @@ function overlaySig(frame) {
   (scene.overlays || []).forEach((o) => {
     if (!on(o.s, o.e)) return;
     const el = t - o.s;
-    const popping = o.type !== 'insert' && o.type !== 'bubble' && o.pop !== false && el < (o.type === 'chat' && ((o.look && scene.style.chatLooks?.[o.look]) || scene.style.chat)?.popSec ? ((o.look && scene.style.chatLooks?.[o.look]) || scene.style.chat).popSec : scene.style.image?.popSec ?? 0.14);
+    const popping = o.type !== 'insert' && o.type !== 'bubble' && o.pop !== false && el < (o.type === 'chat' && ((o.kind !== 'donation' && o.look && scene.style.chatLooks?.[o.look]) || scene.style.chat)?.popSec ? ((o.kind !== 'donation' && o.look && scene.style.chatLooks?.[o.look]) || scene.style.chat).popSec : scene.style.image?.popSec ?? 0.14);
     const spinning = o.spin && t >= o.spin.s ? r4((t - o.spin.s) % o.spin.period) : '';
     items.push([o, popping ? r4(el) : '', o.bounce ? r4(t % o.bounce.period) : '', spinning]);
   });

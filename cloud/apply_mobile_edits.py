@@ -74,7 +74,7 @@ for l in out:
     if ed.get("speaker", "").strip(): l["spk"] = ed["speaker"].strip()
     t = ed.get("type")
     if t in ("chat", "donation"):
-        l["chat"] = ed.get("kind") or True
+        l["chat"] = (t == "chat" and ed.get("kind")) or True
         if t == "donation": l["donation"] = True
     elif t in ("speaker", "etc"):
         l["kind"] = ed.get("kind") or l["kind"]
@@ -116,7 +116,7 @@ if (ce or chat_lines) and (os.path.isfile(fxp) or chat_lines):
         if "lines" in c: ch[c["i"]]["lines"] = [str(x).strip() for x in c.get("lines") or [] if str(x).strip()]
         if c.get("type") in ("chat", "donation"):
             ch[c["i"]].pop("look", None); ch[c["i"]].pop("kind", None)
-            if c.get("kind"): ch[c["i"]]["look"] = c["kind"]
+            if c.get("kind") and c["type"] == "chat": ch[c["i"]]["look"] = c["kind"]
             if c["type"] == "donation": ch[c["i"]]["kind"] = "donation"
     plain = lambda t: re.sub(r"«(.+?)\|[A-Za-z]+»", r"\1", str(t))
     gone = {plain(f"{l['spk']} | {l['text']}" if l["spk"] != MAIN else l["text"]): out_t(l["s"] + 0.12) for l in chat_lines}

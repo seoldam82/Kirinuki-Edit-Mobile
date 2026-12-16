@@ -154,7 +154,7 @@ def main():
                               **({"box": {"pad": kb.get("padX", 24), "padY": kb.get("padY", 14), "radius": kb.get("radius", 0), "color": sub(kb.get("fill", "$accent"))}} if kb else {})}
     sit = [{"type": "title", "name": "제목", "sits": [{"name": "기본", "kind": "_title"}, {"name": "강조", "kind": "_titleKey"}] if T else []},
            {"type": "speaker", "name": "화자", "sits": group("화자", SPEAK)},
-           {"type": "donation", "name": "후원", "sits": ([{"name": "기본", "chat": True}] + [{"name": c.get("name", k), "chat": k} for k, c in looks.items()]) if chat else []},
+           {"type": "donation", "name": "후원", "sits": [{"name": "기본", "chat": True}] if chat else []},
            {"type": "chat", "name": "채팅", "sits": ([{"name": "기본", "chat": True}] + [{"name": c.get("name", k), "chat": k} for k, c in looks.items()]) if chat else []},
            {"type": "etc", "name": "기타", "sits": group("기타", ETC)}]
     for g in sit:

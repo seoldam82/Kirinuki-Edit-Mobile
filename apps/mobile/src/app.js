@@ -433,7 +433,7 @@ const lkPopBack = (t, s, sec) => { const u = Math.min(1, Math.max(0, t - s) / se
 const lkImgs = {};
 function lkImg(id) { if (!id) return null; let i = lkImgs[id]; if (!i) { i = lkImgs[id] = new Image(); fetch(blob(id)).then(r => r.blob()).then(b => { i.src = URL.createObjectURL(b); }).catch(() => {}); } return i.complete && i.naturalWidth ? i : null; }
 function lkChat(g, L, o, t) {
-  const C = (o.look && L.chatLooks?.[o.look]) || L.chat; if (!C || !o.lines?.length) return;
+  const C = (o.kind !== "donation" && o.look && L.chatLooks?.[o.look]) || L.chat; if (!C || !o.lines?.length) return;
   const f = lkFont(L, C.font || "body"), size = o.lines.length > 1 ? C.size2 : C.size1;
   const ws = o.lines.map(l => lkTW(g, l, f.fam, size)), tw = Math.max(...ws), Wd = C.textX + tw + C.padRight, maxW = o.maxW ?? C.maxWidth;
   let k = o.scale ?? C.scale ?? 1; if (Wd * k > maxW) k = maxW / Wd;
@@ -460,8 +460,8 @@ const SITS = new WeakMap();
 function sitsOf(L) {
   if (!L) return []; if (SITS.has(L)) return SITS.get(L);
   const G = L.sit || [], chat = G.find(g => g.type === "chat");
-  const out = G.flatMap(g => g.type !== "donation" ? [g] : chat ? [{...g, sits: chat.sits}] : []);
-  if (chat && !out.some(g => g.type === "donation")) out.splice(out.indexOf(chat), 0, {type: "donation", name: "후원", sits: chat.sits});
+  const don = [{name: "기본", chat: true}], out = G.flatMap(g => g.type !== "donation" ? [g] : chat ? [{...g, sits: don}] : []);
+  if (chat && !out.some(g => g.type === "donation")) out.splice(out.indexOf(chat), 0, {type: "donation", name: "후원", sits: don});
   SITS.set(L, out); return out;
 }
 const sitKinds = (L, type) => sitsOf(L).find(g => g.type === type)?.sits || [];
@@ -915,14 +915,14 @@ function designSection(p) {
 }
 function chatRow(p, i, c, time) {
   const r = el("div", "line"), box = el("div", "lbox"), ctl = el("div", "kctl"), sel = el("select", "ktype"), sb = el("button", "ksit");
-  const c0 = {type: c.kind === "donation" ? "donation" : "chat", kind: c.look || null}, now = () => draft.chatKind[i] || c0;
+  const c0 = c.kind === "donation" ? {type: "donation", kind: null} : {type: "chat", kind: c.look || null}, now = () => draft.chatKind[i] || c0;
   sel.setAttribute("aria-label", "종류"); sb.type = "button"; sb.setAttribute("aria-label", "상황");
   for (const g of sitsOf(p.look).filter(g => g.type !== "title")) { const o = el("option", null, g.name); o.value = g.type; sel.append(o); }
   const nameOf = t => (sitKinds(p.look, t.type).find(s => (s.kind ?? (typeof s.chat === "string" ? s.chat : null)) === t.kind))?.name || (t.kind ? KIND_NAME[String(t.kind).replace(/\d+$/, "")] || t.kind : "기본");
   const mark = () => r.classList.toggle("changed", i in draft.chats || i in draft.chatKind);
   const sync = () => { const t = now(); sel.value = t.type; sb.textContent = nameOf(t); sb.disabled = sitKinds(p.look, t.type).length < 2; r.dataset.type = t.type; mark(); };
   const set = v => { if (v.type === c0.type && (v.kind || null) === c0.kind) delete draft.chatKind[i]; else draft.chatKind[i] = {...v, s: c.s, e: c.e}; sync(); };
-  sel.onchange = () => { const was = now(), g = sitKinds(p.look, sel.value); set({type: sel.value, kind: CARD(sel.value) && CARD(was.type) ? was.kind : CARD(sel.value) ? null : (g[0]?.kind || null)}); };
+  sel.onchange = () => { const was = now(), g = sitKinds(p.look, sel.value); set({type: sel.value, kind: sel.value === "chat" && was.type === "chat" ? was.kind : CARD(sel.value) ? null : (g[0]?.kind || null)}); };
   sb.onclick = async () => { const t = now(), x = await pickSit(p, t.type, t.kind); if (x) set({type: t.type, kind: x.kind || (typeof x.chat === "string" ? x.chat : null)}); };
   ctl.append(sel, sb);
   const cur = () => draft.chats[i] ?? c.lines, ins = c.lines.map((t, j) => { const n = el("input"); n.type = "text"; n.value = cur()[j] ?? t; n.setAttribute("aria-label", "채팅 " + (j + 1) + "줄");
