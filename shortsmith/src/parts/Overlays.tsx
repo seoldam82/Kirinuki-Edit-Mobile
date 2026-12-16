@@ -49,6 +49,7 @@ export const ChatView: React.FC<{ o: Extract<Overlay, { type: 'chat' }>; scene: 
   const st: any = scene.style;
   const L = (o.kind !== 'donation' && o.look && st.chatLooks?.[o.look]) || st.chat;
   if (!L) return null;
+  if (L.stack) return <StackChat o={o} L={L} scene={scene} env={env} t={t} />;
   const f = st.fonts[L.font];
   const size = o.lines.length > 1 ? L.size2 : L.size1;
   const ws = o.lines.map((l) => textWidth(l, f.family, size));
@@ -82,6 +83,52 @@ export const ChatView: React.FC<{ o: Extract<Overlay, { type: 'chat' }>; scene: 
       <div style={{ position: 'absolute', left: L.textX, width: tw, top, fontFamily: `"${f.family}"`,
                     fontSize: size, lineHeight: `${lh}px`, color: L.textColor, whiteSpace: 'pre', textAlign: L.textAlign === 'center' ? 'center' : 'left',
                     ...(ts ? { WebkitTextStroke: `${ts.width}px ${ts.color}`, paintOrder: 'stroke fill' } : {}) }}>
+        {o.lines.map((l, i) => <div key={i}>{l}</div>)}
+      </div>
+    </div>
+  );
+};
+
+const HEADMARK = /«(.+?)\|([A-Za-z]+)»/g;
+export const headSpans = (s: string, colors: Record<string, string> = {}) => {
+  const out: { t: string; c?: string }[] = [];
+  let last = 0;
+  for (const m of s.matchAll(HEADMARK)) {
+    if (m.index! > last) out.push({ t: s.slice(last, m.index) });
+    out.push({ t: m[1], c: colors[m[2]] ?? m[2] });
+    last = m.index! + m[0].length;
+  }
+  if (last < s.length) out.push({ t: s.slice(last) });
+  return out;
+};
+
+const StackChat: React.FC<{ o: Extract<Overlay, { type: 'chat' }>; L: any; scene: Scene; env: Env; t: number }> = ({ o, L, scene, env, t }) => {
+  const st: any = scene.style;
+  const f = st.fonts[L.font], size = o.lines.length > 1 ? L.size2 : L.size1, lh = size * (L.lineGap ?? 1.15);
+  const H = L.head, hf = H && o.head ? st.fonts[H.font ?? L.font] : null, hs = headSpans(o.head ?? '', H?.colors);
+  const hw = hf ? textWidth(hs.map((x) => x.t).join(''), hf.family, H.size) : 0;
+  const ic = L.icon?.path ? L.icon : null, iw = ic ? ic.w : 0, ih = ic ? ic.h : 0;
+  const tw = Math.max(...o.lines.map((l) => textWidth(l, f.family, size)), hw, iw);
+  const sw = (L.textStroke?.width ?? 0) * 2;
+  const W = tw + sw, gap = L.gap ?? 20;
+  const hh = hf ? H.size * 1.25 : 0;
+  const Ht = ih + (ic ? gap : 0) + (hf ? hh + (H.gap ?? 10) : 0) + lh * o.lines.length;
+  const maxW = o.maxW ?? L.maxWidth;
+  let k = o.scale ?? L.scale ?? 1;
+  if (W * k > maxW) k = maxW / W;
+  k *= L.popSec ? popBack(t, o.s, L.popSec) : pop(t, o.s, st.image?.popSec ?? 0.14);
+  const ts = L.textStroke, stroke = ts ? { WebkitTextStroke: `${ts.width}px ${ts.color}`, paintOrder: 'stroke fill' as any } : {};
+  const sh = L.textShadow ? { textShadow: L.textShadow } : {};
+  return (
+    <div style={{ position: 'absolute', left: (o.x ?? scene.width / 2) - W / 2, top: (o.y ?? L.y) - Ht / 2, width: W, height: Ht,
+                  transform: `scale(${k})`, transformOrigin: '50% 50%', textAlign: 'center' }}>
+      {ic && <Img src={env.url(ic.path)} style={{ position: 'absolute', left: (W - iw) / 2 + (ic.dx ?? 0), top: 0, width: iw, height: ih }} />}
+      {hf && <div style={{ position: 'absolute', left: 0, width: W, top: ih + (ic ? gap : 0), fontFamily: `"${hf.family}"`, fontSize: H.size,
+                           lineHeight: `${hh}px`, color: H.color ?? L.textColor, whiteSpace: 'pre', ...stroke, ...sh }}>
+        {hs.map((x, i) => <span key={i} style={x.c ? { color: x.c } : undefined}>{x.t}</span>)}
+      </div>}
+      <div style={{ position: 'absolute', left: 0, width: W, top: ih + (ic ? gap : 0) + (hf ? hh + (H.gap ?? 10) : 0), fontFamily: `"${f.family}"`,
+                    fontSize: size, lineHeight: `${lh}px`, color: L.textColor, whiteSpace: 'pre', ...stroke, ...sh }}>
         {o.lines.map((l, i) => <div key={i}>{l}</div>)}
       </div>
     </div>

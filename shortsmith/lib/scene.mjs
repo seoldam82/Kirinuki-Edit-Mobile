@@ -121,7 +121,7 @@ export function buildScene(projectDir, edit, loaded, body, cutsList) {
     ...(fx.images || []).map((m) => ({ type: 'image', s: Math.max(0, at(m.from) - (m.lead || 0)),
       e: at(m.to) - ((fx.images.find((n) => n !== m && n.from === m.to)?.lead) || 0), src: m.src, x: m.x, y: m.y, w: m.w, ...pick(m, ['border', 'anchor', 'pop', 'bounce']),
       ...(m.spin ? { spin: { period: m.spin.period, s: at(m.spin.from ?? m.from) } } : {}) })),
-    ...(fx.chats || []).map((c) => ({ type: 'chat', s: at(c.from), e: at(c.to), lines: c.lines, ...pick(c, ['x', 'y', 'scale', 'look', 'kind']) })),
+    ...(fx.chats || []).map((c) => ({ type: 'chat', s: at(c.from), e: at(c.to), lines: c.lines, ...pick(c, ['x', 'y', 'scale', 'look', 'kind', 'head']) })),
   ];
   for (const b of fx.bubbles || []) overlays.push({ type: 'bubble', s: at(b.from), e: at(b.to), box: b.box, ...pick(b, ['radius', 'tail', 'fill', 'stroke']) });
   const hideCaptions = [];

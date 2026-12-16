@@ -82,7 +82,7 @@ def main():
         if isinstance(c.get("to"), str): e["to"] = line_id(c["to"])
         o = ochats[i] if i < len(ochats) else None
         if o: e["s"], e["e"] = src_t(o["s"]), src_t(o["e"])
-        for k in ("x", "y", "scale", "look", "kind"):
+        for k in ("x", "y", "scale", "look", "kind", "head"):
             if k in c: e[k] = c[k]
         if e.get("from") is not None or e.get("s") is not None: chats.append(e)
     images, ups = [], {}

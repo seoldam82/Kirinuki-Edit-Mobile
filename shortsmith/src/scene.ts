@@ -22,7 +22,7 @@ export type Overlay =
       anchor?: 'center' | 'topleft'; pop?: boolean;
       bounce?: { period: number; amp: number };
       spin?: { period: number; s: number } }
-  | { type: 'chat'; s: number; e: number; lines: string[]; x?: number; y?: number; scale?: number; maxW?: number; look?: string; kind?: string }
+  | { type: 'chat'; s: number; e: number; lines: string[]; x?: number; y?: number; scale?: number; maxW?: number; look?: string; kind?: string; head?: string }
   | { type: 'bubble'; s: number; e: number; box: [number, number, number, number]; radius?: number;
       tail?: [number, number][]; fill?: string; stroke?: { width: number; color: string } }
   | { type: 'insert'; s: number; e: number; src: string; srcW: number; srcH: number; area?: 'canvas' | 'window';
