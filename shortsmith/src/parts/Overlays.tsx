@@ -47,7 +47,7 @@ export const InsertView: React.FC<{ o: Extract<Overlay, { type: 'insert' }>; sce
 
 export const ChatView: React.FC<{ o: Extract<Overlay, { type: 'chat' }>; scene: Scene; env: Env; t: number }> = ({ o, scene, env, t }) => {
   const st: any = scene.style;
-  const L = (o.kind !== 'donation' && o.look && st.chatLooks?.[o.look]) || st.chat;
+  const L = (o.kind !== 'donation' && st.chatLooks?.[o.look || st.chatLook]) || st.chat;
   if (!L) return null;
   const f = st.fonts[L.font];
   const size = o.lines.length > 1 ? L.size2 : L.size1;

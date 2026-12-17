@@ -155,7 +155,7 @@ def main():
     sit = [{"type": "title", "name": "제목", "sits": [{"name": "기본", "kind": "_title"}, {"name": "강조", "kind": "_titleKey"}] if T else []},
            {"type": "speaker", "name": "화자", "sits": group("화자", SPEAK)},
            {"type": "donation", "name": "후원", "sits": [{"name": "기본", "chat": True}] if chat else []},
-           {"type": "chat", "name": "채팅", "sits": ([{"name": "기본", "chat": True}] + [{"name": c.get("name", k), "chat": k} for k, c in looks.items()]) if chat else []},
+           {"type": "chat", "name": "채팅", "sits": ([{"name": "기본", "chat": st.get("chatLook") if st.get("chatLook") in looks else True}] + [{"name": c.get("name", k), "chat": k} for k, c in looks.items() if k != st.get("chatLook")]) if chat else []},
            {"type": "etc", "name": "기타", "sits": group("기타", ETC)}]
     for g in sit:
         for x in g["sits"]:
@@ -170,7 +170,7 @@ def main():
             "defaultKind": C.get("defaultKind", "line"), "kinds": kinds, "fonts": fonts,
             **{k: clean(C[k]) for k in ("markColors", "markKinds", "markStyle", "accent", "speakerColors") if C.get(k)},
             **({"speakerColors": fx["speakerColors"]} if fx.get("speakerColors") else {}),
-            "lines": out_lines, "chats": chats, **({"images": images, "imagePop": (st.get("image") or {}).get("popSec", 0.14)} if images else {}), **({"chat": chat} if chat else {}), **({"chatLooks": looks} if looks else {})}
+            "lines": out_lines, "chats": chats, **({"images": images, "imagePop": (st.get("image") or {}).get("popSec", 0.14)} if images else {}), **({"chat": chat} if chat else {}), **({"chatLooks": looks} if looks else {}), **({"chatLook": st["chatLook"]} if st.get("chatLook") in looks else {})}
     print(json.dumps(look, ensure_ascii=False))
 
 

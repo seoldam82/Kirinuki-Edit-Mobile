@@ -433,7 +433,7 @@ const lkPopBack = (t, s, sec) => { const u = Math.min(1, Math.max(0, t - s) / se
 const lkImgs = {};
 function lkImg(id) { if (!id) return null; let i = lkImgs[id]; if (!i) { i = lkImgs[id] = new Image(); fetch(blob(id)).then(r => r.blob()).then(b => { i.src = URL.createObjectURL(b); }).catch(() => {}); } return i.complete && i.naturalWidth ? i : null; }
 function lkChat(g, L, o, t) {
-  const C = (o.kind !== "donation" && o.look && L.chatLooks?.[o.look]) || L.chat; if (!C || !o.lines?.length) return;
+  const C = (o.kind !== "donation" && L.chatLooks?.[o.look || L.chatLook]) || L.chat; if (!C || !o.lines?.length) return;
   const f = lkFont(L, C.font || "body"), size = o.lines.length > 1 ? C.size2 : C.size1;
   const ws = o.lines.map(l => lkTW(g, l, f.fam, size)), tw = Math.max(...ws), Wd = C.textX + tw + C.padRight, maxW = o.maxW ?? C.maxWidth;
   let k = o.scale ?? C.scale ?? 1; if (Wd * k > maxW) k = maxW / Wd;
