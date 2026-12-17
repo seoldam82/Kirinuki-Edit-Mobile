@@ -2571,21 +2571,22 @@ function hlPaint(it) {
 }
 function hlScoreBox(it) {
   const box = el("div", "hl-score"), c = it.score;
-  const tot = el("div", "tot"); tot.append(el("span", null, "재미순 점수"), el("b", null, it.level != null ? it.level + " / 10" : "–")); box.append(tot);
+  const tot = el("div", "tot"); tot.append(el("span", null, "재미순 점수"), el("b", null, it.level != null ? String(it.level) : "–")); box.append(tot);
   if (!c) { box.append(el("span", "small", "이 구간은 상세 점수가 없습니다.")); return box; }
   const n = v => (Math.round(v * 10) / 10).toString();
-  const grp = (name, val, max, rows) => { const g = el("div", "grp"); g.append(el("b", null, name), el("em", null, `${n(val)} / ${max}`));
-    const m = el("div", "meter"), f = el("i"); f.style.width = Math.min(100, val / max * 100) + "%"; m.append(f); g.append(m);
+  const sum = (c.wf || 0) + (c.wi || 0) + (c.c ?? (c.c_n || 0) + (c.c_v || 0)) + (c.bonus || 0) || 1;
+  const grp = (name, val, rows) => { const g = el("div", "grp"); g.append(el("b", null, name), el("em", null, n(val)));
+    const m = el("div", "meter"), f = el("i"); f.style.width = Math.min(100, val / sum * 100) + "%"; m.append(f); g.append(m);
     for (const [k, v, why] of rows) g.append(el("span", null, `${k} · ${why}`), el("i", null, "+" + n(v))); return g; };
-  box.append(grp("재미", c.wf, 50, [["채팅 폭발", c.f_peak, `평소의 ${c.peak}배`], ["ㅋ 비율", c.f_laugh, `${Math.round(c.laugh * 100)}%`],
+  box.append(grp("재미", c.wf, [["채팅 폭발", c.f_peak, `평소의 ${c.peak}배`], ["ㅋ 비율", c.f_laugh, `${Math.round(c.laugh * 100)}%`],
     ["방송인 반응", c.f_react, c.f_react ? "있음" : "전사 없음"]]));
-  box.append(grp("중요도", c.wi, 50, [["후원", c.i_don, `${c.don}건`], ["놀람 채팅", c.i_wow, `${Math.round(c.wow * 100)}%`], ["참여 인원", c.i_users, `${c.users}명`]]));
+  box.append(grp("중요도", c.wi, [["후원", c.i_don, `${c.don}건`], ["놀람 채팅", c.i_wow, `${Math.round(c.wow * 100)}%`], ["참여 인원", c.i_users, `${c.users}명`]]));
   if (c.clips != null) { const b = c.c_base, big = it.bigClip ? " · 1,000회 이상" : "";
-    box.append(grp("클립", c.c ?? (c.c_n || 0) + (c.c_v || 0), 20, b && c.clips ? [
+    box.append(grp("클립", c.c ?? (c.c_n || 0) + (c.c_v || 0), b && c.clips ? [
       ["클립 개수", c.c_n || 0, `${c.clips}개 · 평소 ${c.c_exp}개 · ${c.c_rn}배`],
       ["클립당 조회수", c.c_v || 0, `${c.c_avgv.toLocaleString()}회 · 평소 ${b.views.toLocaleString()}회 · ${c.c_rv}배` + big]] : [
       ["클립 개수", c.c_n || 0, `${c.clips}개`], ["클립 조회수", c.c_v || 0, `${(c.clipViews || 0).toLocaleString()}회` + big]])); }
-  const g = grp("상황 가산점", c.bonus, 15, c.situ ? [[`상황 자료 ${String(c.situ).padStart(2, "0")}형`, c.bonus, c.situTags || ""]] : []);
+  const g = grp("상황 가산점", c.bonus, c.situ ? [[`상황 자료 ${String(c.situ).padStart(2, "0")}형`, c.bonus, c.situTags || ""]] : []);
   if (c.situ) { const f = el("div", "fams"); for (const x of c.need || []) f.append(el("span", (c.got || []).includes(x) ? "ok" : null, x)); g.append(f); }
   else g.append(el("span", null, "맞는 상황 자료 없음" + ((c.hits || []).length ? ` (보인 신호: ${c.hits.join("·")})` : "")), el("i", null, "+0"));
   box.append(g);
