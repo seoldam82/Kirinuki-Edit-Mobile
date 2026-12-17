@@ -2571,7 +2571,7 @@ function hlPaint(it) {
 }
 function hlScoreBox(it) {
   const box = el("div", "hl-score"), c = it.score;
-  const tot = el("div", "tot"); tot.append(el("span", null, "재미순 점수"), el("b", null, it.level != null ? String(it.level) : "–")); box.append(tot);
+  const tot = el("div", "tot"); tot.append(el("span", null, "재미순 점수"), el("b", null, it.level != null ? it.level + " / 10" : "–")); box.append(tot);
   if (!c) { box.append(el("span", "small", "이 구간은 상세 점수가 없습니다.")); return box; }
   const n = v => (Math.round(v * 10) / 10).toString();
   const sum = (c.wf || 0) + (c.wi || 0) + (c.c ?? (c.c_n || 0) + (c.c_v || 0)) + (c.bonus || 0) || 1;
