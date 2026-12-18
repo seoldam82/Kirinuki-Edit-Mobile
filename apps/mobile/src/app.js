@@ -1783,14 +1783,20 @@ for (const px of ["a", "s"]) {
 }
 const toB64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
 
+async function pool(items, n, fn) {
+  let next = 0; const run = async () => { while (next < items.length) { const i = next++; await fn(items[i], i); } };
+  await Promise.all(Array.from({length: Math.min(n, items.length)}, run));
+}
+const UP_N = () => P.name === "web" ? 4 : 1;
 async function uploadPieces(file, kind, prog, save, prev) {
   const out = [...(prev?.pieces || [])]; let off = out.reduce((a, x) => a + x.size, 0), enc = prev?.enc || "raw";
-  if (!out.length && file.size <= 20 * MiB - 4096) {
+  const RAW = P.name === "web" ? 95 * MiB : 19 * MiB;
+  if (!out.length && file.size <= (P.name === "web" ? RAW : 20 * MiB - 4096)) {
     const r = await put(file, {type: typeOf(file), kind}); prog(1);
     return [{id: r.id, enc: "raw", size: file.size}];
   }
   while (off < file.size) {
-    const part = file.slice(off, off + (enc === "raw" ? 19 * MiB : 14 * MiB));
+    const part = file.slice(off, off + (enc === "raw" ? RAW : 14 * MiB));
     try {
       const r = enc === "raw"
         ? await put(new Blob([part], {type: "video/mp4"}), {type: "video/mp4", kind})
@@ -2193,14 +2199,15 @@ $("a-go").onclick = async () => {
   try {
     await db.doc("presets/" + sid).set({name, prompt, refs: [], status: "uploading", statusText: "참고 영상 올리는 중", createdAt: Date.now(), updatedAt: Date.now()});
     await L.start();
-    const refs = [];
-    for (const [i, f] of fs.entries()) {
-      const pieces = await uploadPieces(f, "ref", r => { const d = before + f.size * r; $("a-bar").style.width = (d / total * 100).toFixed(0) + "%";
-        $("a-txt").textContent = `${f.name} · 전체 ${(d / MiB).toFixed(1)} / ${(total / MiB).toFixed(1)} MB`;
-        L.pct(d / total, `참고 영상 올리는 중 ${Math.floor(d / total * 100)}% · ${i + 1}/${fs.length}개 · ${mb(d)}`); });
-      refs.push({name: `참고 ${refs.length + 1}.${(f.name.split(".").pop() || "mp4").toLowerCase()}`, size: f.size, type: f.type, pieces}); before += f.size;
-      await db.doc("presets/" + sid).update({refs, statusText: `참고 영상 올리는 중 ${i + 1}/${fs.length}`, updatedAt: Date.now()});
-    }
+    const slot = [], got = fs.map(() => 0); let nf = 0;
+    await pool(fs, UP_N(), async (f, i) => {
+      const pieces = await uploadPieces(f, "ref", r => { got[i] = f.size * r; const d = got.reduce((a, b) => a + b, 0); $("a-bar").style.width = (d / total * 100).toFixed(0) + "%";
+        $("a-txt").textContent = `${nf}/${fs.length}개 완료 · 전체 ${(d / MiB).toFixed(1)} / ${(total / MiB).toFixed(1)} MB`;
+        L.pct(d / total, `참고 영상 올리는 중 ${Math.floor(d / total * 100)}% · ${nf}/${fs.length}개 완료 · ${mb(d)}`); });
+      slot[i] = {name: `참고 ${i + 1}.${(f.name.split(".").pop() || "mp4").toLowerCase()}`, size: f.size, type: f.type, pieces}; nf++;
+      await db.doc("presets/" + sid).update({refs: slot.filter(Boolean), statusText: `참고 영상 올리는 중 ${nf}/${fs.length}`, updatedAt: Date.now()});
+    });
+    const refs = slot; before = got.reduce((a, b) => a + b, 0);
     const fonts = [];
     for (const f of ff) {
       const r = await put(f, {type: typeOf(f), kind: "ref"}); before += f.size;
@@ -2244,14 +2251,16 @@ $("s-again").onclick = async () => {
     const rid = uid(), mb = d => `${(d / MiB).toFixed(0)} / ${(total / MiB).toFixed(0)} MB`;
     L = upLog(rid, fs.length || ff.length ? `추가 파일 ${fs.length + ff.length}개 올리기 시작 · ${(total / MiB).toFixed(0)} MB` : "다시 분석 요청", {kind: "preset", sid: s.id, more: text, added: [...fs, ...ff].map(f => f.name), ...(links.length ? {links} : {})});
     await L.start();
-    for (const [i, f] of fs.entries()) {
-      const pieces = await uploadPieces(f, "ref", r => { const d = before + f.size * r; $("s-bar").style.width = (d / total * 100).toFixed(0) + "%";
-        $("s-txt").textContent = `${f.name} · 전체 ${(d / MiB).toFixed(1)} / ${(total / MiB).toFixed(1)} MB`;
-        L.pct(d / total, `참고 영상 올리는 중 ${Math.floor(d / total * 100)}% · ${i + 1}/${fs.length}개 · ${mb(d)}`); });
-      refs.push({name: `참고 ${refs.length + 1}.${(f.name.split(".").pop() || "mp4").toLowerCase()}`, size: f.size, type: f.type, pieces, added: at}); before += f.size;
-      await db.doc("presets/" + s.id).update({refs, updatedAt: Date.now()});
+    const base = refs.length, slot = [], got = fs.map(() => 0); let nf = 0;
+    await pool(fs, UP_N(), async (f, i) => {
+      const pieces = await uploadPieces(f, "ref", r => { got[i] = f.size * r; const d = got.reduce((a, b) => a + b, 0); $("s-bar").style.width = (d / total * 100).toFixed(0) + "%";
+        $("s-txt").textContent = `${nf}/${fs.length}개 완료 · 전체 ${(d / MiB).toFixed(1)} / ${(total / MiB).toFixed(1)} MB`;
+        L.pct(d / total, `참고 영상 올리는 중 ${Math.floor(d / total * 100)}% · ${nf}/${fs.length}개 완료 · ${mb(d)}`); });
+      slot[i] = {name: `참고 ${base + i + 1}.${(f.name.split(".").pop() || "mp4").toLowerCase()}`, size: f.size, type: f.type, pieces, added: at}; nf++;
+      await db.doc("presets/" + s.id).update({refs: [...refs, ...slot.filter(Boolean)], updatedAt: Date.now()});
       await trace(f.name + " 올림", {pieces: pieces.length});
-    }
+    });
+    refs.push(...slot); before = got.reduce((a, b) => a + b, 0);
     for (const f of ff) { const r = await put(f, {type: typeOf(f), kind: "ref"}); fonts.push({name: f.name, size: f.size, id: r.id, added: at}); before += f.size; }
     const nl = refs.filter(r => r.link).length; links.forEach((_, k) => refs.push({name: "드라이브 " + (nl + k + 1), link: true, added: at}));
     const more = text ? [...(s.more || []), {text, at}] : (s.more || []);
