@@ -123,6 +123,7 @@ function projCards(box, items) {
 }
 function renderHome() {
   nameList($("home-presets"), presets, "name", "s-", "참고 영상을 올리고 분석을 시작하면 여기에 생깁니다.");
+  $("pi-b").hidden = !P.shares || !db;
   projCards($("home-projects"), projects);
   $("home-hl-n").textContent = `추출 ${highlights.length}/${LIM.hl}개`; $("home-ed-n").textContent = `프로젝트 ${projects.length}개`;
   $("tile-pre").textContent = `${presets.length}개`;
@@ -2076,6 +2077,35 @@ async function openShare() {
   try { const r = await P.shares.take(code); location.hash = "s-" + r.sid; toast(r.again ? "이미 받은 프리셋입니다" : "프리셋을 추가했습니다"); }
   catch (e) { toast(e.code === "own" ? "내가 공유한 프리셋입니다" : e.code === "not_found" ? "공유가 끝났거나 없는 링크입니다" : "추가하지 못했습니다: " + (e.code || e.message)); }
 }
+const piCode = v => { v = String(v || "").trim(); const m = /#sh-([A-Za-z0-9]+)/.exec(v) || /^([A-Za-z0-9]{10,16})$/.exec(v); return m ? m[1] : null; };
+let piInfo = null;
+function piReset() { piInfo = null; $("pi-card").hidden = true; $("pi-msg").textContent = ""; $("pi-go").textContent = "확인"; $("pi-go").disabled = !piCode($("pi-in").value); }
+$("pi-b").onclick = () => { $("pi-in").value = ""; piReset(); infoModal("pi", true); setTimeout(() => $("pi-in").focus(), 60); };
+$("pi-x").onclick = () => { infoModal("pi", false); $("pi-b").focus(); };
+$("pi").addEventListener("click", e => { if (e.target === e.currentTarget) infoModal("pi", false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("pi").hidden) infoModal("pi", false); });
+$("pi-in").addEventListener("input", piReset);
+$("pi-in").addEventListener("keydown", e => { if (e.key === "Enter" && !$("pi-go").disabled) $("pi-go").click(); });
+$("pi-go").onclick = async () => {
+  const code = piCode($("pi-in").value), go = $("pi-go"); if (!code || !P.shares || !db) return;
+  go.disabled = true;
+  if (!piInfo || piInfo.code !== code) {
+    $("pi-msg").textContent = "확인하는 중";
+    try { piInfo = {code, ...(await P.shares.info(code))}; }
+    catch (e) { $("pi-msg").textContent = e.code === "not_found" ? "공유가 끝났거나 없는 링크입니다" : "확인하지 못했습니다"; go.disabled = false; return; }
+    const img = $("pi-img"); img.hidden = !piInfo.preview; if (piInfo.preview) img.src = piInfo.preview;
+    $("pi-name").textContent = piInfo.name || "프리셋"; $("pi-sum").textContent = piInfo.summary || ""; $("pi-warn").hidden = !!piInfo.pack;
+    $("pi-card").hidden = false;
+    const mine = presets.find(x => x.sharedFrom === code);
+    $("pi-msg").textContent = mine ? "이미 받은 프리셋입니다" : "";
+    go.textContent = mine ? "열기" : "내 프리셋에 추가"; go.disabled = false; return;
+  }
+  const mine = presets.find(x => x.sharedFrom === code);
+  if (mine) { infoModal("pi", false); location.hash = "s-" + mine.id; return; }
+  $("pi-msg").textContent = "추가하는 중";
+  try { const r = await P.shares.take(code); infoModal("pi", false); location.hash = "s-" + r.sid; toast(r.again ? "이미 받은 프리셋입니다" : "프리셋을 추가했습니다"); }
+  catch (e) { $("pi-msg").textContent = e.code === "own" ? "내가 공유한 프리셋입니다" : e.code === "not_found" ? "공유가 끝났거나 없는 링크입니다" : "추가하지 못했습니다: " + (e.code || e.message); go.disabled = false; }
+};
 $("s-del").onclick = () => { const s = presets.find(x => x.id === curPre); if (s) removeItem("presets", s, "프리셋", $("s-del"), "presets"); };
 
 const MODEL_FILES = ["model.bin", "model.safetensors", "config.json", "preprocessor_config.json", "tokenizer.json", "vocabulary.json", "vocabulary.txt",

@@ -63,7 +63,7 @@
   </section>
 
   <section class="view" id="v-presets" hidden>
-    <h2>프리셋</h2>
+    <div class="phead"><h2>프리셋</h2><button class="ghost" id="pi-b" type="button" aria-haspopup="dialog" aria-expanded="false" hidden>프리셋 불러오기</button></div>
     <div class="names" id="home-presets"></div>
   </section>
 
@@ -349,6 +349,14 @@
   <button class="ghost" id="p-done">완료</button>
 </div>
 
+<div class="mdl" id="pi" hidden role="dialog" aria-modal="true" aria-labelledby="pi-t"><div class="hl-info">
+    <div class="mdl-h"><b id="pi-t">프리셋 불러오기</b><button class="mdl-x" id="pi-x" aria-label="닫기">✕</button></div>
+    <p>공유받은 링크나 코드를 붙여 넣으세요.</p>
+    <label class="f"><input type="text" id="pi-in" placeholder="https://ke-m.vercel.app/#sh-..." autocomplete="off" spellcheck="false"></label>
+    <div id="pi-card" hidden><img id="pi-img" alt="프리셋 미리보기" hidden><b id="pi-name"></b><p id="pi-sum"></p><p id="pi-warn" hidden>받는 쪽에서 쓰려면 원래 주인이 다시 분석한 뒤 공유를 한 번 더 눌러야 합니다.</p></div>
+    <p class="small" id="pi-msg"></p>
+    <button class="primary" id="pi-go" type="button" disabled>확인</button>
+  </div></div>
 <div class="mdl" id="ana-info" hidden role="dialog" aria-modal="true" aria-labelledby="ana-info-t"><div class="hl-info">
     <div class="mdl-h"><b id="ana-info-t">참고 영상 사용 안내</b><button class="mdl-x" id="ana-info-x" aria-label="닫기">✕</button></div>
     <p>분석에 올린 영상은 프리셋을 만드는 데 쓰이고, <b>하이라이트 추출의 상황 참고 자료</b>로도 쓰입니다.</p>

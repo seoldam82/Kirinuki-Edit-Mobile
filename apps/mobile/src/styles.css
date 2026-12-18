@@ -552,3 +552,7 @@ header.top h1 small:empty{display:none}
 .bpg-mlist button{text-align:left;padding:10px 12px;font-size:14px}
 .bpg-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap} .bpg-fit{padding:6px 10px;font-size:13px} .bpg-bar .small{font-size:11px;color:var(--dim)}
 .phead .iconbtn.on{color:var(--on)}
+#v-presets .phead .ghost{padding:6px 12px;min-height:34px;font-size:13px}
+#pi .f{margin-top:10px}#pi-card{margin-top:12px;display:grid;gap:4px}#pi-card b{margin:0}#pi-card p{margin:0}
+#pi-img{width:min(100%,180px);border-radius:10px;justify-self:center}#pi-warn{color:var(--on)!important}
+#pi-go{width:100%;margin-top:12px}
