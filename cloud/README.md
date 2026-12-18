@@ -47,7 +47,7 @@ pieces [{id, size}]}}` (VOD seconds everywhere).
 **step "find"** (also `more` on a re-run):
 1. `status: working`, Korean `statusText` per step. Range = from..to percent of `duration`
    (`api.chzzk.naver.com/service/v2/videos/<vod>`).
-2. Chat + score: **`python cloud/highlight_find.py <vod> --from <from> --to <to> [--transcript <words.json>]`**.
+2. Chat + score: **`python3 <private>/KE-M/tools/highlight_find.py <vod> --from <from> --to <to> [--transcript <words.json>]`** (`<private>` = the private notes repo checkout (seoldam82/Kirinuki-Edit-Secret; add it to the session with add_repo if missing); run from this repo's root (it reads `situations/` and `cloud/search_vods.py` from the current folder); if it cannot be reached, set the request to `error` and say so).
    Output `{heat (<= 300), items [{id, s, e, level, wf, wi, bonus, situ, title, why, samples, ps, pe, score}]}`; `level` is
    0-10 and `score.raw` keeps each span's total - when `more` adds spans to a doc, rescale every item's level over the doc's
    `score.raw` the same way the script does. `why` names only the situation type ("상황 자료 47형 · ...") - never a source.
@@ -59,9 +59,6 @@ pieces [{id, size}]}}` (VOD seconds everywhere).
    character Korean noun phrase (🔥 spans may quote a chat meme), drop plain chatter, move `s, e` onto speech-run
    boundaries (CLAUDE.md cut rules: never mid-sentence, a beat before the setup, end after the reaction), keep `why`,
    `hot`, `id`, `score` (per-row breakdown shown as 상세 점수 in the card: peak, laugh, wow, don, users, f_*, i_*, wf, wi, bonus, situ, situTags, got, need, hits - numbers and family names only). Do not write `samples` into the db (chat text stays out of the page; `level` and `situ` may stay).
-**No checkout needed (2026-12-04):** trigger workers often start without this folder, so find / download run from the
-copies in db `config/tools` (`highlight_py`, `clip_py`, `situ_json` = `highlight_find.py --dump-situ`). Refresh those
-fields after changing either script or `situations/`.
 **Range cutting** = `cloud/chzzk_clip.py <vod> <s> <e> <out> [--height 360 | --copy]`: v2/videos gives videoId + inKey,
 neonplayer `vodplay/v2/playback/<videoId>?key=<inKey>` returns a DASH MPD whose `PD_*` renditions are progressive mp4s
 that ffmpeg seeks over HTTP (measured: a 75 s 360p preview in 20 s, ~1-1.8 MB). yt-dlp failed on the same VOD.

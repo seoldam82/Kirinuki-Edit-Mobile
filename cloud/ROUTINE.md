@@ -37,7 +37,7 @@ chat - never wait for an answer.
    standard = highlight item at most 180 s, 1 unfinished project, at most 5 highlight docs (VODs), 1 GiB storage; pro =
    highlight item at most 600 s, 5 unfinished projects, at most 10 highlight docs, 5 GiB storage. A highlight find
    when the user already has more than `limits.hl` highlight docs: error "하이라이트는 N개까지 - 다 본 추출을 지워 주세요".
-   Presets: `basic-shorts` was removed (2026-12-06); a project that still names it uses `gibon-shorts-all`. Pass `--max-len <limits.hlMax - 1>` to highlight_find.py and clamp any
+   Presets: `basic-shorts` was removed (2026-12-06); a project that still names it uses `gibon-shorts-all`. Pass `--max-len <limits.hlMax - 1>` to highlight_find.py (private repo, see below) and clamp any
    requested range to `hlMax`. Shorts and longform are open to both plans (2026-12-06).
    A new-project request when more than `limits.open` projects are unfinished: error "미완료 프로젝트를 먼저 완료해 주세요".
    Shorts or longform is decided by the preset alone (its canvas aspect and look); the app no longer sends `format`. An old
@@ -86,7 +86,7 @@ Kinds (same rules as the artifact build; details in cloud/README.md):
 - search: `python3 cloud/search_vods.py <platform> <q>` -> `searches/<qid>/ch/<cid>` per channel (also empty ones),
   then `searches/<qid>` {channels, state "done", statusText "채널 N개"}. "더 보기" (`channel`): page n = len(vods)/20,
   append, set `more`.
-- highlight find (chzzk): `python3 cloud/highlight_find.py <vod> --from <f> --to <t>` (at most
+- highlight find (chzzk): `python3 <private>/KE-M/tools/highlight_find.py <vod> --from <f> --to <t>` (`<private>` = the private notes repo checkout (seoldam82/Kirinuki-Edit-Secret; add it to the session with add_repo if missing); run from this repo's root (it reads `situations/` and `cloud/search_vods.py` from the current folder)) (at most
   15 items); drop plain chatter (never an item with `bigClip`), `title` = 10-15 character Korean noun phrase; preview each kept item with
   `cloud/chzzk_clip.py <vod> <ps> <pe>`, upload `--kind pv`, `pv` = id; write items [{id, s, e, title, why, hot, level, score, situ,
   bigClip, ps, pe, pv}], `heat`, status "preview", statusText "후보 N개 · 구간을 확인해 주세요", `thumb` if missing. Items that
