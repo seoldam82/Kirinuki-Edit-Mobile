@@ -4,7 +4,7 @@ import { HL } from "./hl.enc.js";
 let mod = null;
 async function load() {
   if (mod) return mod;
-  const k = process.env.HL_KEY || "";
+  const k = (process.env.HL_KEY || "").trim();
   if (k.length < 32) throw Object.assign(new Error("HL_KEY not set"), { code: "no_key" });
   const b = Buffer.from(HL.slice(3), "base64url");
   const d = createDecipheriv("aes-256-gcm", createHash("sha256").update(k).digest(), b.subarray(0, 12));
