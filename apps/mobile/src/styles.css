@@ -551,3 +551,4 @@ header.top h1 small:empty{display:none}
 .bpg-mbox>b{font-size:15px} .bpg-mlist{display:flex;flex-direction:column;gap:6px;overflow:auto;min-height:0}
 .bpg-mlist button{text-align:left;padding:10px 12px;font-size:14px}
 .bpg-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap} .bpg-fit{padding:6px 10px;font-size:13px} .bpg-bar .small{font-size:11px;color:var(--dim)}
+.phead .iconbtn.on{color:var(--on)}

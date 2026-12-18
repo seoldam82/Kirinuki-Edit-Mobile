@@ -11,6 +11,7 @@
   <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></symbol>
   <symbol id="i-ana" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
   <symbol id="i-hl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 20v-5M10 20V9M14 20v-8M18 20V5"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></symbol>
   <symbol id="i-preset" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
   <symbol id="i-lang" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></symbol>
   <symbol id="i-sess" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6"/><path d="M11 6l1.5-1.5a4.2 4.2 0 0 1 6 6L17 12"/><path d="M13 18l-1.5 1.5a4.2 4.2 0 0 1-6-6L7 12"/></symbol>
@@ -177,7 +178,7 @@
 
   <section class="view" id="v-pre" hidden>
     <button id="s-back" hidden></button>
-    <div class="phead"><h2 id="s-title"></h2><button class="iconbtn" id="s-ren" aria-label="프리셋 이름 바꾸기"><svg aria-hidden="true"><use href="#i-pen"/></svg></button></div>
+    <div class="phead"><h2 id="s-title"></h2><button class="iconbtn" id="s-ren" aria-label="프리셋 이름 바꾸기"><svg aria-hidden="true"><use href="#i-pen"/></svg></button><button class="iconbtn" id="s-share" aria-label="프리셋 공유" hidden><svg aria-hidden="true"><use href="#i-share"/></svg></button></div>
     <div class="status"><span class="chip" id="s-chip"></span><p id="s-text"></p><span class="small" id="s-time"></span></div>
     <img id="s-img" alt="프리셋을 입힌 미리보기" hidden style="border-radius:var(--r);align-self:center;width:min(100%,56vh*9/16)">
     <div class="kv"><span>지시</span><p id="s-prompt"></p></div>

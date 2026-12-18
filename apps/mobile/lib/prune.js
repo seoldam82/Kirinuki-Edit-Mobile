@@ -9,6 +9,10 @@ export async function wipe(uid) {
   const db = fs();
   const objs = (await Promise.all(prefixes(uid).map(listAll))).flat();
   for (let i = 0; i < objs.length; i += 20) await Promise.all(objs.slice(i, i + 20).map(o => remove(o.key).catch(() => {})));
+  const sh = await db.collection("shares").where("owner", "==", uid).get();
+  for (const d of sh.docs) { const x = d.data();
+    await Promise.all([x.previewAsset, x.presetPack?.id, ...(x.fonts || []).map(f => f.id), ...(x.presetFiles || []).map(f => f.id)].filter(Boolean).map(k => remove(k).catch(() => {})));
+    await d.ref.delete(); }
   await db.recursiveDelete(db.doc(`users/${uid}`));
   for (const c of ["agentKeys", "queue"]) {
     const s = await db.collection(c).where("uid", "==", uid).get();

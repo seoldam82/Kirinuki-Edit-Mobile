@@ -44,6 +44,7 @@ function sheet({title, text = "", pre = null, input = null, ok = "확인", items
 }
 
 function route() {
+  if (location.hash.startsWith("#sh-")) { shareCode = location.hash.slice(4).replace(/[^A-Za-z0-9]/g, ""); history.replaceState(null, "", "#presets"); if (db) openShare(); }
   const h = location.hash.slice(1);
   const pid = h.startsWith("p-") ? h.slice(2) : null;
   curPre = h.startsWith("s-") ? h.slice(2) : null;
@@ -149,6 +150,7 @@ function renderPre() {
   const img = $("s-img"), want = s.previewAsset ? blob(s.previewAsset) : "";
   img.hidden = !want; if (want && img.getAttribute("src") !== want) img.src = want;
   $("s-again").disabled = ["working", "uploading", "queued"].includes(s.status);
+  $("s-share").hidden = !P.shares || s.status !== "done" || !s.presetId || !!s.sharedFrom; $("s-share").classList.toggle("on", !!s.share);
 }
 
 const blob = id => P.fileUrl(id);
@@ -2025,6 +2027,7 @@ async function removeItem(col, d, label, btn, back = "home") {
     if (assets) for (let i = 0; i < ids.length; i += 6) await Promise.all(ids.slice(i, i + 6).map(async id => {
       try { await assets.delete(id); } catch (e) { if (e?.code !== "not_found") failed++; }
       say(`지우는 중 ${++n}/${ids.length}`); }));
+    if (col === "presets" && d.share && P.shares) await P.shares.stop(d.id).catch(() => {});
     await db.doc(col + "/" + d.id).delete();
     location.hash = back;
     toast(failed ? `삭제했습니다 (파일 ${failed}개는 못 지움)` : "삭제했습니다");
@@ -2047,6 +2050,32 @@ async function rename(col, d, field, label) {
 $("p-ren").onclick = () => { const p = projects.find(x => x.id === cur); if (p && db) rename("projects", p, "title", "프로젝트"); };
 $("s-ren").onclick = () => { const s = presets.find(x => x.id === curPre); if (s && db) rename("presets", s, "name", "프리셋"); };
 $("p-del").onclick = () => { const p = projects.find(x => x.id === cur); if (p) removeItem("projects", p, "프로젝트", $("p-del"), "edit"); };
+const shareUrl = code => (P.pageUrl ? P.pageUrl() : location.origin + location.pathname).split("#")[0] + "#sh-" + code;
+$("s-share").onclick = async () => {
+  const s = presets.find(x => x.id === curPre); if (!s || !P.shares) return;
+  const btn = $("s-share"); btn.disabled = true;
+  let code;
+  try { code = (await P.shares.make(s.id)).code; }
+  catch (e) { btn.disabled = false; return toast("공유 링크를 만들지 못했습니다: " + (e.code || e.message)); }
+  btn.disabled = false;
+  const url = shareUrl(code);
+  const v = await sheet({title: "프리셋 공유", text: `'${s.name || "프리셋"}'을(를) 이 링크로 받은 사람은 자기 프리셋 목록에 복사해 쓸 수 있습니다. 다시 분석하거나 이름을 바꾼 뒤에는 공유를 한 번 더 눌러야 새 내용이 링크에 들어갑니다.` + (s.presetPack ? "" : "\n\n이 프리셋은 아직 공유용 파일이 없습니다. 받는 사람이 쓰려면 다시 분석이 한 번 필요합니다."), pre: url, ok: navigator.share ? "보내기" : "링크 복사", seg: [[["keep", "공유 유지"], ["stop", "공유 중지"]]], val: ["keep"]});
+  if (!v) return;
+  if (v[0] === "stop") { try { await P.shares.stop(s.id); toast("공유를 멈췄습니다. 이전 링크는 더 이상 열리지 않습니다"); } catch (e) { toast("멈추지 못했습니다: " + e.message); } return; }
+  if (navigator.share) { try { await navigator.share({title: s.name || "프리셋", text: "프리셋 공유", url}); } catch {} }
+};
+let shareCode = null;
+async function openShare() {
+  const code = shareCode; if (!code || !P.shares || !db) return; shareCode = null;
+  let d;
+  try { d = await P.shares.info(code); } catch (e) { return toast(e.code === "not_found" ? "공유가 끝났거나 없는 링크입니다" : "공유 링크를 열지 못했습니다"); }
+  const mine = presets.find(x => x.sharedFrom === code);
+  if (mine) { location.hash = "s-" + mine.id; return toast("이미 받은 프리셋입니다"); }
+  const ok = await sheet({title: "공유받은 프리셋", text: `'${d.name}'` + (d.summary ? "\n\n" + d.summary : "") + "\n\n내 프리셋 목록에 복사합니다.", ok: "내 프리셋에 추가"});
+  if (!ok) return;
+  try { const r = await P.shares.take(code); location.hash = "s-" + r.sid; toast(r.again ? "이미 받은 프리셋입니다" : "프리셋을 추가했습니다"); }
+  catch (e) { toast(e.code === "own" ? "내가 공유한 프리셋입니다" : e.code === "not_found" ? "공유가 끝났거나 없는 링크입니다" : "추가하지 못했습니다: " + (e.code || e.message)); }
+}
 $("s-del").onclick = () => { const s = presets.find(x => x.id === curPre); if (s) removeItem("presets", s, "프리셋", $("s-del"), "presets"); };
 
 const MODEL_FILES = ["model.bin", "model.safetensors", "config.json", "preprocessor_config.json", "tokenizer.json", "vocabulary.json", "vocabulary.txt",
@@ -2812,7 +2841,7 @@ route();
     projects = s.docs.map(d => ({id: d.id, ...d.data()})).filter(p => p.source || !(p.sid || p.request || presets.some(x => x.id === p.id))); render();
   }, e => { clearTimeout(timer); $("conn").textContent = "오류"; $("conn").className = "pill err"; console.warn(e); });
   db.collection("presets").orderBy("updatedAt", "desc").limit(100).onSnapshot(s => {
-    presets = s.docs.map(d => ({id: d.id, ...d.data()})); render();
+    presets = s.docs.map(d => ({id: d.id, ...d.data()})); render(); if (shareCode) openShare();
   }, e => console.warn(e));
   if (hFindQueued) { hFindQueued = null; hFind(); }
   db.collection("requests").orderBy("createdAt", "desc").limit(30).onSnapshot(s => {

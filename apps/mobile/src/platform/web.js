@@ -72,6 +72,12 @@ const P = {
   pageUrl: () => location.origin + location.pathname,
   async sweep(quick) { const r = await this._api("/api/sweep" + (quick ? "?quick=1" : ""), {method: "POST"}); if (!r.ok) throw new Error("sweep " + r.status); return r.json(); },
   async plan(files) { const r = await this._api("/api/plan" + (files ? "?files=1" : "")); if (r.status === 401 && (await r.clone().json().catch(() => ({}))).error === "wiped") { toastWiped(); await firebase.auth().signOut().catch(() => {}); setTimeout(() => location.reload(), 2500); throw new Error("wiped"); } if (!r.ok) throw new Error("plan " + r.status); return r.json(); },
+  shares: {
+    make: async (sid, renew) => { const r = await P._api("/api/share", {method: "POST", body: JSON.stringify({sid, renew: !!renew})}); const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || "share " + r.status), {code: j.error}); return j; },
+    stop: async sid => { const r = await P._api("/api/share", {method: "DELETE", body: JSON.stringify({sid})}); if (!r.ok && r.status !== 404) throw new Error("unshare " + r.status); },
+    info: async code => { const r = await fetch("/api/share?code=" + encodeURIComponent(code), {cache: "no-store"}); const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || "info " + r.status), {code: j.error}); return j; },
+    take: async code => { const r = await P._api("/api/share", {method: "POST", body: JSON.stringify({code})}); const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || "take " + r.status), {code: j.error}); return j; },
+  },
   async findvod(args) { return (await this._api("/api/findvod", {method: "POST", body: JSON.stringify(args)})).json(); },
   async tool(name, args) { return (await this._api("/api/tools", {method: "POST", body: JSON.stringify({name, args})})).json(); },
   session: {
