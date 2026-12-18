@@ -15,7 +15,7 @@ The phone has no PC behind it. A Claude Code cloud session is the worker; the mo
 |---|---|---|
 | `config/main` | session | `triggerId` |
 | `projects/<pid>` | page + session | `title, range [from, to], preset, prompt, source, status, statusText, updatedAt, previewAsset, posterAsset, finalAsset, captions [{i, s, e, text}], capsAt, notes [{t, x, y, text}]` |
-| `presets/<sid>` | page + session | `name, prompt, refs [{name, size, type, pieces}], more [{text, at}], status, statusText, updatedAt, summary, previewAsset, presetId, presetPack {id, size, at}, share {code, at}, sharedFrom` (presetId = folder under `presets/` once made; presetPack = that folder as tar.gz; sharedFrom = share code of a preset copied from another account) |
+| `presets/<sid>` | page + session | `name, prompt, refs [{name, size, type, pieces}], more [{text, at}], status, statusText, updatedAt, summary, previewAsset, presetId, presetPack {id, size, at}, imported` (presetId = folder under `presets/` once made; presetPack = that folder as tar.gz; imported = loaded from a preset .zip another account exported) |
 | `models/<model>__<file>` | page + session | `model, file, size, pieces [{id, size}], done, taken [ids], freed [ids]` (resumable upload of the faster-whisper files; the asset store holds 1 GiB in all, so the session copies pieces out into `~/models/<model>/<file>.part`, lists them in `taken`, and the page deletes them before it resumes - `freed`) |
 | `highlights/<hid>` | page + session | `title, vod (CHZZK video number), from, to (percent of the VOD), prompt, status, statusText, updatedAt, items [{t, lv, big, small, text, hot}], heat [chat count per bin]` |
 | `requests/<rid>` | page | `pid | sid | hid, kind (new / reedit / render / preset / model / highlight), state (pending / taken / done / error), prompt, notes, capEdits [{i, text}], preset (reedit only, optional), media (reedit only, optional: sources added from the edit prompt tab, same shape as project `media` plus `added`)`; the page deletes done / error requests 30 days after `updatedAt` |
@@ -348,7 +348,7 @@ Vercel env for this: FIREBASE_SERVICE_ACCOUNT only (`/api/health`).
    `presets/<presetId>/preset.json`, render one still of test01 with it -> `previewAsset`, short Korean `summary`,
    `presetId`, `status: done`. `more` = follow-up instructions, newest last.
    Before `status: done` run `python cloud/presetpack.py save <presetId> <sid>` (uploads the folder as `presetPack`,
-   replaces the old pack). Without it a shared copy of the preset cannot be built in another account.
+   replaces the old pack). Without it the preset cannot be exported as a .zip or used after import in another account.
    Also write one situation file per reference into the public `situations/참고-NN.md` (one flat folder, next number -
    user; user 2026-12-05). Highlight
    format only (summary, info, key lines, flow, why, signals, tags; roles, never names, titles, channels or links; no

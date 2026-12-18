@@ -12,7 +12,7 @@
   <symbol id="i-ana" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
   <symbol id="i-hl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 20v-5M10 20V9M14 20v-8M18 20V5"/></symbol>
   <symbol id="i-import" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></symbol>
-  <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 19h14"/></symbol>
   <symbol id="i-preset" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
   <symbol id="i-lang" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></symbol>
   <symbol id="i-sess" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6"/><path d="M11 6l1.5-1.5a4.2 4.2 0 0 1 6 6L17 12"/><path d="M13 18l-1.5 1.5a4.2 4.2 0 0 1-6-6L7 12"/></symbol>
@@ -64,7 +64,7 @@
   </section>
 
   <section class="view" id="v-presets" hidden>
-    <div class="phead"><h2>프리셋</h2><button class="iconbtn" id="pi-b" type="button" aria-label="프리셋 불러오기" title="프리셋 불러오기" aria-haspopup="dialog" aria-expanded="false" hidden><svg aria-hidden="true"><use href="#i-import"/></svg></button></div>
+    <div class="phead"><h2>프리셋</h2><button class="iconbtn" id="pi-b" type="button" aria-label="프리셋 불러오기" title="프리셋 불러오기" aria-haspopup="dialog" aria-expanded="false" hidden><svg aria-hidden="true"><use href="#i-upload"/></svg></button></div>
     <div class="names" id="home-presets"></div>
   </section>
 
@@ -179,7 +179,7 @@
 
   <section class="view" id="v-pre" hidden>
     <button id="s-back" hidden></button>
-    <div class="phead"><h2 id="s-title"></h2><button class="iconbtn" id="s-ren" aria-label="프리셋 이름 바꾸기"><svg aria-hidden="true"><use href="#i-pen"/></svg></button><button class="iconbtn" id="s-share" aria-label="프리셋 공유" hidden><svg aria-hidden="true"><use href="#i-share"/></svg></button></div>
+    <div class="phead"><h2 id="s-title"></h2><button class="iconbtn" id="s-ren" aria-label="프리셋 이름 바꾸기"><svg aria-hidden="true"><use href="#i-pen"/></svg></button><button class="iconbtn" id="s-share" aria-label="프리셋 파일로 내보내기" title="프리셋 파일로 내보내기" hidden><svg aria-hidden="true"><use href="#i-import"/></svg></button></div>
     <div class="status"><span class="chip" id="s-chip"></span><p id="s-text"></p><span class="small" id="s-time"></span></div>
     <img id="s-img" alt="프리셋을 입힌 미리보기" hidden style="border-radius:var(--r);align-self:center;width:min(100%,56vh*9/16)">
     <div class="kv"><span>지시</span><p id="s-prompt"></p></div>
@@ -352,11 +352,11 @@
 
 <div class="mdl" id="pi" hidden role="dialog" aria-modal="true" aria-labelledby="pi-t"><div class="hl-info">
     <div class="mdl-h"><b id="pi-t">프리셋 불러오기</b><button class="mdl-x" id="pi-x" aria-label="닫기">✕</button></div>
-    <p>공유받은 링크나 코드를 붙여 넣으세요.</p>
-    <label class="f"><input type="text" id="pi-in" placeholder="https://ke-m.vercel.app/#sh-..." autocomplete="off" spellcheck="false"></label>
-    <div id="pi-card" hidden><img id="pi-img" alt="프리셋 미리보기" hidden><b id="pi-name"></b><p id="pi-sum"></p><p id="pi-warn" hidden>받는 쪽에서 쓰려면 원래 주인이 다시 분석한 뒤 공유를 한 번 더 눌러야 합니다.</p></div>
+    <p>내보낸 프리셋 파일(.zip)을 고르세요.</p>
+    <div class="drop">프리셋 파일 고르기<input type="file" id="pi-in" accept=".zip,application/zip"></div>
+    <div id="pi-card" hidden><img id="pi-img" alt="프리셋 미리보기" hidden><b id="pi-name"></b><p id="pi-sum"></p></div>
     <p class="small" id="pi-msg"></p>
-    <button class="primary" id="pi-go" type="button" disabled>확인</button>
+    <button class="primary" id="pi-go" type="button" disabled>내 프리셋에 추가</button>
   </div></div>
 <div class="mdl" id="ana-info" hidden role="dialog" aria-modal="true" aria-labelledby="ana-info-t"><div class="hl-info">
     <div class="mdl-h"><b id="ana-info-t">참고 영상 사용 안내</b><button class="mdl-x" id="ana-info-x" aria-label="닫기">✕</button></div>

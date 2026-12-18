@@ -44,7 +44,6 @@ function sheet({title, text = "", pre = null, input = null, ok = "확인", items
 }
 
 function route() {
-  if (location.hash.startsWith("#sh-")) { shareCode = location.hash.slice(4).replace(/[^A-Za-z0-9]/g, ""); history.replaceState(null, "", "#presets"); if (db) openShare(); }
   const h = location.hash.slice(1);
   const pid = h.startsWith("p-") ? h.slice(2) : null;
   curPre = h.startsWith("s-") ? h.slice(2) : null;
@@ -123,7 +122,7 @@ function projCards(box, items) {
 }
 function renderHome() {
   nameList($("home-presets"), presets, "name", "s-", "참고 영상을 올리고 분석을 시작하면 여기에 생깁니다.");
-  $("pi-b").hidden = !P.shares || !db;
+  $("pi-b").hidden = !db || !assets;
   projCards($("home-projects"), projects);
   $("home-hl-n").textContent = `추출 ${highlights.length}/${LIM.hl}개`; $("home-ed-n").textContent = `프로젝트 ${projects.length}개`;
   $("tile-pre").textContent = `${presets.length}개`;
@@ -151,7 +150,7 @@ function renderPre() {
   const img = $("s-img"), want = s.previewAsset ? blob(s.previewAsset) : "";
   img.hidden = !want; if (want && img.getAttribute("src") !== want) img.src = want;
   $("s-again").disabled = ["working", "uploading", "queued"].includes(s.status);
-  $("s-share").hidden = !P.shares || s.status !== "done" || !s.presetId || !!s.sharedFrom; $("s-share").classList.toggle("on", !!s.share);
+  $("s-share").hidden = !P.canSave || s.status !== "done" || !s.presetId;
 }
 
 const blob = id => P.fileUrl(id);
@@ -2028,7 +2027,6 @@ async function removeItem(col, d, label, btn, back = "home") {
     if (assets) for (let i = 0; i < ids.length; i += 6) await Promise.all(ids.slice(i, i + 6).map(async id => {
       try { await assets.delete(id); } catch (e) { if (e?.code !== "not_found") failed++; }
       say(`지우는 중 ${++n}/${ids.length}`); }));
-    if (col === "presets" && d.share && P.shares) await P.shares.stop(d.id).catch(() => {});
     await db.doc(col + "/" + d.id).delete();
     location.hash = back;
     toast(failed ? `삭제했습니다 (파일 ${failed}개는 못 지움)` : "삭제했습니다");
@@ -2051,60 +2049,99 @@ async function rename(col, d, field, label) {
 $("p-ren").onclick = () => { const p = projects.find(x => x.id === cur); if (p && db) rename("projects", p, "title", "프로젝트"); };
 $("s-ren").onclick = () => { const s = presets.find(x => x.id === curPre); if (s && db) rename("presets", s, "name", "프리셋"); };
 $("p-del").onclick = () => { const p = projects.find(x => x.id === cur); if (p) removeItem("projects", p, "프로젝트", $("p-del"), "edit"); };
-const shareUrl = code => (P.pageUrl ? P.pageUrl() : location.origin + location.pathname).split("#")[0] + "#sh-" + code;
-$("s-share").onclick = async () => {
-  const s = presets.find(x => x.id === curPre); if (!s || !P.shares) return;
-  const btn = $("s-share"); btn.disabled = true;
-  let code;
-  try { code = (await P.shares.make(s.id)).code; }
-  catch (e) { btn.disabled = false; return toast("공유 링크를 만들지 못했습니다: " + (e.code || e.message)); }
-  btn.disabled = false;
-  const url = shareUrl(code);
-  const v = await sheet({title: "프리셋 공유", text: `'${s.name || "프리셋"}'을(를) 이 링크로 받은 사람은 자기 프리셋 목록에 복사해 쓸 수 있습니다. 다시 분석하거나 이름을 바꾼 뒤에는 공유를 한 번 더 눌러야 새 내용이 링크에 들어갑니다.` + (s.presetPack ? "" : "\n\n이 프리셋은 아직 공유용 파일이 없습니다. 받는 사람이 쓰려면 다시 분석이 한 번 필요합니다."), pre: url, ok: navigator.share ? "보내기" : "링크 복사", seg: [[["keep", "공유 유지"], ["stop", "공유 중지"]]], val: ["keep"]});
-  if (!v) return;
-  if (v[0] === "stop") { try { await P.shares.stop(s.id); toast("공유를 멈췄습니다. 이전 링크는 더 이상 열리지 않습니다"); } catch (e) { toast("멈추지 못했습니다: " + e.message); } return; }
-  if (navigator.share) { try { await navigator.share({title: s.name || "프리셋", text: "프리셋 공유", url}); } catch {} }
-};
-let shareCode = null;
-async function openShare() {
-  const code = shareCode; if (!code || !P.shares || !db) return; shareCode = null;
-  let d;
-  try { d = await P.shares.info(code); } catch (e) { return toast(e.code === "not_found" ? "공유가 끝났거나 없는 링크입니다" : "공유 링크를 열지 못했습니다"); }
-  const mine = presets.find(x => x.sharedFrom === code);
-  if (mine) { location.hash = "s-" + mine.id; return toast("이미 받은 프리셋입니다"); }
-  const ok = await sheet({title: "공유받은 프리셋", text: `'${d.name}'` + (d.summary ? "\n\n" + d.summary : "") + "\n\n내 프리셋 목록에 복사합니다.", ok: "내 프리셋에 추가"});
-  if (!ok) return;
-  try { const r = await P.shares.take(code); location.hash = "s-" + r.sid; toast(r.again ? "이미 받은 프리셋입니다" : "프리셋을 추가했습니다"); }
-  catch (e) { toast(e.code === "own" ? "내가 공유한 프리셋입니다" : e.code === "not_found" ? "공유가 끝났거나 없는 링크입니다" : "추가하지 못했습니다: " + (e.code || e.message)); }
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipMake(files) {
+  const enc = new TextEncoder(), parts = [], dir = []; let off = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), data = f.data, crc = crc32(data), h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x800, true); h.setUint32(14, crc, true);
+    h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true);
+    parts.push(h, name, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x800, true); c.setUint32(16, crc, true);
+    c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    dir.push(c, name); off += 30 + name.length + data.length;
+  }
+  const size = dir.reduce((a, x) => a + x.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...dir, e], {type: "application/zip"});
 }
-const piCode = v => { v = String(v || "").trim(); const m = /#sh-([A-Za-z0-9]+)/.exec(v) || /^([A-Za-z0-9]{10,16})$/.exec(v); return m ? m[1] : null; };
-let piInfo = null;
-function piReset() { piInfo = null; $("pi-card").hidden = true; $("pi-msg").textContent = ""; $("pi-go").textContent = "확인"; $("pi-go").disabled = !piCode($("pi-in").value); }
-$("pi-b").onclick = () => { $("pi-in").value = ""; piReset(); infoModal("pi", true); setTimeout(() => $("pi-in").focus(), 60); };
+async function zipRead(blob) {
+  const b = new Uint8Array(await blob.arrayBuffer()), v = new DataView(b.buffer), dec = new TextDecoder(), out = {};
+  let e = b.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error("not_zip");
+  let p = v.getUint32(e + 16, true);
+  for (let n = v.getUint16(e + 10, true); n > 0; n--) {
+    if (v.getUint32(p, true) !== 0x02014b50) throw new Error("not_zip");
+    const m = v.getUint16(p + 10, true), cs = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), lo = v.getUint32(p + 42, true);
+    const name = dec.decode(b.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+    const ds = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true), raw = b.subarray(ds, ds + cs);
+    if (name.endsWith("/")) continue;
+    out[name] = m === 0 ? raw : m === 8 ? new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()) : null;
+  }
+  return out;
+}
+const safeName = t => String(t || "preset").replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 60) || "preset";
+const extOf = (n, d) => (/\.([A-Za-z0-9]{1,6})$/.exec(n || "") || [0, d])[1];
+$("s-share").onclick = async () => {
+  const s = presets.find(x => x.id === curPre); if (!s) return;
+  if (!s.presetPack?.id) return toast("이 프리셋은 내보낼 파일이 아직 없습니다. 다시 분석을 한 번 하면 내보낼 수 있습니다");
+  const btn = $("s-share"); btn.disabled = true; btn.classList.add("busy");
+  try {
+    const get = async id => { const r = await fetch(blob(id)); if (!r.ok) throw new Error("http_" + r.status); return new Uint8Array(await r.arrayBuffer()); };
+    const files = [], man = {kind: "kirinuki-preset", v: 1, name: s.name || "프리셋", summary: s.summary || "", presetId: s.presetId, foundFonts: s.foundFonts || [], pack: "preset.tar.gz", fonts: [], presetFiles: []};
+    files.push({name: "preset.tar.gz", data: await get(s.presetPack.id)});
+    if (s.previewAsset) { man.preview = "preview.png"; files.push({name: man.preview, data: await get(s.previewAsset)}); }
+    for (const [i, f] of (s.fonts || []).filter(f => f.id).entries()) { const n = `fonts/${i + 1}.${extOf(f.name, "ttf")}`; man.fonts.push({name: f.name, size: f.size || 0, file: n}); files.push({name: n, data: await get(f.id)}); }
+    for (const [i, f] of (s.presetFiles || []).filter(f => f.id).entries()) { const n = `files/${i + 1}.${extOf(f.name, "bin")}`; man.presetFiles.push({name: f.name, ...(f.note ? {note: f.note} : {}), file: n}); files.push({name: n, data: await get(f.id)}); }
+    files.unshift({name: "preset.json", data: new TextEncoder().encode(JSON.stringify(man, null, 2))});
+    await P.save(safeName(s.name) + ".zip", zipMake(files)); toast("프리셋 파일을 저장했습니다");
+  } catch (e) { toast(e?.code === "declined" ? "취소했습니다" : "내보내지 못했습니다: " + (e.code || e.message)); }
+  finally { btn.disabled = false; btn.classList.remove("busy"); }
+};
+async function dropShares() {
+  if (!P.shares) return;
+  for (const s of presets.filter(x => x.share)) { if (dropShares.done?.has(s.id)) continue; (dropShares.done ||= new Set()).add(s.id); P.shares.stop(s.id).catch(() => {}); }
+}
+let piData = null;
+function piReset() { piData = null; $("pi-card").hidden = true; $("pi-msg").textContent = ""; $("pi-go").disabled = true; }
+$("pi-b").onclick = () => { $("pi-in").value = ""; piReset(); infoModal("pi", true); };
 $("pi-x").onclick = () => { infoModal("pi", false); $("pi-b").focus(); };
 $("pi").addEventListener("click", e => { if (e.target === e.currentTarget) infoModal("pi", false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("pi").hidden) infoModal("pi", false); });
-$("pi-in").addEventListener("input", piReset);
-$("pi-in").addEventListener("keydown", e => { if (e.key === "Enter" && !$("pi-go").disabled) $("pi-go").click(); });
+$("pi-in").addEventListener("change", async () => {
+  piReset(); const f = $("pi-in").files[0]; if (!f) return;
+  $("pi-msg").textContent = "파일을 읽는 중";
+  try {
+    const z = await zipRead(f), man = JSON.parse(new TextDecoder().decode(z["preset.json"] || new Uint8Array()) || "{}");
+    if (man.kind !== "kirinuki-preset" || !man.presetId || !z[man.pack]) throw new Error("bad");
+    piData = {man, z};
+    const img = $("pi-img"); img.hidden = !(man.preview && z[man.preview]);
+    if (!img.hidden) img.src = URL.createObjectURL(new Blob([z[man.preview]], {type: "image/png"}));
+    $("pi-name").textContent = man.name || "프리셋"; $("pi-sum").textContent = man.summary || "";
+    $("pi-card").hidden = false; $("pi-msg").textContent = ""; $("pi-go").disabled = false;
+  } catch { $("pi-msg").textContent = "키리누키 프리셋 파일이 아닙니다"; }
+});
 $("pi-go").onclick = async () => {
-  const code = piCode($("pi-in").value), go = $("pi-go"); if (!code || !P.shares || !db) return;
-  go.disabled = true;
-  if (!piInfo || piInfo.code !== code) {
-    $("pi-msg").textContent = "확인하는 중";
-    try { piInfo = {code, ...(await P.shares.info(code))}; }
-    catch (e) { $("pi-msg").textContent = e.code === "not_found" ? "공유가 끝났거나 없는 링크입니다" : "확인하지 못했습니다"; go.disabled = false; return; }
-    const img = $("pi-img"); img.hidden = !piInfo.preview; if (piInfo.preview) img.src = piInfo.preview;
-    $("pi-name").textContent = piInfo.name || "프리셋"; $("pi-sum").textContent = piInfo.summary || ""; $("pi-warn").hidden = !!piInfo.pack;
-    $("pi-card").hidden = false;
-    const mine = presets.find(x => x.sharedFrom === code);
-    $("pi-msg").textContent = mine ? "이미 받은 프리셋입니다" : "";
-    go.textContent = mine ? "열기" : "내 프리셋에 추가"; go.disabled = false; return;
+  if (!piData || !db || !assets) return; const {man, z} = piData, go = $("pi-go"); go.disabled = true;
+  const up = async (n, type, kind) => (await assets.upload(new Blob([z[n]], {type}), upOpts({type, kind}))).id;
+  const made = [];
+  try {
+    $("pi-msg").textContent = "올리는 중";
+    const pack = await up(man.pack, "application/gzip", "etc"); made.push(pack);
+    const prev = man.preview && z[man.preview] ? await up(man.preview, "image/png", "pv") : null; if (prev) made.push(prev);
+    const fonts = []; for (const f of man.fonts || []) if (z[f.file]) { const id = await up(f.file, "font/" + extOf(f.name, "ttf"), "ref"); made.push(id); fonts.push({name: f.name, size: f.size || z[f.file].length, id}); }
+    const pf = []; for (const f of man.presetFiles || []) if (z[f.file]) { const id = await up(f.file, "application/octet-stream", "dl"); made.push(id); pf.push({name: f.name, ...(f.note ? {note: f.note} : {}), id}); }
+    const sid = uid(), now = Date.now();
+    await db.doc("presets/" + sid).set({name: man.name || "프리셋", summary: man.summary || "", presetId: man.presetId, foundFonts: man.foundFonts || [],
+      presetPack: {id: pack, size: z[man.pack].length, at: now}, ...(prev ? {previewAsset: prev} : {}), fonts, presetFiles: pf,
+      prompt: "", refs: [], status: "done", statusText: "불러온 프리셋", imported: true, createdAt: now, updatedAt: now});
+    infoModal("pi", false); location.hash = "s-" + sid; toast("프리셋을 불러왔습니다");
+  } catch (e) {
+    for (const id of made) assets.delete(id).catch(() => {});
+    $("pi-msg").textContent = "불러오지 못했습니다: " + (e.code || e.message); go.disabled = false;
   }
-  const mine = presets.find(x => x.sharedFrom === code);
-  if (mine) { infoModal("pi", false); location.hash = "s-" + mine.id; return; }
-  $("pi-msg").textContent = "추가하는 중";
-  try { const r = await P.shares.take(code); infoModal("pi", false); location.hash = "s-" + r.sid; toast(r.again ? "이미 받은 프리셋입니다" : "프리셋을 추가했습니다"); }
-  catch (e) { $("pi-msg").textContent = e.code === "own" ? "내가 공유한 프리셋입니다" : e.code === "not_found" ? "공유가 끝났거나 없는 링크입니다" : "추가하지 못했습니다: " + (e.code || e.message); go.disabled = false; }
 };
 $("s-del").onclick = () => { const s = presets.find(x => x.id === curPre); if (s) removeItem("presets", s, "프리셋", $("s-del"), "presets"); };
 
@@ -2871,7 +2908,7 @@ route();
     projects = s.docs.map(d => ({id: d.id, ...d.data()})).filter(p => p.source || !(p.sid || p.request || presets.some(x => x.id === p.id))); render();
   }, e => { clearTimeout(timer); $("conn").textContent = "오류"; $("conn").className = "pill err"; console.warn(e); });
   db.collection("presets").orderBy("updatedAt", "desc").limit(100).onSnapshot(s => {
-    presets = s.docs.map(d => ({id: d.id, ...d.data()})); render(); if (shareCode) openShare();
+    presets = s.docs.map(d => ({id: d.id, ...d.data()})); render(); dropShares();
   }, e => console.warn(e));
   if (hFindQueued) { hFindQueued = null; hFind(); }
   db.collection("requests").orderBy("createdAt", "desc").limit(30).onSnapshot(s => {
