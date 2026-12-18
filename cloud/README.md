@@ -18,7 +18,7 @@ The phone has no PC behind it. A Claude Code cloud session is the worker; the mo
 | `presets/<sid>` | page + session | `name, prompt, refs [{name, size, type, pieces}], more [{text, at}], status, statusText, updatedAt, summary, previewAsset, presetId, presetPack {id, size, at}, imported` (presetId = folder under `presets/` once made; presetPack = that folder as tar.gz; imported = loaded from a preset .zip another account exported) |
 | `models/<model>__<file>` | page + session | `model, file, size, pieces [{id, size}], done, taken [ids], freed [ids]` (resumable upload of the faster-whisper files; the asset store holds 1 GiB in all, so the session copies pieces out into `~/models/<model>/<file>.part`, lists them in `taken`, and the page deletes them before it resumes - `freed`) |
 | `highlights/<hid>` | page + session | `title, vod (CHZZK video number), from, to (percent of the VOD), prompt, status, statusText, updatedAt, items [{t, lv, big, small, text, hot}], heat [chat count per bin]` |
-| `requests/<rid>` | page | `pid | sid | hid, kind (new / reedit / render / preset / model / highlight), state (pending / taken / done / error), prompt, notes, capEdits [{i, text}], preset (reedit only, optional), media (reedit only, optional: sources added from the edit prompt tab, same shape as project `media` plus `added`)`; the page deletes done / error requests 30 days after `updatedAt` |
+| `requests/<rid>` | page | `pid | sid | hid, kind (new / reedit / render / preset / model / highlight), state (uploading / pending / taken / done / error; uploading = the page is still sending files, `log` holds its upload steps - never pick one up), prompt, notes, capEdits [{i, text}], preset (reedit only, optional), media (reedit only, optional: sources added from the edit prompt tab, same shape as project `media` plus `added`)`; the page deletes done / error requests 30 days after `updatedAt` |
 
 `status`: queued, uploading, working, preview, rendering, done, error. The page shows `statusText` as is (Korean).
 `source`: `{kind: "url", url}` or `{kind: "upload", name, size, type, pieces: [{id, enc: raw | b64, size}]}`.
@@ -242,6 +242,10 @@ last 30 requests. So for **every** request kind:
    tapping a log card shows that list, newest on top. Update `progress` at each real step (e.g. "원본 받는 중", "전사 중", "자막 만드는 중", "미리보기 올리는 중") - a few
    writes per job, not per second. Keep the target doc's `status` / `statusText` too (chips there spin while
    status is queued / uploading / working / rendering).
+   Preset analysis (kind preset, 2026-12-18) logs the same way, since the page only shows the request log: append one
+   line per stage - 참고 영상 받는 중 (N/M), 분석 중 N/M (one line per reference, or per 5 when there are 20+), 디자인 정리,
+   프리셋 파일 작성, 미리보기 만드는 중, 프리셋 파일 저장 (presetpack) - and keep `progress` on the current one. The page
+   writes the upload part itself (start, every 10 %, done or failed) into the same `log`, so read and append, never overwrite.
 3. End with `state: "done"` (or `"error"` plus `error: "<Korean reason and what to do>"`).
 4. Interrupted runs (2026-12-14): the same heartbeat, `stages` checkpoints, work-pack saves and resume rules as
    cloud/ROUTINE.md step 5. The page re-fires the trigger for a request that is `taken` (or sent / queued and

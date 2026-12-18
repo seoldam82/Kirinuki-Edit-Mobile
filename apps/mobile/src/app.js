@@ -1232,7 +1232,16 @@ function fillPresetOpts() {
 function fillPresetSelect() { fillPresetOpts(); paintNBp(); }
 
 let jobs = [];
-const BUSY = new Set(["pending", "taken"]);
+const BUSY = new Set(["pending", "taken", "uploading"]);
+const UP_STALL = 3 * 6e4, upStalled = r => r.state === "uploading" && Date.now() - (r.updatedAt || r.createdAt || 0) > UP_STALL;
+function upLog(rid, first, extra) {
+  const log = [], ref = db.doc("requests/" + rid); let last = -1, wrote = 0;
+  const w = (text, more, keep) => { const t = Date.now(); wrote = t; if (!keep) { log.push({at: t, text}); if (log.length > 60) log.shift(); }
+    return ref.update({...(keep ? {} : {log: [...log]}), progress: text, updatedAt: t, ...(more || {})}).catch(() => {}); };
+  log.push({at: Date.now(), text: first}); wrote = Date.now();
+  return {start: () => ref.set({state: "uploading", progress: first, log: [...log], createdAt: wrote, updatedAt: wrote, ...extra}), w,
+    pct: (p, text) => { const k = Math.min(10, Math.floor(p * 10)); if (k > last) { last = k; if (k > 0) return w(text); } else if (Date.now() - wrote > 3e4) return w(text, null, true); }};
+}
 const JOB_KIND = r => r.kind === "highlight" ? (r.step === "download" ? "구간 다운로드" : "하이라이트 추출")
   : ({new: "첫 편집", reedit: "재편집", render: "렌더", preset: "스타일 분석", model: "모델", search: "검색", upscale: "4K 업스케일"})[r.kind] || r.kind;
 function jobTarget(r) {
@@ -1483,17 +1492,17 @@ function renderJobs() {
   try { renderJobs0(); } finally { jobs = all; }
 }
 function renderJobs0() {
-  const active = jobs.filter(r => BUSY.has(r.state)), failed = jobs.filter(r => r.state === "pending" && String(r.wake || "").startsWith("failed"));
+  const active = jobs.filter(r => BUSY.has(r.state) && !upStalled(r)), failed = jobs.filter(r => r.state === "pending" && String(r.wake || "").startsWith("failed"));
   const b = $("jobs"); b.dataset.busy = active.length ? "1" : ""; b.dataset.bad = failed.length ? "1" : "";
   $("jobs-n").textContent = failed.length ? `실패 ${failed.length}` : active.length ? `처리 ${active.length}` : "로그";
   if ($("joblog").hidden) return;
   const box = $("job-list"); box.replaceChildren();
   if (!jobs.length) { box.append(el("div", "none", "아직 요청이 없습니다.")); return; }
   for (const r of jobs) {
-    const [name, go] = jobTarget(r), row = el("div", "job"), busy = BUSY.has(r.state), bad = String(r.wake || "").startsWith("failed") && r.state === "pending";
+    const stall = upStalled(r), [name, go] = jobTarget(r), row = el("div", "job"), busy = BUSY.has(r.state) && !stall, bad = stall || String(r.wake || "").startsWith("failed") && r.state === "pending";
     row.dataset.s = bad ? "bad" : r.state || "pending";
     const top = el("div", "jt"); top.append(el("b", null, JOB_KIND(r)), el("span", null, name), el("em", null, ago(r.updatedAt || r.createdAt)));
-    const st = el("p", "js", bad ? "세션에 보내지 못했습니다" : r.state === "error" ? (r.error || "오류") : r.state === "done" ? "완료"
+    const st = el("p", "js", stall ? "업로드가 멈췄습니다 · 화면이 꺼졌거나 앱을 나갔습니다. 프리셋 화면에서 다시 올려 주세요" : bad ? "세션에 보내지 못했습니다" : r.state === "error" ? (r.error || "오류") : r.state === "done" ? "완료"
       : r.progress ? r.progress + (busy ? stepFor(r) : "") : (r.state === "taken" ? "처리 중" : r.wake === "queued" ? "대기열 · 진행 중인 세션이 끝나면 처리" : r.wake === "sent" ? "세션이 받을 때까지 대기" : "보내는 중"));
     row.append(top, st);
     if (openJobs.has(r.id)) { row.classList.add("open");
@@ -1502,7 +1511,7 @@ function renderJobs0() {
     row.onclick = e => { if (e.target.closest("button")) return; openJobs.has(r.id) ? openJobs.delete(r.id) : openJobs.add(r.id); renderJobs(); };
     const acts = el("div", "ja");
     if (go) { const o = el("button", "ghost", "열기"); o.onclick = () => { closeLog(); location.hash = go; }; acts.append(o); }
-    if (bad || (r.state === "pending" && Date.now() - (r.createdAt || 0) > 5 * 60e3)) {
+    if ((bad && !stall) || (r.state === "pending" && Date.now() - (r.wokeAt || r.createdAt || 0) > 5 * 60e3)) {
       const w = el("button", "primary", "다시 보내기"); w.onclick = async () => { w.disabled = true; await wake(r.id, r.kind); w.disabled = false; }; acts.append(w); }
     if (acts.children.length) row.append(acts);
     box.append(row);
@@ -2178,15 +2187,19 @@ $("a-go").onclick = async () => {
   if (!name) return toast("프리셋 이름을 적어 주세요");
   if (!fs.length && !links.length) return toast("참고 파일이나 드라이브 링크를 넣어 주세요");
   const sid = anaRetry || uid(), total = [...fs, ...ff].reduce((a, f) => a + f.size, 0); let before = 0; anaRetry = sid;
+  const rid = uid(), mb = d => `${(d / MiB).toFixed(0)} / ${(total / MiB).toFixed(0)} MB`, L = upLog(rid, fs.length || ff.length ? `참고 파일 ${fs.length + ff.length}개 올리기 시작 · ${(total / MiB).toFixed(0)} MB` : "드라이브 링크 보내는 중", {kind: "preset", sid, ...(links.length ? {links} : {})});
   $("a-go").disabled = true; $("a-up").hidden = false;
   let lock = null; try { lock = await navigator.wakeLock?.request("screen"); } catch {}
   try {
     await db.doc("presets/" + sid).set({name, prompt, refs: [], status: "uploading", statusText: "참고 영상 올리는 중", createdAt: Date.now(), updatedAt: Date.now()});
+    await L.start();
     const refs = [];
-    for (const f of fs) {
+    for (const [i, f] of fs.entries()) {
       const pieces = await uploadPieces(f, "ref", r => { const d = before + f.size * r; $("a-bar").style.width = (d / total * 100).toFixed(0) + "%";
-        $("a-txt").textContent = `${f.name} · 전체 ${(d / MiB).toFixed(1)} / ${(total / MiB).toFixed(1)} MB`; });
+        $("a-txt").textContent = `${f.name} · 전체 ${(d / MiB).toFixed(1)} / ${(total / MiB).toFixed(1)} MB`;
+        L.pct(d / total, `참고 영상 올리는 중 ${Math.floor(d / total * 100)}% · ${i + 1}/${fs.length}개 · ${mb(d)}`); });
       refs.push({name: `참고 ${refs.length + 1}.${(f.name.split(".").pop() || "mp4").toLowerCase()}`, size: f.size, type: f.type, pieces}); before += f.size;
+      await db.doc("presets/" + sid).update({refs, statusText: `참고 영상 올리는 중 ${i + 1}/${fs.length}`, updatedAt: Date.now()});
     }
     const fonts = [];
     for (const f of ff) {
@@ -2199,10 +2212,11 @@ $("a-go").onclick = async () => {
     $("a-up").hidden = true; $("a-files").value = $("a-fonts").value = ""; $("a-file-list").replaceChildren(); $("a-font-list").replaceChildren(); $("a-name").value = $("a-prompt").value = ""; linkL.a = []; drawLinks2("a");
     anaRetry = null;
     location.hash = "s-" + sid;
-    const rid = uid(); await db.doc("requests/" + rid).set({kind: "preset", sid, ...(links.length ? {links} : {}), state: "pending", createdAt: Date.now()});
+    await L.w("업로드 완료 · 분석 대기", {state: "pending"});
     await wake(rid, "preset");
   } catch (e) {
     $("a-txt").textContent = "실패: " + (e.code || e.message || "") + ". 그대로 다시 누르면 같은 프리셋으로 다시 올립니다.";
+    await L.w("업로드 실패", {state: "error", error: "업로드 실패 (" + (e.code || e.message || "") + ") · 같은 화면에서 다시 누르면 다시 올립니다"});
     try { await db.doc("presets/" + sid).update({status: "error", statusText: "업로드 실패", updatedAt: Date.now()}); } catch {}
   } finally { $("a-go").disabled = false; try { await lock?.release(); } catch {} }
 };
@@ -2224,11 +2238,16 @@ $("s-again").onclick = async () => {
   $("s-again").disabled = true;
   let lock = null; try { lock = await within(navigator.wakeLock?.request("screen"), 2000); } catch {}
   await trace("올리기 시작");
+  let L = null;
   try {
     const refs = [...(s.refs || [])], fonts = [...(s.fonts || [])], at = Date.now();
-    for (const f of fs) {
+    const rid = uid(), mb = d => `${(d / MiB).toFixed(0)} / ${(total / MiB).toFixed(0)} MB`;
+    L = upLog(rid, fs.length || ff.length ? `추가 파일 ${fs.length + ff.length}개 올리기 시작 · ${(total / MiB).toFixed(0)} MB` : "다시 분석 요청", {kind: "preset", sid: s.id, more: text, added: [...fs, ...ff].map(f => f.name), ...(links.length ? {links} : {})});
+    await L.start();
+    for (const [i, f] of fs.entries()) {
       const pieces = await uploadPieces(f, "ref", r => { const d = before + f.size * r; $("s-bar").style.width = (d / total * 100).toFixed(0) + "%";
-        $("s-txt").textContent = `${f.name} · 전체 ${(d / MiB).toFixed(1)} / ${(total / MiB).toFixed(1)} MB`; });
+        $("s-txt").textContent = `${f.name} · 전체 ${(d / MiB).toFixed(1)} / ${(total / MiB).toFixed(1)} MB`;
+        L.pct(d / total, `참고 영상 올리는 중 ${Math.floor(d / total * 100)}% · ${i + 1}/${fs.length}개 · ${mb(d)}`); });
       refs.push({name: `참고 ${refs.length + 1}.${(f.name.split(".").pop() || "mp4").toLowerCase()}`, size: f.size, type: f.type, pieces, added: at}); before += f.size;
       await db.doc("presets/" + s.id).update({refs, updatedAt: Date.now()});
       await trace(f.name + " 올림", {pieces: pieces.length});
@@ -2237,11 +2256,12 @@ $("s-again").onclick = async () => {
     const nl = refs.filter(r => r.link).length; links.forEach((_, k) => refs.push({name: "드라이브 " + (nl + k + 1), link: true, added: at}));
     const more = text ? [...(s.more || []), {text, at}] : (s.more || []);
     await db.doc("presets/" + s.id).update({refs, fonts, more, status: "queued", statusText: "다시 분석 대기", updatedAt: Date.now()});
-    const rid = uid(); await db.doc("requests/" + rid).set({kind: "preset", sid: s.id, more: text, added: [...fs, ...ff].map(f => f.name), ...(links.length ? {links} : {}), state: "pending", createdAt: Date.now()});
+    await L.w(fs.length || ff.length ? "업로드 완료 · 분석 대기" : "분석 대기", {state: "pending"});
     $("s-more").value = ""; linkL.s = []; drawLinks2("s"); $("s-files").value = $("s-add-fonts").value = ""; $("s-file-list").replaceChildren(); $("s-font-list").replaceChildren(); $("s-up").hidden = true;
     await wake(rid, "preset");
     await trace("보냈습니다");
-  } catch (e) { await trace("실패: " + (e?.code || e?.message || String(e)), {err: String(e?.code || e?.message || e)}); toast("보내지 못했습니다: " + (e?.code || e?.message)); }
+  } catch (e) { await L?.w("업로드 실패", {state: "error", error: "업로드 실패 (" + (e?.code || e?.message || "") + ") · 다시 올려 주세요"});
+    await trace("실패: " + (e?.code || e?.message || String(e)), {err: String(e?.code || e?.message || e)}); toast("보내지 못했습니다: " + (e?.code || e?.message)); }
   finally { $("s-again").disabled = false; try { await lock?.release(); } catch {} }
 };
 async function saveAsset(f) {
