@@ -47,7 +47,11 @@ pieces [{id, size}]}}` (VOD seconds everywhere).
 **step "find"** (also `more` on a re-run):
 1. `status: working`, Korean `statusText` per step. Range = from..to percent of `duration`
    (`api.chzzk.naver.com/service/v2/videos/<vod>`).
-2. Chat + score: run the highlight scoring script (details are private).
+2. Chat + score: **`python cloud/highlight_find.py <vod> --from <from> --to <to> [--transcript <words.json>]`**.
+   Output `{heat (<= 300), items [{id, s, e, level, wf, wi, bonus, situ, title, why, samples, ps, pe, score}]}`; `level` is
+   0-10 and `score.raw` keeps each span's total - when `more` adds spans to a doc, rescale every item's level over the doc's
+   `score.raw` the same way the script does. `why` names only the situation type ("상황 자료 47형 · ...") - never a source.
+   Scoring details are in the private notes (KE-M/docs/highlight_score.md); do not write them in public files or the page.
 3. Audio (playback API or yt-dlp; not tested here yet). Transcribe only the candidate spans (+-30 s) once (faster-whisper,
    no VAD), then re-run step 2 with `--chats <saved> --transcript` so the streamer-reaction bonus and the transcript
    cues (되묻기 "…다고요?", 반복 words, 고함 "!!") count.

@@ -2772,15 +2772,10 @@ function infoModal(id, open) {
   if (matchMedia("(prefers-reduced-motion:reduce)").matches) return done();
   m.classList.add("out"); m._t = setTimeout(done, 240);
 }
-const hlInfo = open => infoModal("hd-info", open);
 $("ana-info-b").onclick = () => infoModal("ana-info", true);
 $("ana-info-x").onclick = () => { infoModal("ana-info", false); $("ana-info-b").focus(); };
 $("ana-info").addEventListener("click", e => { if (e.target === e.currentTarget) infoModal("ana-info", false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("ana-info").hidden) infoModal("ana-info", false); });
-$("hd-info-b").onclick = () => hlInfo(true);
-$("hd-info-x").onclick = () => { hlInfo(false); $("hd-info-b").focus(); };
-$("hd-info").addEventListener("click", e => { if (e.target === e.currentTarget) hlInfo(false); });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("hd-info").hidden) hlInfo(false); });
 $("hd-n").onchange = () => { hlN = +$("hd-n").value; hlPage = 1; try { localStorage.setItem("hl-n", String(hlN)); } catch {} renderHl(true); };
 $("hd-back").onclick = () => { hlVid.pause(); location.hash = "hl"; };
 $("hd-again").onclick = async () => {
