@@ -1239,8 +1239,10 @@ function upLog(rid, first, extra) {
   const w = (text, more, keep) => { const t = Date.now(); wrote = t; if (!keep) { log.push({at: t, text}); if (log.length > 60) log.shift(); }
     return ref.update({...(keep ? {} : {log: [...log]}), progress: text, updatedAt: t, ...(more || {})}).catch(() => {}); };
   log.push({at: Date.now(), text: first}); wrote = Date.now();
-  return {start: () => ref.set({state: "uploading", progress: first, log: [...log], createdAt: wrote, updatedAt: wrote, ...extra}), w,
-    pct: (p, text) => { const k = Math.min(10, Math.floor(p * 10)); if (k > last) { last = k; if (k > 0) return w(text); } else if (Date.now() - wrote > 3e4) return w(text, null, true); }};
+  let now = first, beat = 0, dead = false;
+  const w2 = (text, more, keep) => { if (dead) return; if (more && more.state && more.state !== "uploading") { dead = true; clearInterval(beat); } return w(text, more, keep); };
+  return {start: () => { beat = setInterval(() => { if (Date.now() - wrote > 2e4) w(now, null, true); }, 2e4); return ref.set({state: "uploading", progress: first, log: [...log], createdAt: wrote, updatedAt: wrote, ...extra}); }, w: w2,
+    pct: (p, text) => { if (dead) return; now = text; const k = Math.min(10, Math.floor(p * 10)); if (k > last) { last = k; if (k > 0) return w(text); } }};
 }
 const JOB_KIND = r => r.kind === "highlight" ? (r.step === "download" ? "구간 다운로드" : "하이라이트 추출")
   : ({new: "첫 편집", reedit: "재편집", render: "렌더", preset: "스타일 분석", model: "모델", search: "검색", upscale: "4K 업스케일"})[r.kind] || r.kind;
@@ -1784,22 +1786,22 @@ for (const px of ["a", "s"]) {
 const toB64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
 
 async function pool(items, n, fn) {
-  let next = 0; const run = async () => { while (next < items.length) { const i = next++; await fn(items[i], i); } };
+  let next = 0; const run = async () => { while (next < items.length) { const i = next++; try { await fn(items[i], i); } catch (e) { next = items.length; throw e; } } };
   await Promise.all(Array.from({length: Math.min(n, items.length)}, run));
 }
 const UP_N = () => P.name === "web" ? 4 : 1;
 async function uploadPieces(file, kind, prog, save, prev) {
   const out = [...(prev?.pieces || [])]; let off = out.reduce((a, x) => a + x.size, 0), enc = prev?.enc || "raw";
-  const RAW = P.name === "web" ? 95 * MiB : 19 * MiB;
+  const RAW = P.name === "web" ? 32 * MiB : 19 * MiB;
   if (!out.length && file.size <= (P.name === "web" ? RAW : 20 * MiB - 4096)) {
-    const r = await put(file, {type: typeOf(file), kind}); prog(1);
+    const r = await put(file, {type: typeOf(file), kind, progress: f => prog(f)}); prog(1);
     return [{id: r.id, enc: "raw", size: file.size}];
   }
   while (off < file.size) {
     const part = file.slice(off, off + (enc === "raw" ? RAW : 14 * MiB));
     try {
       const r = enc === "raw"
-        ? await put(new Blob([part], {type: "video/mp4"}), {type: "video/mp4", kind})
+        ? await put(new Blob([part], {type: "video/mp4"}), {type: "video/mp4", kind, progress: f => prog((off + part.size * f) / file.size)})
         : await put(new Blob([await toB64(part)], {type: "text/plain"}), {type: "text/plain", kind});
       out.push({id: r.id, enc, size: part.size}); off += part.size; prog(off / file.size);
       if (save) await save(out, enc);

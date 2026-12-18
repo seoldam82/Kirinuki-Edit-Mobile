@@ -19,8 +19,18 @@ const P = {
         const type = opts.type || blob.type || "application/octet-stream";
         const r = await this._api("/api/files", {method: "POST", body: JSON.stringify({type, size: blob.size, kind: opts.kind})});
         const {id, putUrl} = await r.json();
-        const up = await fetch(putUrl, {method: "PUT", headers: {"content-type": type}, body: blob});
-        if (!up.ok) throw Object.assign(new Error("upload"), {code: "store_unavailable"});
+        try {
+          await new Promise((ok, no) => {
+            const x = new XMLHttpRequest(); let last = Date.now(), dog = 0;
+            const fail = (m, code) => { clearInterval(dog); no(Object.assign(new Error(m), {code})); };
+            x.open("PUT", putUrl); x.setRequestHeader("content-type", type);
+            x.upload.onprogress = e => { last = Date.now(); opts.progress?.(e.loaded / (e.total || blob.size)); };
+            x.onload = () => { clearInterval(dog); x.status >= 200 && x.status < 300 ? ok() : fail("upload", "store_unavailable"); };
+            x.onerror = () => fail("network error", "network"); x.onabort = () => fail("network stalled", "stalled");
+            dog = setInterval(() => { if (Date.now() - last > 45e3) x.abort(); }, 5e3);
+            x.send(blob);
+          });
+        } catch (e) { this.files.delete(id).catch(() => {}); throw e; }
         return {id, url: this.fileUrl(id), sizeBytes: blob.size, contentType: type};
       },
       delete: async id => { await this._api("/api/files?id=" + encodeURIComponent(id), {method: "DELETE"}); },
