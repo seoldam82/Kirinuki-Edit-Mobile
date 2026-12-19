@@ -2148,14 +2148,21 @@ $("s-share").onclick = async () => {
   if (!s.presetPack?.id) return toast("이 프리셋은 내보낼 파일이 아직 없습니다. 다시 분석을 한 번 하면 내보낼 수 있습니다");
   const btn = $("s-share"); btn.disabled = true; btn.classList.add("busy");
   try {
-    const get = async id => { const r = await fetch(blob(id)); if (!r.ok) throw new Error("http_" + r.status); return new Uint8Array(await r.arrayBuffer()); };
-    const files = [], man = {kind: "kirinuki-preset", v: 1, name: s.name || "프리셋", summary: s.summary || "", presetId: s.presetId, foundFonts: s.foundFonts || [], pack: "preset.tar.gz", fonts: [], presetFiles: []};
-    files.push({name: "preset.tar.gz", data: await get(s.presetPack.id)});
-    if (s.previewAsset) { man.preview = "preview.png"; files.push({name: man.preview, data: await get(s.previewAsset)}); }
-    for (const [i, f] of (s.fonts || []).filter(f => f.id).entries()) { const n = `fonts/${i + 1}.${extOf(f.name, "ttf")}`; man.fonts.push({name: f.name, size: f.size || 0, file: n}); files.push({name: n, data: await get(f.id)}); }
-    for (const [i, f] of (s.presetFiles || []).filter(f => f.id).entries()) { const n = `files/${i + 1}.${extOf(f.name, "bin")}`; man.presetFiles.push({name: f.name, ...(f.note ? {note: f.note} : {}), file: n}); files.push({name: n, data: await get(f.id)}); }
+    const get = async (id, label) => { let last;
+      for (let i = 0; i < 3; i++) {
+        try { const r = await fetch(blob(id), {cache: "no-store"}); if (!r.ok) throw new Error("http_" + r.status); return new Uint8Array(await r.arrayBuffer()); }
+        catch (e) { last = e; if (String(e.message).startsWith("http_4")) break; await new Promise(ok => setTimeout(ok, 1500 * (i + 1))); }
+      }
+      throw Object.assign(new Error(`${label}: ${last?.message || "받지 못함"}`), {part: label}); };
+    const opt = async (id, label) => { try { return await get(id, label); } catch { skipped.push(label); return null; } };
+    const files = [], skipped = [], man = {kind: "kirinuki-preset", v: 1, name: s.name || "프리셋", summary: s.summary || "", presetId: s.presetId, foundFonts: s.foundFonts || [], pack: "preset.tar.gz", fonts: [], presetFiles: []};
+    files.push({name: "preset.tar.gz", data: await get(s.presetPack.id, "프리셋 본체")});
+    if (s.previewAsset) { const d = await opt(s.previewAsset, "미리보기 그림"); if (d) { man.preview = "preview.png"; files.push({name: man.preview, data: d}); } }
+    for (const [i, f] of (s.fonts || []).filter(f => f.id).entries()) { const d = await opt(f.id, `폰트 ${f.name || i + 1}`); if (!d) continue; const n = `fonts/${i + 1}.${extOf(f.name, "ttf")}`; man.fonts.push({name: f.name, size: f.size || 0, file: n}); files.push({name: n, data: d}); }
+    for (const [i, f] of (s.presetFiles || []).filter(f => f.id).entries()) { const d = await opt(f.id, `파일 ${f.name || i + 1}`); if (!d) continue; const n = `files/${i + 1}.${extOf(f.name, "bin")}`; man.presetFiles.push({name: f.name, ...(f.note ? {note: f.note} : {}), file: n}); files.push({name: n, data: d}); }
     files.unshift({name: "preset.json", data: new TextEncoder().encode(JSON.stringify(man, null, 2))});
-    await P.save(safeName(s.name) + ".zip", zipMake(files)); toast("프리셋 파일을 저장했습니다");
+    await P.save(safeName(s.name) + ".zip", zipMake(files));
+    toast(skipped.length ? `프리셋 파일을 저장했습니다 · 받지 못해 뺀 것: ${skipped.join(", ")}` : "프리셋 파일을 저장했습니다");
   } catch (e) { toast(e?.code === "declined" ? "취소했습니다" : "내보내지 못했습니다: " + (e.code || e.message)); }
   finally { btn.disabled = false; btn.classList.remove("busy"); }
 };
