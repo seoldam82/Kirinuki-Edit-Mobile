@@ -74,32 +74,38 @@ def grab(src, t, path, w=960):
 
 
 def ocr(src, path, every=3.0):
-    import easyocr, cv2
+    import easyocr, cv2, torch
+    torch.set_num_threads(int(os.environ.get("OCR_THREADS", "1")))
     rd = easyocr.Reader(["ko", "en"], gpu=False, verbose=False)
     d = json.load(open(path)); m = d["meta"]; mo = d.get("motion") or {}
-    read = lambda img: [(r[1], float(r[2]), r[0]) for r in rd.readtext(img) if float(r[2]) > 0.25 and r[1].strip()]
+    read = lambda img, cs: [(r[1], float(r[2]), r[0]) for r in rd.readtext(img, canvas_size=cs, mag_ratio=1.0) if float(r[2]) > 0.25 and r[1].strip()]
+    same = lambda a, b: b is not None and a.shape == b.shape and float(cv2.absdiff(a, b).mean()) < 2.5
+    b0, b1 = (mo.get("band") or [0.62, 0.98])
     with tempfile.TemporaryDirectory() as tmp:
-        f = os.path.join(tmp, "f.png")
+        f = os.path.join(tmp, "f.png"); prev, last = None, ""
         for l in mo.get("lines") or []:
-            if "text" in l or not grab(src, l["t"] + min(0.3, (l.get("sec") or 0.6) / 2), f):
+            if not grab(src, l["t"] + min(0.3, (l.get("sec") or 0.6) / 2), f, 960):
                 continue
-            img = cv2.imread(f); H = img.shape[0]
-            y0, y1 = int(max(0, (l["y"] - l["h"] * 1.1) * H)), int(min(H, (l["y"] + l["h"] * 1.1) * H))
-            l["text"] = " ".join(t for t, c, b in read(img[y0:y1])); os.remove(f)
-        texts = []
-        k = 0.5
+            img = cv2.imread(f); H = img.shape[0]; crop = img[int(b0 * H):int(b1 * H)]
+            if not same(crop, prev):
+                last = " ".join(t for t, c, b in sorted(read(crop, 960), key=lambda r: (round(r[2][0][1] / 40), r[2][0][0])))
+            l["text"] = last; prev = crop; os.remove(f)
+        texts, prev, k = [], None, 0.5
         while k < m["sec"]:
             if grab(src, k, f, 640):
                 img = cv2.imread(f); H, W = img.shape[:2]
-                for t, c, b in read(img):
-                    xs, ys = [p[0] for p in b], [p[1] for p in b]
-                    texts.append({"t": round(k, 1), "text": t, "x": round(min(xs) / W, 3), "y": round(min(ys) / H, 3),
-                                  "w": round((max(xs) - min(xs)) / W, 3), "h": round((max(ys) - min(ys)) / H, 3), "c": round(c, 2)})
-                os.remove(f)
+                if same(img, prev):
+                    texts += [{**x, "t": round(k, 1)} for x in texts if x["t"] == round(k - every, 1)]
+                else:
+                    for t, c, b in read(img, 640):
+                        xs, ys = [p[0] for p in b], [p[1] for p in b]
+                        texts.append({"t": round(k, 1), "text": t, "x": round(min(xs) / W, 3), "y": round(min(ys) / H, 3),
+                                      "w": round((max(xs) - min(xs)) / W, 3), "h": round((max(ys) - min(ys)) / H, 3), "c": round(c, 2)})
+                prev = img; os.remove(f)
             k += every
     d["texts"] = texts; d["ocrAt"] = int(time.time() * 1000)
     json.dump(d, open(path, "w"), ensure_ascii=False)
-    print(json.dumps({"lines": sum(1 for l in mo.get("lines") or [] if l.get("text")), "texts": len(texts)}))
+    print(json.dumps({"lines": sum(1 for l in mo.get("lines") or [] if l.get("text")), "of": len(mo.get("lines") or []), "texts": len(texts)}))
 
 
 def md(docs):
