@@ -138,6 +138,7 @@ function renderPre() {
   $("s-refs").textContent = lines(s.refs) || "없음";
   $("s-fonts").textContent = lines([...(s.fonts || []), ...(s.foundFonts || [])]) || "없음 (지시에 적힌 폰트는 Claude가 알아서 찾아 받습니다)";
   $("s-sum-box").hidden = !s.summary; $("s-sum").textContent = s.summary || "";
+  paintPresetJson(s);
   const files = s.presetFiles || [], dl = $("s-dl");
   $("s-dl-box").hidden = !files.length;
   if (dl.dataset.sig !== JSON.stringify(files)) {
@@ -154,6 +155,44 @@ function renderPre() {
 }
 
 const blob = id => P.fileUrl(id);
+const presetJson = new Map();
+async function untarFile(gz, want) {
+  const b = new Uint8Array(await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()), dec = new TextDecoder();
+  const str = (o, n) => dec.decode(b.subarray(o, o + n)).replace(/\0.*$/s, "");
+  for (let o = 0; o + 512 <= b.length;) {
+    const name = str(o, 100); if (!name) break;
+    const pre = str(o + 345, 155), size = parseInt(str(o + 124, 12).trim() || "0", 8), full = (pre ? pre + "/" : "") + name;
+    if (full.replace(/^\.\//, "") === want) return dec.decode(b.subarray(o + 512, o + 512 + size));
+    o += 512 + Math.ceil(size / 512) * 512;
+  }
+  return null;
+}
+function loadPresetJson(id) {
+  if (presetJson.has(id)) return presetJson.get(id);
+  const job = (async () => {
+    const r = await fetch(blob(id), {cache: "no-store"}); if (!r.ok) throw new Error("http_" + r.status);
+    const t = await untarFile(await r.arrayBuffer(), "preset.json"); if (t == null) throw new Error("preset.json 없음");
+    try { return JSON.stringify(JSON.parse(t), null, 2); } catch { return t; }
+  })().then(text => ({text}), e => ({error: e.message || String(e)}));
+  presetJson.set(id, job); job.then(v => { presetJson.set(id, v); if (presets.find(x => x.id === curPre)?.presetPack?.id === id) renderPre(); });
+  return job;
+}
+function paintPresetJson(s) {
+  const id = s.presetPack?.id, box = $("s-json-box"); box.hidden = !id; if (!id) return;
+  const v = presetJson.get(id) || (loadPresetJson(id), null), st = v && !(v instanceof Promise) ? v : null;
+  const pv = $("s-json-pv"), more = $("s-json-more"), btn = $("pj-b");
+  btn.disabled = !st?.text;
+  if (!st) { pv.textContent = "불러오는 중…"; more.textContent = ""; return; }
+  if (st.error) { pv.textContent = "불러오지 못했습니다: " + st.error; more.textContent = ""; presetJson.delete(id); return; }
+  const lines = st.text.split("\n"); pv.textContent = lines.slice(0, 8).join("\n");
+  more.textContent = `눌러서 전체 보기 · ${lines.length}줄`;
+}
+$("pj-b").onclick = () => { const s = presets.find(x => x.id === curPre), v = s && presetJson.get(s.presetPack?.id); if (!v?.text) return;
+  $("pj-pre").textContent = v.text; $("pj-pre").scrollTop = 0; infoModal("pj", true); };
+$("pj-x").onclick = () => { infoModal("pj", false); $("pj-b").focus(); };
+$("pj").addEventListener("click", e => { if (e.target === e.currentTarget) infoModal("pj", false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("pj").hidden) infoModal("pj", false); });
+$("pj-copy").onclick = () => copyText($("pj-pre").textContent);
 const ICON = n => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
 function renderProj() {
   const p = projects.find(x => x.id === cur);

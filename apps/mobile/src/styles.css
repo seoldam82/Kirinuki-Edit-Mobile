@@ -554,3 +554,8 @@ header.top h1 small:empty{display:none}
 .phead .iconbtn.on{color:var(--on)}
 #pi .drop{margin-top:10px}#pi-card{margin-top:12px;display:grid;gap:4px}#pi-card b{margin:0}#pi-card p{margin:0}
 #pi-img{width:min(100%,180px);border-radius:10px;justify-self:center}#pi-go{width:100%;margin-top:12px}
+.jsonpv{display:block;width:100%;text-align:left;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);color:var(--txt);font:inherit;cursor:pointer}
+.jsonpv pre{margin:0;max-height:7.6em;overflow:hidden;font-size:11px;line-height:1.25;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+.jsonpv em{display:block;margin-top:6px;font-style:normal;font-size:12px;color:var(--dim)}
+.pj-act{display:flex;gap:8px;align-items:center}.pj-act .ghost{padding:6px 12px}
+.jsonfull{margin:0;font-size:11px;line-height:1.3;white-space:pre-wrap;overflow-wrap:anywhere}

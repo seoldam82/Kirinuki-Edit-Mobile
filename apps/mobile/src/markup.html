@@ -186,6 +186,7 @@
     <div class="kv"><span>파일</span><p id="s-refs"></p></div>
     <div class="kv"><span>폰트</span><p id="s-fonts"></p></div>
     <div class="kv" id="s-sum-box" hidden><span>분석 결과</span><p id="s-sum"></p></div>
+    <div class="kv" id="s-json-box" hidden><span>분석 결과 JSON</span><button type="button" class="jsonpv" id="pj-b" aria-haspopup="dialog" aria-expanded="false" aria-label="분석 결과 JSON 전체 보기"><pre id="s-json-pv"></pre><em id="s-json-more"></em></button></div>
     <div class="kv" id="s-dl-box" hidden><span>프리셋 파일</span><div class="dl" id="s-dl"></div></div>
     <h2>추가 분석</h2>
     <div class="seg" id="s-src" hidden><button data-m="file" aria-pressed="true">업로드</button><button data-m="link" aria-pressed="false">드라이브</button></div>
@@ -350,6 +351,10 @@
   <button class="ghost" id="p-done">완료</button>
 </div>
 
+<div class="mdl" id="pj" hidden role="dialog" aria-modal="true" aria-labelledby="pj-t"><div class="hl-info">
+    <div class="mdl-h"><b id="pj-t">분석 결과 JSON</b><span class="pj-act"><button class="ghost" id="pj-copy" type="button">복사</button><button class="mdl-x" id="pj-x" aria-label="닫기">✕</button></span></div>
+    <pre id="pj-pre" class="jsonfull"></pre>
+  </div></div>
 <div class="mdl" id="pi" hidden role="dialog" aria-modal="true" aria-labelledby="pi-t"><div class="hl-info">
     <div class="mdl-h"><b id="pi-t">프리셋 불러오기</b><button class="mdl-x" id="pi-x" aria-label="닫기">✕</button></div>
     <p>내보낸 프리셋 파일(.zip)을 고르세요.</p>
