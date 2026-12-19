@@ -2190,7 +2190,7 @@ const safeName = t => String(t || "preset").replace(/[\\/:*?"<>|\s]+/g, "_").sli
 const extOf = (n, d) => (/\.([A-Za-z0-9]{1,6})$/.exec(n || "") || [0, d])[1];
 $("s-share").onclick = async () => {
   const s = presets.find(x => x.id === curPre); if (!s) return;
-  if (!s.presetPack?.id) return toast("이 프리셋은 내보낼 파일이 아직 없습니다. 다시 분석을 한 번 하면 내보낼 수 있습니다");
+  if (!s.presetPack?.id) return toast("이 프리셋은 내보낼 파일이 아직 없습니다. 재분석을 한 번 하면 내보낼 수 있습니다");
   const btn = $("s-share"); btn.disabled = true; btn.classList.add("busy");
   try {
     const get = async (id, label) => { let last;
@@ -2260,7 +2260,7 @@ $("s-done").onclick = async () => {
   const ids = refIds(s);
   const ok = await sheet({title: "프리셋 완료", text: `'${s.name || "이름 없음"}'을(를) 완료합니다.`, ok: "완료", items: [
     `분석에 쓰인 참고 영상 ${ids.length}개를 지웁니다. 되돌릴 수 없습니다.`,
-    "완료한 뒤에는 다시 분석과 프로젝트의 프리셋에 저장을 할 수 없고, 완료를 풀 수도 없습니다.",
+    "완료한 뒤에는 재분석과 프로젝트의 프리셋에 저장을 할 수 없고, 완료를 풀 수도 없습니다.",
     "프리셋 설정, 미리보기, 폰트, 내보내기는 그대로 남고 편집에도 계속 쓸 수 있습니다."]});
   if (!ok) return;
   const cur2 = presets.find(x => x.id === s.id);
@@ -2359,7 +2359,7 @@ $("s-again").onclick = async () => {
   const fs = refSrc.s === "file" ? [...$("s-files").files] : [], ff = [...$("s-add-fonts").files], links = refSrc.s === "link" ? linksOf("s") : [];
   await trace("눌림", {hasPreset: !!s, files: fs.map(f => [f.name, f.size, f.type]), fonts: ff.length, text: !!text, assets: !!assets});
   if (!s) return trace("프리셋을 못 찾음 - 홈에서 다시 들어와 주세요");
-  if (s.locked) return trace("완료한 프리셋은 다시 분석할 수 없습니다");
+  if (s.locked) return trace("완료한 프리셋은 재분석할 수 없습니다");
   if (!text && !fs.length && !ff.length && !links.length) return trace("추가 파일, 드라이브 링크, 지시 중 하나를 넣어 주세요");
   if ((fs.length || ff.length) && !assets) return trace("이 화면에서는 파일을 올릴 수 없습니다 (Chrome에서 열어 주세요)");
   const total = [...fs, ...ff].reduce((a, f) => a + f.size, 0); let before = 0;
@@ -2370,7 +2370,7 @@ $("s-again").onclick = async () => {
   try {
     const refs = [...(s.refs || [])], fonts = [...(s.fonts || [])], at = Date.now();
     const rid = uid(), mb = d => `${(d / MiB).toFixed(0)} / ${(total / MiB).toFixed(0)} MB`;
-    L = upLog(rid, fs.length || ff.length ? `추가 파일 ${fs.length + ff.length}개 올리기 시작 · ${(total / MiB).toFixed(0)} MB` : "다시 분석 요청", {kind: "preset", sid: s.id, more: text, added: [...fs, ...ff].map(f => f.name), ...(links.length ? {links} : {})});
+    L = upLog(rid, fs.length || ff.length ? `추가 파일 ${fs.length + ff.length}개 올리기 시작 · ${(total / MiB).toFixed(0)} MB` : "재분석 요청", {kind: "preset", sid: s.id, more: text, added: [...fs, ...ff].map(f => f.name), ...(links.length ? {links} : {})});
     await L.start();
     const base = refs.length, slot = [], got = fs.map(() => 0); let nf = 0;
     await pool(fs, UP_N(), async (f, i) => {
@@ -2385,7 +2385,7 @@ $("s-again").onclick = async () => {
     for (const f of ff) { const r = await put(f, {type: typeOf(f), kind: "ref"}); fonts.push({name: f.name, size: f.size, id: r.id, added: at}); before += f.size; }
     const nl = refs.filter(r => r.link).length; links.forEach((_, k) => refs.push({name: "드라이브 " + (nl + k + 1), link: true, added: at}));
     const more = text ? [...(s.more || []), {text, at}] : (s.more || []);
-    await db.doc("presets/" + s.id).update({refs, fonts, more, status: "queued", statusText: "다시 분석 대기", updatedAt: Date.now()});
+    await db.doc("presets/" + s.id).update({refs, fonts, more, status: "queued", statusText: "재분석 대기", updatedAt: Date.now()});
     await L.w(fs.length || ff.length ? "업로드 완료 · 분석 대기" : "분석 대기", {state: "pending"});
     $("s-more").value = ""; linkL.s = []; drawLinks2("s"); $("s-files").value = $("s-add-fonts").value = ""; $("s-file-list").replaceChildren(); $("s-font-list").replaceChildren(); $("s-up").hidden = true;
     await wake(rid, "preset");
