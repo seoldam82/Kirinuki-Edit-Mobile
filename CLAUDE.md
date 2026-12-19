@@ -91,7 +91,8 @@ What is expensive is **dumping results into the conversation** and **re-renderin
   preset holds design values and rules only: never the analysis prompt or follow-ups, feedback, who asked or when,
   "(user <date>)" notes, quoted user words, reedit rounds or request ids. Write a rule the user gave as a plain rule
   ("captions never cover the face"), and keep history in the private notes. `cloud/presetpack.py check <id>` lists
-  such text; `save` refuses a preset that still has it. Record-keeping rules for reference
+  such text; `save` and `load` take it out by themselves (setting values stay; the original preset.json is kept as a
+  backup file in the db doc's `presetBackups`), and `clean-all` does the same once for every stored pack of the account. Record-keeping rules for reference
   material are in the private notes (`KE-M/RECORD_RULES.md`); read them before writing presets, comments or commits.
 - All five private presets render with React (2026-09-17). Old episodes were ported and compared pixel by pixel
   with their old finals (solo, multi, donation, longform). Caption positions within 1-2 px. The port scripts were not kept (one-off).
