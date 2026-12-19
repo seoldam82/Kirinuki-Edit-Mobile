@@ -31,7 +31,7 @@ chat - never wait for an answer.
 **Code version first (2026-12-19).** Users' runs use the `stable` branch, not `main`. Before anything else, `cd` into the
 checkout and run `bash cloud/use_stable.sh`. If it prints "switched", read cloud/ROUTINE.md again from the switched
 checkout and follow that copy instead of this one; "already" or a warning means go on (a warning keeps the run on what it
-has, and the version record below shows it as "stable 아님"). The routine's repository setting stays as it is.
+has, and the version record below shows it as "stable 아님"). The routine's repository setting stays as it is. "test channel" means the environment has `KE_CHANNEL=main` (owner testing before a release): go on with `main`.
 
 0. A fire text with "(ping)" is the page's 연결 확인: `cd` into the checkout, run `python3 cloud/kedb.py env` (checks
    only for what setup.sh installs, a few seconds, and stores the result the page shows) and `python3 cloud/kedb.py
@@ -132,7 +132,10 @@ Write no personal, channel or VOD names into repository files; a user's run neve
 
 Development happens on `main`; the page and the server (Vercel) still deploy from `main` on every merge. Users' runs take
 `stable`, so a change to cloud/, shortsmith/ or these instructions reaches users only when `stable` moves:
-`git push origin main:stable` (fast-forward only) after the change was checked on a real request. Keep server changes
+`git push origin main:stable` (fast-forward only) after the change was checked on a real request. To check `main`
+first, the owner adds the environment variable `KE_CHANNEL=main` to the environment their routine uses (their runs then
+stay on `main`), makes the requests to check, reads each request's version line in the log card, and removes the variable
+after the release. Keep server changes
 backward compatible with the current `stable` (add ops and fields; do not remove or rename ones `stable` still calls),
 because the server goes live before `stable` follows. The log card shows each request's commit and "stable 아님" when a
 run did not use the current `stable`.
