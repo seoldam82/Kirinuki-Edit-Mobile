@@ -57,7 +57,12 @@ has, and the version record below shows it as "stable 아님"). The routine's re
    request that still carries `format` is ignored for that (2026-12-06). Length caps follow the plan limits above.
    Then `python3 cloud/kedb.py queue` -> every waiting request, oldest first. Process all of them, not only the fired rid
    (fires can be rate limited; the queue is not). A 401 means the agent key secret is missing or replaced: stop.
-3. For each: `kedb.py get requests/<rid>`, then write every step with `kedb.py progress <rid> "<short Korean step>"`
+3. For each, **first run `python3 cloud/run.py <rid> --model "<the model id this session runs as>"`** (2026-12-19, stage 6
+   of the structure review). It handles the kinds that need no judgment - now `search` (also "더 보기") and highlight
+   step `download` - from start to end (progress, result docs, done or error, dequeue) and prints one JSON line. Exit 0:
+   finished, go to the next request. Exit 3: not a kind it handles - continue below. Exit 4 or any other failure: it
+   crashed (it may already have written `taken`) - continue below and handle the request yourself as before.
+   Otherwise: `kedb.py get requests/<rid>`, then write every step with `kedb.py progress <rid> "<short Korean step>"`
    (first one with `--state taken`; it appends `{at, text}` to the request's `log`, which the log card shows newest on
    top, and sets `progress`). **Version record (2026-12-19):** every `--state taken` call (first take and a takeover) must
    also pass `--model "<the model id this session runs as>"`; kedb.py then writes `ver` = {commit, docs (hash of

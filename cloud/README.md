@@ -39,8 +39,8 @@ the project.
 
 Read this file (database, progress, web build) and then only the file for the request kind:
 
-- highlight find / download: `cloud/kinds/highlight.md`
-- search (and "더 보기"): `cloud/kinds/search.md`
+- highlight find / download: `cloud/kinds/highlight.md` (download is run by `cloud/run.py`)
+- search (and "더 보기"): `cloud/kinds/search.md` (run by `cloud/run.py`; read the file only when run.py exits 3 or fails)
 - new / reedit / render / preset / model / upscale / upscale-part: `cloud/kinds/project.md`
 
 Early test notes moved to `docs/cloud_history.md`.
