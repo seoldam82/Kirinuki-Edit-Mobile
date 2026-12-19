@@ -1276,7 +1276,7 @@ const UIL = {
   "Manage environments": ["환경 관리", "環境の管理", 1], "Environment variables": ["환경 변수", "環境変数", 1],
   "Network secrets": ["네트워크 시크릿", "ネットワークシークレット"], "Add secret": ["시크릿 추가", "シークレットを追加"],
   "Allowed websites": ["허용된 웹사이트", "許可されたウェブサイト"], "Custom headers": ["사용자 지정 헤더", "カスタムヘッダー"],
-  "Add": ["추가", "追加"], "Save changes": ["변경 사항 저장", "変更を保存"], "Code": ["Code", "Code", 1],
+  "Add": ["추가", "追加"], "Model": ["모델", "モデル"], "Setup script": ["설정 스크립트", "セットアップスクリプト"], "Save changes": ["변경 사항 저장", "変更を保存"], "Code": ["Code", "Code", 1],
 };
 const TX = {
   ko: {edit: "편집", memoLock: "메모 외 구간 고정", memoLockSub: "AI 재편집 전에 구간 메모 밖을 고정", set: "설정", appSess: "Claude 앱 세션", app: "앱", theme: "테마", mode: "모드", palette: "색 조합", p_coral: "차콜 코랄", p_navy: "네이비 골드", p_rose: "그래파이트 로즈", m_system: "시스템", m_dark: "다크", m_light: "라이트", lang: "언어", acct: "계정", sess: "세션", model: "모델", modelSub: "전사 · 정렬", email: "로그인한 계정", use: "저장 공간", out: "로그아웃", in: "Google로 로그인",
@@ -1291,7 +1291,11 @@ const TX = {
     w5: "접속 키", w5a: "접속 키 만들기", w5re: "새 접속 키 만들기 (이전 키는 막힘)", w5b: "키 복사 (지금만 보임)", keyErr: "키를 만들지 못했습니다",
     w6: "접속 키 넣기", w6net: "예약된 작업에 고른 환경에 넣습니다", w6p1: "Claude 앱 설정 → Claude Code →", w6p2: "작업에 고른 환경 (예: Default)", w6p3: "에 아래 한 줄 붙여넣기", w6key: "4단계 키", w6p4: "저장", w6a: "작업 →", w6b: "→", w6c: "옆 아이콘 → 환경 설정", w6d: "종류 Bearer", w6e: "값 = 접속 키 →",
     w7: "확인", w7ok: "연결됐습니다. 하이라이트나 검색을 하나 요청해 보세요. 로그에 진행이 보이면 끝입니다.", w7no: "아직 연결되지 않았습니다:", lackR: "Fire URL·토큰", lackK: "접속 키",
-    tok: "토큰"},
+    tok: "토큰",
+    wModel: "에서 모델 하나를 골라 두기 · 비워 두면 계정 기본 모델로 돌아, 기본값이 바뀔 때 결과도 달라질 수 있습니다",
+    w8: "설정 스크립트", w8tip: "접속 키를 넣은 그 환경에 넣습니다. 처음 한 번(약 4분) 프로그램·모델을 받아 두고, 그 뒤 실행은 준비된 상태로 바로 시작합니다.", w8p: "에 아래 내용 붙여넣기", w8chk: "다음 연결 확인에서 환경 상태가 보입니다",
+    envOk: "환경 준비됨", envNo: "환경 준비 안 됨 · 설정 스크립트를 넣어 주세요", envMiss: "빠진 것", envAt: "확인",
+    env_npm: "렌더 도구", env_torch: "torch", env_whisper: "전사 도구", env_models: "전사 모델", env_fonts: "자막 폰트", env_u2net: "누끼 모델"},
   en: {edit: "Editing", memoLock: "Lock outside memos", memoLockSub: "Before an AI re-edit, lock everything outside range memos", set: "Settings", appSess: "Claude app session", app: "App", theme: "Theme", mode: "Mode", palette: "Colours", p_coral: "Charcoal coral", p_navy: "Navy gold", p_rose: "Graphite rose", m_system: "System", m_dark: "Dark", m_light: "Light", lang: "Language", acct: "Account", sess: "Session", model: "Models", modelSub: "Transcribe · align", email: "Signed in as", use: "Storage", out: "Sign out", in: "Sign in with Google",
     noAcct: "Not signed in", artAcct: "Claude account (artifact)", artSess: "This page uses the session connected inside the Claude app.",
     on: "Connected", off: "Not connected", app: "App", chrome: "Chrome", here: "This page", prev: "Back", next: "Next", close: "Close", finish: "Done",
@@ -1304,7 +1308,11 @@ const TX = {
     w5: "Access key", w5a: "Make access key", w5re: "Make a new key (the old one stops working)", w5b: "Copy the key (shown only now)", keyErr: "Could not make a key",
     w6: "Put the key in", w6net: "In the environment the task uses", w6p1: "Claude app settings → Claude Code →", w6p2: "the environment of the task (e.g. Default)", w6p3: ": paste this line", w6key: "key from step 4", w6p4: "Save", w6a: "Task →", w6b: "→", w6c: "icon beside it → environment settings", w6d: "type Bearer", w6e: "value = the access key →",
     w7: "Check", w7ok: "Connected. Request a highlight or a search; progress in the log means it works.", w7no: "Not connected yet. Missing:", lackR: "Fire URL · token", lackK: "access key",
-    tok: "Token"},
+    tok: "Token",
+    wModel: ": pick one model and keep it · left empty, the account default is used and results can change when it changes",
+    w8: "Setup script", w8tip: "Goes in the same environment as the key. The first time (about 4 min) it installs tools and models; later runs start ready.", w8p: ": paste the text below", w8chk: "The next connection check shows the environment status",
+    envOk: "Environment ready", envNo: "Environment not ready · add the setup script", envMiss: "Missing", envAt: "checked",
+    env_npm: "render tools", env_torch: "torch", env_whisper: "transcription tools", env_models: "transcription models", env_fonts: "caption fonts", env_u2net: "cut-out model"},
   ja: {edit: "編集", memoLock: "メモ外の区間を固定", memoLockSub: "AI再編集の前に区間メモの外を固定", set: "設定", appSess: "Claudeアプリのセッション", app: "アプリ", theme: "テーマ", mode: "モード", palette: "配色", p_coral: "チャコールコーラル", p_navy: "ネイビーゴールド", p_rose: "グラファイトローズ", m_system: "システム", m_dark: "ダーク", m_light: "ライト", lang: "言語", acct: "アカウント", sess: "セッション", model: "モデル", modelSub: "文字起こし · 整列", email: "ログイン中", use: "ストレージ", out: "ログアウト", in: "Googleでログイン",
     noAcct: "ログインしていません", artAcct: "Claude アカウント (アーティファクト)", artSess: "このページは Claude アプリ内で接続されたセッションを使います。",
     on: "接続済み", off: "未接続", app: "アプリ", chrome: "Chrome", here: "この画面", prev: "戻る", next: "次へ", close: "閉じる", finish: "完了",
@@ -1317,7 +1325,11 @@ const TX = {
     w5: "アクセスキー", w5a: "アクセスキーを作る", w5re: "新しいキーを作る (古いキーは無効)", w5b: "キーをコピー (今だけ表示)", keyErr: "キーを作れません",
     w6: "キーを入れる", w6net: "タスクで選んだ環境に入れます", w6p1: "Claude アプリ設定 → Claude Code →", w6p2: "タスクの環境 (例: Default)", w6p3: "に次の一行を貼り付け", w6key: "手順4のキー", w6p4: "保存", w6a: "タスク →", w6b: "→", w6c: "横のアイコン → 環境の設定", w6d: "種類 Bearer", w6e: "値 = アクセスキー →",
     w7: "確認", w7ok: "接続済みです。ハイライトか検索を依頼してください。ログに進行が出れば完了です。", w7no: "まだ未接続:", lackR: "Fire URL · トークン", lackK: "アクセスキー",
-    tok: "トークン"},
+    tok: "トークン",
+    wModel: "でモデルを一つ選んでおく · 空のままだとアカウントの既定モデルで動き、既定が変わると結果も変わることがあります",
+    w8: "セットアップスクリプト", w8tip: "キーを入れたのと同じ環境に入れます。最初の一回(約4分)でツールとモデルを入れ、その後の実行は準備済みで始まります。", w8p: "に下の内容を貼り付け", w8chk: "次の接続確認で環境の状態が表示されます",
+    envOk: "環境準備済み", envNo: "環境が未準備 · セットアップスクリプトを入れてください", envMiss: "不足", envAt: "確認",
+    env_npm: "レンダーツール", env_torch: "torch", env_whisper: "文字起こしツール", env_models: "文字起こしモデル", env_fonts: "字幕フォント", env_u2net: "切り抜きモデル"},
 };
 const tx = k => (TX[lang] || TX.ko)[k] ?? TX.ko[k];
 function ui(en) {
@@ -1326,6 +1338,14 @@ function ui(en) {
 }
 const ROUTINE_PROMPT = "키리누키 웹 대시보드 요청입니다. 이 저장소의 cloud/ROUTINE.md를 읽고 그대로 처리하세요.\n대시보드 사용자는 채팅을 보지 않으니 질문하지 말고 끝까지 진행하세요.";
 const ROUTINES_URL = "https://claude.ai/code/routines", REPO = "seoldam82/Kirinuki-Edit-Mobile";
+// Environment setup script (cloud/ROUTINE.md "User setup" 4): finds the checkout, runs cloud/setup.sh once, never fails the session.
+const SETUP_SCRIPT = "S=$(find \"$PWD\" /home /workspace -maxdepth 4 -path '*/cloud/setup.sh' 2>/dev/null | grep -i kirinuki-edit-mobile | head -1); [ -n \"$S\" ] && cd \"${S%/cloud/setup.sh}\" && bash cloud/setup.sh && touch cloud/.ready; true";
+const envOk = () => sessSt?.env?.ok === true;
+function envLine() {
+  const e = sessSt?.env; if (!e) return null;
+  const miss = (e.missing || []).map(c => tx("env_" + c)).join(", ");
+  return el("p", "tip", (e.ok ? tx("envOk") : tx("envNo") + (miss ? ` (${tx("envMiss")}: ${miss})` : "")) + (e.at ? ` · ${tx("envAt")} ${ago(e.at)}` : ""));
+}
 let lastHash = "#home", needSetup = !!P.session, sessSt = null, newKey = null, wiz = {i: 0, mode: "app", fire: ""};
 async function copyText(t) { try { await navigator.clipboard.writeText(t); toast(tx("copied")); } catch { toast(t); } }
 function cpy(text) { const r = el("div", "cpy"), c = el("code", null, text), b = el("button", "ghost", tx("copy")); b.type = "button"; b.onclick = () => copyText(text); r.append(c, b); return r; }
@@ -1366,6 +1386,7 @@ function renderSettings() {
   row.onclick = () => { openWiz(); if (sessSt?.routine) testSess(); };
   box.append(row);
   if (sessSt?.routine) box.append(el("p", "tip", sessSt.broken ? tx("brokenTip") : sessSt.seenAt ? tx("seen") + " " + ago(sessSt.seenAt) : tx("notSeen")));
+  if (sessSt?.routine && !sessSt.broken) { const e = envLine(); if (e) box.append(e); }
 }
 function wizPages() {
   const st = sessSt || {};
@@ -1384,7 +1405,7 @@ function wizPages() {
       app: [li(appLink(ROUTINES_URL)), li(ui("New task"), tx("w1d"), ui("Set up manually"))],
       chrome: [li(chromeLink(ROUTINES_URL)), li(ui("New task"))]}},
     {t: tx("w2"), body: [li(ui("Name"), cpy(tx("wName"))), li(ui("Instructions"), pr), li(ui("Environment"), "Default"),
-      li(ui("Repository"), cpy(REPO)), el("p", "tip", `${tx("w2t")} ${UIL.Schedule[{ko: 0, ja: 1}[lang]] ?? "Schedule"}${tx("w2t2")}`), li(ui("Create scheduled task"), tx("w2c"))]},
+      li(ui("Repository"), cpy(REPO)), li(ui("Model"), tx("wModel")), el("p", "tip", `${tx("w2t")} ${UIL.Schedule[{ko: 0, ja: 1}[lang]] ?? "Schedule"}${tx("w2t2")}`), li(ui("Create scheduled task"), tx("w2c"))]},
     {t: tx("w3"), ok: st.routine, split: {
       app: [li(tx("w3p1"), ui("API access"), "→", ui("Generate token")), li(tx("w3p2"))],
       chrome: [li(chromeLink(ROUTINES_URL)), li(tx("w3a"), ui("Edit")), li(ui("Trigger"), tx("w3b")), li(ui("Generate token"), tx("w3c"))]},
@@ -1396,11 +1417,16 @@ function wizPages() {
       chrome: [li(chromeLink(ROUTINES_URL)), li(tx("w6a"), ui("Edit"), tx("w6b"), ui("Environment"), tx("w6c")), li(ui("Network access"), "→", ui("Full")),
         li(ui("Network secrets"), "→", ui("Add secret"), tx("w6d")), li(ui("Allowed websites"), cpy(location.host)), li(ui("Custom headers"), cpy("Authorization")),
         li(tx("w6e"), ui("Add"), "→", ui("Save changes"))]}},
+    {t: tx("w8"), ok: st.env ? envOk() : null, body: [el("p", "tip", tx("w8tip"))], split: {
+      app: [li(tx("w6p1"), ui("Manage environments"), "→", tx("w6p2")), li(ui("Setup script"), tx("w8p"), cpy(SETUP_SCRIPT)), li(tx("w6p4"))],
+      chrome: [li(chromeLink(ROUTINES_URL)), li(tx("w6a"), ui("Edit"), tx("w6b"), ui("Environment"), tx("w6c")), li(ui("Setup script"), tx("w8p"), cpy(SETUP_SCRIPT)),
+        li(ui("Save changes"))]},
+      after: [envLine() || el("p", "tip", tx("w8chk"))]},
     {t: tx("w7"), ok: sessOk(), body: [el("p", null, sessBusy ? tx("checking") + "…" : sessOk() ? tx("w7ok") : st.broken ? tx("brokenTip") : tx("w7no") + " " + [!st.routine && tx("lackR"), !st.key && tx("lackK")].filter(Boolean).join(", ")),
-      st.routine ? el("p", "tip", st.seenAt ? tx("seen") + " " + ago(st.seenAt) : tx("notSeen")) : null]},
+      st.routine ? el("p", "tip", st.seenAt ? tx("seen") + " " + ago(st.seenAt) : tx("notSeen")) : null, st.routine && !st.broken ? envLine() : null]},
   ];
 }
-function openWiz() { if (!P.session) return; wiz.i = !sessSt?.routine ? 0 : !sessSt?.key ? 3 : 5; $("wiz").hidden = false; drawWiz(); loadSess(); }
+function openWiz() { if (!P.session) return; wiz.i = !sessSt?.routine ? 0 : !sessSt?.key ? 3 : sessSt?.env && !envOk() ? 5 : 6; $("wiz").hidden = false; drawWiz(); loadSess(); }
 function drawWiz() {
   if ($("wiz").hidden) return;
   const pages = wizPages(), n = pages.length; wiz.i = Math.max(0, Math.min(n - 1, wiz.i)); const pg = pages[wiz.i];

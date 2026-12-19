@@ -15,6 +15,35 @@ def call(op, **kw):
         sys.exit(f"kedb {op}: HTTP {e.code} {e.read()[:300].decode('utf8', 'replace')}")
 
 
+ENV_CHECKS = [  # (code, test) - what cloud/setup.sh leaves behind; run before setup.sh to see if the environment was ready
+    ("npm", lambda: os.path.isdir("shortsmith/node_modules/remotion")),
+    ("torch", lambda: all(_has(m) for m in ("torch", "torchaudio"))),
+    ("whisper", lambda: all(_has(m) for m in ("faster_whisper", "transformers", "safetensors"))),
+    ("models", lambda: all(os.path.isfile(os.path.expanduser(f)) for f in ("~/models/large-v3/model.bin", "~/models/ko-align/model.safetensors"))),
+    ("fonts", lambda: all(os.path.isfile(os.path.expanduser("~/.local/share/fonts/" + f)) for f in ("BlackHanSans-Regular.ttf", "Pretendard-ExtraBold.otf", "CookieRun-Regular.woff"))),
+    ("u2net", lambda: os.path.getsize(os.path.expanduser("~/.u2net/isnet-anime.onnx")) > 0),
+]
+
+
+def _has(m):
+    import importlib.util
+    try:
+        return importlib.util.find_spec(m) is not None
+    except Exception:
+        return False
+
+
+def env_probe():
+    miss = []
+    for code, ok in ENV_CHECKS:
+        try:
+            good = ok()
+        except Exception:
+            good = False
+        if not good: miss.append(code)
+    return miss
+
+
 def val(s):
     return json.load(open(s[1:], encoding="utf8")) if s.startswith("@") else json.loads(s)
 
@@ -28,6 +57,7 @@ def main():
     a.add_argument("--dry", action="store_true"); a.add_argument("--force", action="store_true"); a.add_argument("--quick", action="store_true")
     o = a.parse_args(); x = o.args
     if o.op == "whoami": out = call("whoami")
+    elif o.op == "env": out = call("env", missing=env_probe())
     elif o.op == "queue": out = call("queue")
     elif o.op == "dequeue": out = call("dequeue", rid=x[0])
     elif o.op == "progress":
