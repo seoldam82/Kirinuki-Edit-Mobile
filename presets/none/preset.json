@@ -27,10 +27,10 @@
     "captionY": 1630,
     "maxTextWidth": 990,
     "cropRule": "No crop: the whole source frame. Write edit.json canvas {width, height} = source size rounded to even; layout follows it (layout.fill).",
-    "basis": "user request 2026-12-13: style none = depend only on the prompt, keep the source aspect"
+    "basis": "style none = depend only on the prompt, keep the source aspect"
   },
-  "guidance": "Style none (user 2026-12-13). Do only what the prompt asks. With no instruction: keep is one piece {s: range start, e: range end, raw: true} (no waveform cuts, no pause removal), nothing drawn on screen (no title, labels, chats, punch-ins, rgbSplit, captions). Ignore the integrated preset's always-write list in cloud/README.md.",
-  "basis": "user request 2026-12-13",
+  "guidance": "Style none. Do only what the prompt asks. With no instruction: keep is one piece {s: range start, e: range end, raw: true} (no waveform cuts, no pause removal), nothing drawn on screen (no title, labels, chats, punch-ins, rgbSplit, captions). Ignore the integrated preset's always-write list in cloud/README.md.",
+  "basis": "style none",
   "aliases": [
     "스타일 없음"
   ]

@@ -1,15 +1,48 @@
 #!/usr/bin/env python3
-import io, json, os, sys, tarfile, tempfile, time, urllib.request
+import io, json, os, re, sys, tarfile, tempfile, time, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kedb import call
 
 ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "presets")
 
 
+RECORD_KEYS = {"prompt", "more", "history", "feedback", "requests", "userNotes", "log", "rounds"}
+RECORD_TEXT = re.compile(r"\(user\b[^)]*\d{4}-\d{2}-\d{2}[^)]*\)|\buser(?: request| said)?:? ?\d{4}-\d{2}-\d{2}|\d{4}-\d{2}-\d{2}:? user\b"
+                         r"|\bprompt:|\buser (?:said|asked|wanted|rejected|approved)\b|\b(?:re-?edit|reedit) \(?(?:first|second|third|fourth|\d)"
+                         r"|\(user[:)]|\buser request\b|\bby the user\b|\buser-defined\b|\bthe user approved\b", re.I)
+
+
+def records(o, path=""):
+    out = []
+    if isinstance(o, dict):
+        for k, v in o.items():
+            p = f"{path}.{k}" if path else k
+            if k in RECORD_KEYS:
+                out.append(p)
+            out += records(v, p)
+    elif isinstance(o, list):
+        for i, v in enumerate(o):
+            out += records(v, f"{path}[{i}]")
+    elif isinstance(o, str) and RECORD_TEXT.search(o):
+        out.append(path)
+    return out
+
+
+def check(pid):
+    f = os.path.join(ROOT, pid, "preset.json")
+    if not os.path.isfile(f):
+        sys.exit(f"presetpack: {f} missing")
+    return records(json.load(open(f, encoding="utf8")))
+
+
 def save(pid, sid):
     src = os.path.join(ROOT, pid)
     if not os.path.isfile(os.path.join(src, "preset.json")):
         sys.exit(f"presetpack: {src}/preset.json missing")
+    bad = check(pid)
+    if bad:
+        sys.exit("presetpack: preset.json still holds user instructions or history (who asked, when, prompts, feedback rounds) at "
+                 + ", ".join(bad[:20]) + " - rewrite them as plain design rules or measurements, then save again")
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as t:
         for dp, dn, fn in os.walk(src):
@@ -49,6 +82,8 @@ def load(pid):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 3 or sys.argv[1] not in ("save", "load") or (sys.argv[1] == "save" and len(sys.argv) != 4):
-        sys.exit("usage: presetpack.py save <presetId> <sid> | load <presetId>")
+    if len(sys.argv) < 3 or sys.argv[1] not in ("save", "load", "check") or (sys.argv[1] == "save" and len(sys.argv) != 4):
+        sys.exit("usage: presetpack.py save <presetId> <sid> | load <presetId> | check <presetId>")
+    if sys.argv[1] == "check":
+        bad = check(sys.argv[2]); print(json.dumps({"records": bad}, ensure_ascii=False)); sys.exit(1 if bad else 0)
     print(json.dumps(save(sys.argv[2], sys.argv[3]) if sys.argv[1] == "save" else load(sys.argv[2]), ensure_ascii=False))
