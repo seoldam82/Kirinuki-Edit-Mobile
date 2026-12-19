@@ -2,7 +2,7 @@
 
 
 Situations for the highlight bonus are in this repository (`situations/`). A preset analysis also writes one situation
-per reference video (cloud/README.md step 8) to the user's db `situations/<NN>` as `{md, at}`, silently (no status or
+per reference video (cloud/kinds/project.md step 8) to the user's db `situations/<NN>` as `{md, at}`, silently (no status or
 log line). Before a highlight find, export them: `python3 cloud/kedb.py list situations --limit 500` -> one `<NN>.md` per doc
 in a temp folder -> run with `KE_SITU_EXTRA=<folder>`.
 Each user of https://ke-m.vercel.app runs edits in their OWN Claude Code routine, on their own plan. The page's
@@ -61,7 +61,7 @@ has, and the version record below shows it as "stable 아님"). The routine's re
    (first one with `--state taken`; it appends `{at, text}` to the request's `log`, which the log card shows newest on
    top, and sets `progress`). **Version record (2026-12-19):** every `--state taken` call (first take and a takeover) must
    also pass `--model "<the model id this session runs as>"`; kedb.py then writes `ver` = {commit, docs (hash of
-   ROUTINE.md, README.md and CLAUDE.md), model, at} and keeps the last five in `vers`, and the log card shows them, so a
+   ROUTINE.md, README.md, kinds/*.md and CLAUDE.md), model, at} and keeps the last five in `vers`, and the log card shows them, so a
    different result can be traced to the code, instructions or model it ran with. `kedb.py version` prints it. Finish with `kedb.py progress <rid> "완료" --state done` or
    `kedb.py progress <rid> "<Korean reason and what to do>" --state error`, then `kedb.py dequeue <rid>`.
 4. **Before ending the run, call `kedb.py queue` again** and process anything new; end only when it is empty
@@ -95,10 +95,10 @@ Data and files - the page's db is the same layout as the artifact build:
   deleted after 24 h (`kedb.py sweep [--dry] [--force]`; the page also runs it every 12 h).
   Storage quota per account (standard 1 GiB, pro 5 GiB, `limits.bytes`; per-account override in the Vercel env `QUOTA_GB="<email>:<GB>,..."`, verified email only): an upload over it fails with HTTP 507 and a Korean
   `message`; stop that step and write the message as the error (state error / statusText). The user's own uploads: `kedb.py download <id> <out>`. Never delete files the page did not
-  list in `dropPv`, except the old work pack that `cloud/workpack.py save` replaces (README step 3).
+  list in `dropPv`, except the old work pack that `cloud/workpack.py save` replaces (cloud/kinds/project.md step 3).
 - scripts are in `cloud/` (no `config/tools`).
 
-Kinds (same rules as the artifact build; details in cloud/README.md):
+Kinds (same rules as the artifact build; shared parts in cloud/README.md, then only the kind's file in cloud/kinds/):
 - search: `python3 cloud/search_vods.py <platform> <q>` -> `searches/<qid>/ch/<cid>` per channel (also empty ones),
   then `searches/<qid>` {channels, state "done", statusText "채널 N개"}. "더 보기" (`channel`): page n = len(vods)/20,
   append, set `more`.
@@ -110,12 +110,12 @@ Kinds (same rules as the artifact build; details in cloud/README.md):
 - highlight download: `chzzk_clip.py ... --copy` (or `--height <q>`), split into 15 MiB pieces, upload each `--kind dl`,
   `files.<id> = {name, size, s, e, at, pieces [{id, size}]}`. The page deletes the pieces 3 days after `at` and writes
   `expired` (pieces empty); a new download request for that row is handled as usual.
-- upscale (pro only, check `kedb.py whoami`): cloud/README.md step 8b; run `cloud/upscale.py` in the background.
-- upscale-part (2026-12-12, user): one third of a 4K job, see cloud/README.md step 8b
+- upscale (pro only, check `kedb.py whoami`): cloud/kinds/project.md step 8b; run `cloud/upscale.py` in the background.
+- upscale-part (2026-12-12, user): one third of a 4K job, see cloud/kinds/project.md step 8b
   "Split in three". **One 4K process per session:** a session already running upscale or upscale-part leaves every other
   upscale / upscale-part entry in the queue (the main job takes over parts nobody runs).
-- new / reedit / render / preset / model: cloud/README.md "Handling a request". Integrated preset gibon-shorts-all is
-  the fallback when a project has no `preset` (the page default is now `none`, see README "Style none"); fill fx.json as README says. Progress goes only where the kind belongs (projects / presets /
+- new / reedit / render / preset / model: cloud/kinds/project.md "Handling a request". Integrated preset gibon-shorts-all is
+  the fallback when a project has no `preset` (the page default is now `none`, see cloud/kinds/project.md "Style none"); fill fx.json as that file says. Progress goes only where the kind belongs (projects / presets /
   config/main / highlights / searches).
 
 Write no personal, channel or VOD names into repository files; a user's run never pushes to the repo.
