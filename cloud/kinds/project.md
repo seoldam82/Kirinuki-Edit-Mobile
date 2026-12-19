@@ -91,6 +91,17 @@ first (restores the newest preset doc's pack into `presets/<id>`); if it prints 
 private repo to the session with add_repo if it is missing; if neither works, set the request to `error` and say so). Its `guidance` wins over the
 defaults above (for example no date, group, names or tag when it says the space under the window is fixed).
 
+**Motion from the preset (2026-12-19).** When the preset (or what it extends) has `effects.auto`, the edit uses that
+motion, not captions alone: punch-ins (fx `zoom`, z from `effects.auto.punchIn.z`, on the line the reaction starts),
+push / pull drift (fx `push`), screen shakes (fx `screenShake` - fx `shake` is the caption shake), transitions (edit.json
+keep `tin` {type: dissolve | black | white | wipe | slide, d}, fx `flash`, fx `introZoom` with `at` for a zoom-blur), mono /
+blur spans, and caption entrances (fx `{type: "anim", name, at}` with the preset's `captions.anims`) at about the
+measured rates (`perMin` x output minutes; entrance shares from `captionIn`), placed by the preset's `guidance`. Pick
+the lines by what happens (reaction, punch line, shock, topic change), not evenly. Before the preview run
+`python3 cloud/fxcheck.py edit/<episode>`; it must exit 0 (it prints what is missing). A reedit keeps the counts too,
+except inside locks. Overlays (stickers, emoji) are listed in `effects.auto` only as a rate: use only images the user
+gave; never draw or download one.
+
 **Style none (`preset: "none"`, shown as 없음, the page default since 2026-12-13, user 2026-12-13).** `presets/none` extends the
 integrated preset but draws nothing by itself. Write edit.json `canvas: {width, height}` = the source size (rounded to even;
 for a range of a vertical source, the vertical size), no `crop` (whole frame), and fx.json / captions only for what the
@@ -218,15 +229,38 @@ streamer's own lines (reactions, questions); the game view stays on the game's l
    piece to cover the whole of every kept word (`k` 1 in mobile_words.json) so an old keep cannot clip a re-aligned word.
 7. render: `shortsmith build`, send the final to the user with SendUserFile; upload it as `finalAsset` only
    if it is under 20 MiB. `status: done`.
-8. preset (analysis tab): join each ref, measure the caption box, font size, colours, outline, background and
-   window from frames (the old dashboard style rules: basis says only what was measured, never which video; the prompt
-   and `more` shape the preset but are never copied into it - no "(user <date>)", quotes or prompt text), write
-   `presets/<presetId>/preset.json`, render one still of test01 with it -> `previewAsset`, short Korean `summary`,
-   `presetId`, `status: done`. `more` = follow-up instructions, newest last.
+8. preset (analysis tab): join each ref and measure **the whole style, not only the caption look** (the old dashboard
+   style rules: basis says only what was measured, never which video; the prompt and `more` shape the preset but are
+   never copied into it - no "(user <date>)", quotes or prompt text). Two parts, both required:
+   - **Look (frames):** caption box, font size, colours, outline, background and window; caption kinds by role.
+   - **Motion and effects (every frame):** `python3 cloud/ref_motion.py measure <ref> m_<ref>.json --band <y0> <y1>
+     --sheet fr_<ref>` per reference (band = the caption rows found in the look part as fractions of the height, with
+     some room, e.g. 0.76 0.97 for a bottom line on 16:9), then `python3 cloud/ref_motion.py agg m_*.json > auto.json`.
+     It measures punch-ins / outs (one-frame and fast zooms), slow push / pull, pans, screen shakes, transitions (hard
+     cut, flash, black dip, dissolve, zoom-blur), mono / blur spans, each caption line's entrance (cut, fade, pop,
+     bounce, slideUp / slideDown, typewriter) with its length, caption shakes, size jumps (emphasis lines) and
+     pop-up graphics (stickers, emoji, images). Look at the `--sheet` strips of a few references before trusting a
+     number (a game's own camera or HUD can read as a zoom or an overlay) and say in `basis` what was checked by eye.
+     An analysis that only looked at the caption look is not finished (2026-12-19: a longform preset measured from 6
+     caption changes in 3 references said "no entrance animation" and the edit came out as plain captions).
+   Write `presets/<presetId>/preset.json` with:
+   - `effects.auto` - the machine numbers `cloud/fxcheck.py` and the editor use: `perMin` {punchIn, punchOut, push,
+     pull, shake, transition, mono, blur, overlay: {median, p25, p75, refsWith}} copied from auto.json (drop an item no
+     reference has), `punchIn` {z: [p25, median, p75], oneFrame}, `drift` {z, sec}, `shake` {amp (fraction of the
+     width), sec}, `transitions` {share by type, sec by type}, `captionIn` {share by entrance; key `cut` = no
+     entrance}, `captionInMs`, `captionSize` {bigShare}, `captionShakeShare`, `basis`.
+   - `captions.anims` - one named anim per measured entrance, sized from `captionInMs` and the strips, in the renderer's
+     types: cut -> `{type: "fade", inMs: 0}` (still), fade -> fade with inMs, pop -> `{type: "pop", peak, upMs, ms}`,
+     bounce -> `{type: "bounce", ms, dy, scale, cycles}`, slideUp -> `{type: "slide", ms, dy, blur}`, caption shake ->
+     `{type: "shake", amp, scale, hold}`. Typewriter has no renderer type yet: say so in `basis` and use fadeIn.
+   - `effects.shake` {amp (px at the canvas), hz, zoom} from the measured shake, and `guidance` lines that say how each
+     effect is placed (on which kind of line, how often, how long) in plain rules - the editor reads them.
+   Render one still of test01 with it -> `previewAsset`, short Korean `summary` (name the motion too: zooms, entrances,
+   transitions per minute), `presetId`, `status: done`. `more` = follow-up instructions, newest last.
    **Measurement checkpoints (2026-12-19, stage 7 of the structure review):** an analysis can stop midway (usage limit,
    container reset) and used to start over, downloading every reference again. Before measuring, run
    `python3 cloud/presetcheck.py load <sid>` and skip every reference it already lists (do not download it again).
-   After measuring each reference, save its numbers at once: `python3 cloud/presetcheck.py save <sid> <ref> @m.json`
+   After measuring each reference (look and `ref_motion.py` numbers together in one file), save its numbers at once: `python3 cloud/presetcheck.py save <sid> <ref> @m.json`
    (`<ref>` = the reference's index or file id; numbers and short labels only, under 200 KB; never names or links), and
    add `measure:<ref>` to the request's `stages`. Build the preset from the loaded plus new measurements. A `more`
    follow-up that asks to measure again: `presetcheck.py clear <sid>` first. After `status: done` the checkpoints stay

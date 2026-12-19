@@ -105,6 +105,9 @@ What is expensive is **dumping results into the conversation** and **re-renderin
 - **PC dashboard and user edit timeline** (feedback buttons, layers, transitions, motion, effects, render tab, user
   edit tab, ripple, server.py saving, Kdenlive export, Windows E: notes): moved to `docs/pc_dashboard_rules.md` on
   2026-12-19. Read it when working on `dashboard/`, `tools/apply_review.py` or a request that uses those features.
+- **fx.json `shake` is the caption shake; the picture shake is `screenShake`** (2026-12-19: `shake` was always taken as a
+  caption anim, so no screen shake ever rendered). Presets with `effects.auto` (measured motion, preset analysis
+  cloud/kinds/project.md step 8) are checked with `cloud/fxcheck.py <episode>` before the preview.
 - **Any new per-frame animated effect must be added to `overlaySig` in `lib/render.mjs`.** Frames with the same key
   reuse one overlay PNG - in 손질 (2026-09-25) spin was missing, so rotation froze in the final only (stills were fine).
 - **Cuts only fall in pauses between speech runs.** Run boundaries found with the band-limited track

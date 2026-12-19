@@ -6,6 +6,7 @@ fi
 python3 -c "import torch, torchaudio" 2>/dev/null || pip install -q "torch>=2.6" torchaudio --index-url https://download.pytorch.org/whl/cpu
 python3 -c "import faster_whisper, transformers, safetensors" 2>/dev/null || pip install -q faster-whisper transformers safetensors
 pip install -q -U yt-dlp
+python3 -c "import cv2" 2>/dev/null || pip install -q opencv-python-headless  # cloud/ref_motion.py (preset motion analysis)
 if [ "${KIRINUKI_MODEL_MODE:-auto}" = auto ]; then
   python cloud/get_models.py ${KIRINUKI_MODELS:-large-v3 ko-align} || echo "models: auto download failed - upload them from the phone (manual)"
 fi
