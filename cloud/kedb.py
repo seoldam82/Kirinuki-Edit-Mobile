@@ -44,6 +44,26 @@ def env_probe():
     return miss
 
 
+def version(model=None):
+    """What this run processes with: commit, instructions hash, model (cloud/ROUTINE.md step 3)."""
+    import hashlib, subprocess, time
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    try:
+        commit = subprocess.run(["git", "-C", root, "rev-parse", "--short=7", "HEAD"], capture_output=True, text=True, timeout=10).stdout.strip()
+    except Exception:
+        commit = ""
+    h = hashlib.sha1()
+    for f in ("cloud/ROUTINE.md", "cloud/README.md", "CLAUDE.md"):
+        try:
+            h.update(open(os.path.join(root, f), "rb").read())
+        except OSError:
+            h.update(b"-")
+    v = {"commit": commit or "?", "docs": h.hexdigest()[:8], "at": int(time.time() * 1000)}
+    m = (model or os.environ.get("KE_MODEL") or "").strip()[:80]
+    if m: v["model"] = m
+    return v
+
+
 def val(s):
     return json.load(open(s[1:], encoding="utf8")) if s.startswith("@") else json.loads(s)
 
@@ -55,8 +75,10 @@ def main():
     a.add_argument("--limit", type=int, default=50); a.add_argument("--type"); a.add_argument("--state")
     a.add_argument("--kind", default="out", choices=["src", "ref", "pv", "dl", "out", "mdl", "etc"])
     a.add_argument("--dry", action="store_true"); a.add_argument("--force", action="store_true"); a.add_argument("--quick", action="store_true")
+    a.add_argument("--model")
     o = a.parse_args(); x = o.args
     if o.op == "whoami": out = call("whoami")
+    elif o.op == "version": out = version(o.model)
     elif o.op == "env": out = call("env", missing=env_probe())
     elif o.op == "queue": out = call("queue")
     elif o.op == "dequeue": out = call("dequeue", rid=x[0])
@@ -68,6 +90,9 @@ def main():
         up = {"progress": x[1], "log": ((d.get("log") or []) + [e])[-60:], "updatedAt": now}
         if o.state: up["state"] = o.state
         if o.state == "error": up["error"] = x[1]
+        if o.state == "taken":
+            v = version(o.model); up["ver"] = v
+            up["vers"] = ((d.get("vers") or []) + [v])[-5:]
         out = call("update", path="requests/" + x[0], data=up)
     elif o.op == "get": out = call("get", path=x[0])
     elif o.op == "list": out = call("list", path=x[0], orderBy=o.order, desc=o.desc, limit=o.limit)

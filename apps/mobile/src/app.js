@@ -1510,6 +1510,7 @@ function jobSteps(r) {
   const log = (r.log || []).filter(x => x && x.text);
   for (const x of log) st.push([x.at || r.updatedAt, x.text]);
   if (!log.length && r.progress) st.push([r.updatedAt, r.progress]);
+  for (const v of (r.vers || (r.ver ? [r.ver] : []))) if (v && v.at) st.push([v.at, `처리 버전 ${v.commit || "?"} · 지시문 ${v.docs || "?"}${v.model ? " · 모델 " + v.model : " · 모델 기록 없음"}`]);
   if (r.state === "done" && !log.some(x => x.state === "done")) st.push([r.updatedAt, "완료"]);
   if (r.state === "error" && !log.some(x => x.state === "error")) st.push([r.updatedAt, "오류: " + (r.error || "")]);
   return st.sort((a, b) => b[0] - a[0]);
