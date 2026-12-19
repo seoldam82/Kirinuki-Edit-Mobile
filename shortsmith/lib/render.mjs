@@ -208,11 +208,11 @@ function fxGraph(a, b) {
     cur = o;
   }
   const zooms = {};
-  fx.filter((f) => f.type === 'zoom').forEach((f) => (zooms[f.z] ||= []).push(f));
-  for (const [zs, list] of Object.entries(zooms)) {
-    const z = +zs, cw = Math.floor(W.w / z / 2) * 2, ch = Math.floor(W.h / z / 2) * 2;
-    const cx = Math.round(Math.min(Math.max(face[0] - W.x - cw / 2, 0), W.w - cw));
-    const cy = Math.round(Math.min(Math.max(face[1] - W.y - ch / 2, 0), W.h - ch));
+  fx.filter((f) => f.type === 'zoom').forEach((f) => (zooms[[f.z, ...(f.face || face)].join(',')] ||= []).push(f));
+  for (const [key, list] of Object.entries(zooms)) {
+    const [z, fx0, fy0] = key.split(',').map(Number), cw = Math.floor(W.w / z / 2) * 2, ch = Math.floor(W.h / z / 2) * 2;
+    const cx = Math.round(Math.min(Math.max(fx0 - W.x - cw / 2, 0), W.w - cw));
+    const cy = Math.round(Math.min(Math.max(fy0 - W.y - ch / 2, 0), W.h - ch));
     const s1 = nx(), s2 = nx(), c = nx(), o = nx();
     g.push(`[${cur}]split[${s1}][${s2}]`, `[${s2}]crop=${cw}:${ch}:${cx}:${cy},scale=${W.w}:${W.h}:flags=lanczos[${c}]`,
       `[${s1}][${c}]overlay=0:0:enable='${on(list)}'[${o}]`);

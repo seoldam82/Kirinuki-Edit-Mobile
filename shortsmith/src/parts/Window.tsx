@@ -25,8 +25,8 @@ export const WindowView: React.FC<{ scene: Scene; env: Env; t: number; mute?: bo
   let transform = '';
   const zoom = get('zoom');
   if (zoom) {
-    const cw = W.w / zoom.z, ch = W.h / zoom.z;
-    const cx = clamp(face[0] - W.x - cw / 2, 0, W.w - cw), cy = clamp(face[1] - W.y - ch / 2, 0, W.h - ch);
+    const cw = W.w / zoom.z, ch = W.h / zoom.z, zf = (zoom as { face?: number[] }).face || face;
+    const cx = clamp(zf[0] - W.x - cw / 2, 0, W.w - cw), cy = clamp(zf[1] - W.y - ch / 2, 0, W.h - ch);
     transform = `translate(${-cx * zoom.z}px, ${-cy * zoom.z}px) scale(${zoom.z})`;
   }
   const push = get('push');

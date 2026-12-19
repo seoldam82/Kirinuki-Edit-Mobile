@@ -261,22 +261,35 @@ streamer's own lines (reactions, questions); the game view stays on the game's l
      `{type: "shake", amp, scale, hold}`. Typewriter has no renderer type yet: say so in `basis` and use fadeIn.
    - `effects.shake` {amp (px at the canvas), hz, zoom} from the measured shake, and `guidance` lines that say how each
      effect is placed (on which kind of line, how often, how long) in plain rules - the editor reads them.
-   - **Style groups and overlay elements (2026-12-19).** Averages flatten a style: the first 기본 롱폼 pass averaged every
-     ref into "no title, no labels, only the stream's chat", although most refs open with a title card and use context
-     labels, sound-word / emotion captions, enlarged chat or message bubbles and speaker name tags - the edit looked
-     nothing like them. So: make a contact sheet per ref (1 frame / 3 s) and group the refs by editing style (caption
-     look and font, overlay kinds, framing, cut pace). The largest group is the **main design**: its caption look,
-     title, labels, chat look and pacing are the preset defaults. Every other group with at least two refs becomes an
-     **alternative**: its caption kinds, chat looks and effects under names with the group prefix (e.g.
-     `captions.kinds.docLine`, `chatLooks.bubbleBig`) plus a guidance line saying which moment it fits (game scene, chat
-     reaction, document explainer, phone call ...). Guidance: the main design runs throughout; an alternative look is
-     borrowed only for a moment that calls for it, and ordinary lines keep the main caption look.
-     Count overlay elements per ref too (ref_motion sees no text): title card (first seconds), context labels,
-     sound-word / emotion captions, enlarged chat or bubbles, name tags, stickers - share of refs using it, rate per
-     minute, position, size, font, colour, entrance -> `basis`, a look in the preset and a guidance line with its rate.
-     Anything a third of the refs use goes in; never write guidance that forbids an element most refs use. Letters stay
+   - **Reference record A (2026-12-19): every reference is recorded once, then the video is deleted.** A preset is built
+     from A, never straight from videos, so a later re-analysis re-weighs A instead of measuring videos again; A must
+     therefore hold everything a video shows. Per reference (`cloud/refdoc.py`, db `presets/<sid>/refdoc/<NN>`):
+     1. `python3 cloud/ref_motion.py measure <ref> m.json --band 0.62 0.98` (every cut, transition, punch, drift, pan,
+        shake, mono / blur span, caption line with time, box, fill, entrance, and pop-up graphic).
+     2. `python3 cloud/refdoc.py auto <ref> m.json A.json` - file facts, loudness and silence, and contact sheets (one
+        frame every 3 s, uploaded as assets so the pictures outlive the video).
+     3. `python3 cloud/refdoc.py ocr <ref> A.json` - the text of every caption line and every text on screen at the
+        sheet frames (titles, labels, chat, donations) with its box.
+     4. Look at the sheets and write `look` (`refdoc.py look A.json look.json`): layout, editing-design `group`, main
+        caption look and other looks, names, editor's notes, situation labels, title card, end card, persistent labels,
+        feeling / sound words, emphasis lines, enlarged chat / donations, chat bubbles, stickers, images, face icons,
+        picture-in-picture, music, notes. Write what is there, with examples; a field left out means not seen.
+     5. `python3 cloud/refdoc.py save <sid> <NN> A.json`; a low-resolution copy of another reference is saved as
+        `{"dupOf": "<NN>"}` and counted once. Add `refdoc:<NN>` to the request's `stages`.
+     When every reference has its record and the preset is written, delete the reference videos (`kedb.py rmfile`
+     for each piece; `refs` keep name and size with `gone: true`). A `more` follow-up never downloads references: run
+     `refdoc.py load <sid>` (or `md <sid>` to read it) and rebuild the preset from A. New references added later are
+     recorded the same way first.
+     **Building the preset from A - main design and alternatives.** Averages flatten a style: the first 기본 롱폼 pass
+     averaged every reference into "no title, no labels, only the stream's chat", although most references open with a
+     title card and use labels, notes, enlarged chat and names, and the edit looked nothing like them. Group the records
+     by `look.group`. The largest group is the **main design** (preset defaults); every other group with at least two
+     references becomes an **alternative** (`styles.alternatives [{name, share, kinds, when}]`, its own caption kinds)
+     that the editor borrows only for the moment it fits, ordinary lines keeping the main look. Every overlay element
+     that a third of the references use gets a caption kind or look and a guidance line with its rate (share of
+     references, how many per video); never write guidance that forbids an element most references use. Letters stay
      live text. After the re-edit, put a table in the done log: the edit's cuts per minute, punch-ins, each overlay kind
-     and stroke width next to the refs' median; anything off by more than half is fixed before done.
+     and stroke width next to the references' median; anything off by more than half is fixed before done.
    Render one still of test01 with it -> `previewAsset`, short Korean `summary` (name the motion too: zooms, entrances,
    transitions per minute), `presetId`, `status: done`. `more` = follow-up instructions, newest last.
    **Measurement checkpoints (2026-12-19, stage 7 of the structure review):** an analysis can stop midway (usage limit,
