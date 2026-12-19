@@ -28,7 +28,7 @@
   "background": null,
   "hostColor": "#FFD23F",
   "credit": false,
-  "basis": "measured on nine references (480x854, scaled x2.25): plain black around the window. The channel name, date and logo under the window are left out on purpose (user: exclude the bottom logo and date). Second set: nothing under the window in fifteen of fifteen (bottom ink 0-3 %, measured)."
+  "basis": "measured on nine references (480x854, scaled x2.25): plain black around the window. The channel name, date and logo under the window are left out on purpose. Second set: nothing under the window in fifteen of fifteen (bottom ink 0-3 %, measured)."
  },
  "cut": {
   "source": "waveform",
@@ -140,7 +140,7 @@
    "speakers": "the streamer's own lines are plain captions; other people's lines use kind 'speaker' with «name|colour» first (each person keeps one colour) Newer references (fifteen of fifteen in the second set) caption every speaker, the streamer too, with kind 'talk' in multi-person scenes; the big outlined kinds are kept for punch lines and reactions.",
    "emotion": "pick the kind by the feeling of the line: neutral -> line, anger / scolding / sarcasm -> angry, affection / aegyo / pleading -> cute (add ♥ where it is said sweetly), surprise or a punch line -> react, sounds and actions -> sound '(한숨)', the editor's own comment on the situation -> narr '(멘붕 온 사장님)', the situation at the start -> context box",
    "repeat": "a repeated word is written once with x2",
-   "faceClear": "captions never cover the face (eyes, nose, mouth, chin) as far as possible - see framing.faceClear (user 2026-11-30) Same shift for every line (user 2026-12-01)."
+   "faceClear": "captions never cover the face (eyes, nose, mouth, chin) as far as possible - see framing.faceClear. Same shift for every line."
   },
   "kinds": {
    "line": {
@@ -454,15 +454,15 @@
   "Pacing: about 30 s, 40-45 cuts per minute; drop side stories.",
   "Cold open (optional): show the punch line for about 1 s before the setup when the situation is a back-and-forth (second set: two of fifteen).",
   "Comparisons: when the joke is a difference (then vs now, before vs after), split the window side by side instead of cutting back and forth.",
-  "Face first (user 2026-11-30): the window follows the face when she moves her head (framing.faceTracking), and captions stay below the chin (framing.faceClear). When the source is already a face close-up, zoom out to the full source height rather than letting a caption sit on the mouth.",
+  "Face first: the window follows the face when she moves her head (framing.faceTracking), and captions stay below the chin (framing.faceClear). When the source is already a face close-up, zoom out to the full source height rather than letting a caption sit on the mouth.",
   "Animation (measured, 2026-11-30): the motion comes from the window, not the text. Captions cut on (no fade, no pop); the title never moves.",
   "Punch-in on the key line: zoom z 1.2-1.5 (median 1.33) starting exactly on that caption's start, as a hard one-frame jump - about 6 per minute; hold it for the line.",
   "Between punches, keep the picture alive with a slow drift: push 1 -> 1.06 (or 1.06 -> 1) over about 0.6 s, about 2 of each per minute.",
   "Shake only on shock lines, short (0.1-0.3 s), often right after the punch-in; a white flash only at a scene change (rare).",
   "Opening (optional, 4 of 24): introZoom on the first 0.45 s. Short tags (a credit, a small note) may rise in with slideUp; ordinary lines never animate.",
-  "Every caption centre ends at the same place (user 2026-12-01): one shift for the whole video, not per line. A streamer name tag, if a preset has one, goes on the default kind only."
+  "Every caption centre ends at the same place: one shift for the whole video, not per line. A streamer name tag, if a preset has one, goes on the default kind only."
  ],
- "basis": "2026-11-29 user: preset from nine reference shorts (analysis tab, uploads). Measured values say 'measured'; fonts other than the title's white line are guesses. Fonts: title white line = SB Aggro Bold (fill-mask IoU 0.93 against 12 candidates, measured); title yellow line = Jalnan Gothic best (IoU 0.77, next 0.75 - moderate, the renderer draws one title font so SB Aggro Bold is used for both); red angry line: serif brush shape, best candidate Gowun Batang Bold IoU 0.53 (guess); cute line: rounded slanted bold, Cafe24 Ssurround (guess, not matched); dialogue and name tags: bold gothic, SB Aggro (guess - masks over bright backgrounds did not separate).",
+ "basis": "preset from nine reference shorts. Measured values say 'measured'; fonts other than the title's white line are guesses. Fonts: title white line = SB Aggro Bold (fill-mask IoU 0.93 against 12 candidates, measured); title yellow line = Jalnan Gothic best (IoU 0.77, next 0.75 - moderate, the renderer draws one title font so SB Aggro Bold is used for both); red angry line: serif brush shape, best candidate Gowun Batang Bold IoU 0.53 (guess); cute line: rounded slanted bold, Cafe24 Ssurround (guess, not matched); dialogue and name tags: bold gothic, SB Aggro (guess - masks over bright backgrounds did not separate).",
  "framing": {
   "faceTracking": {
    "on": true,
@@ -472,7 +472,7 @@
    "smooth2": 0.5,
    "maxSpeedPxPerSec": 700,
    "medianSamples": 5,
-   "rule": "when the streamer moves her head, the window follows the face (user 2026-11-30). Causal - no look-ahead; small jitter inside the dead zone does not move the camera; the speed cap keeps quick turns from becoming whip pans.",
+   "rule": "when the streamer moves her head, the window follows the face. Causal - no look-ahead; small jitter inside the dead zone does not move the camera; the speed cap keeps quick turns from becoming whip pans.",
    "tool": "python tools/face_track.py <episode> [--phone] after the caption script: anime face box every 0.1 s (lbpcascade_animeface), camera keys into edit.json camera.keys, tracked phone proxy / render source with --phone",
    "basis": "user instruction; numbers measured on one test episode (face found in 97 % of samples; the first follower without median and cap peaked at 2000 px/s with back-and-forth flicks, the final one at 491 px/s)"
   },
@@ -481,7 +481,7 @@
    "chinFactor": 0.78,
    "marginPx": 12,
    "maxShiftPx": 110,
-   "rule": "captions must not cover the face as far as possible (user 2026-11-30). First zoom out (a crop as tall as the source if the face fills it) so the chin sits above captionY; then, per caption line, if the lowest chin while it shows still reaches the caption ink, move that line down (captions.csv tf y) just enough, at most maxShiftPx. Never move a caption up onto the face; never push the face up out of the window to make room. One shift for the whole video (the largest need), not per line - every caption centre ends at the same place (user 2026-12-01).",
+   "rule": "captions must not cover the face as far as possible. First zoom out (a crop as tall as the source if the face fills it) so the chin sits above captionY; then, per caption line, if the lowest chin while it shows still reaches the caption ink, move that line down (captions.csv tf y) just enough, at most maxShiftPx. Never move a caption up onto the face; never push the face up out of the window to make room. One shift for the whole video (the largest need), not per line - every caption centre ends at the same place.",
    "basis": "user instruction; chin at 0.78 of the anime face box measured on five frames of one episode; 7 of 22 lines moved 4-32 px there"
   }
  }

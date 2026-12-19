@@ -20,7 +20,8 @@ only after a run reported `caps` with "presetsave", see ROUTINE.md version recor
 2. Load the preset (`python cloud/presetpack.py load <id>`) and the project's work pack (`python3 cloud/workpack.py load edit/<episode> <pid>`).
 3. Compare the episode's `fx.json` / `edit.json` look fields with the preset and move only design values (caption, card,
    title, window, colours, fonts, layout) into `presets/<id>/preset.json`; never episode content (cuts, caption texts,
-   chat lines, images, times). Keep `basis` honest ("set by the user in one project").
+   chat lines, images, times). `basis` says only what the value is (measured, or chosen in a project), never who asked, when or why - no user
+   instructions or history in a preset (root CLAUDE.md "Presets are English JSON").
 4. Render one still with the updated preset -> new `previewAsset` on the preset doc (drop the old one), update `summary`
    if the look changed visibly, then `python cloud/presetpack.py save <id> <sid>` and set the preset doc `updatedAt`.
 5. Request done with statusText "프리셋에 저장했어요"; the project itself is not changed.
@@ -218,7 +219,8 @@ streamer's own lines (reactions, questions); the game view stays on the game's l
 7. render: `shortsmith build`, send the final to the user with SendUserFile; upload it as `finalAsset` only
    if it is under 20 MiB. `status: done`.
 8. preset (analysis tab): join each ref, measure the caption box, font size, colours, outline, background and
-   window from frames (the old dashboard style rules: basis says only what was measured, never which video), write
+   window from frames (the old dashboard style rules: basis says only what was measured, never which video; the prompt
+   and `more` shape the preset but are never copied into it - no "(user <date>)", quotes or prompt text), write
    `presets/<presetId>/preset.json`, render one still of test01 with it -> `previewAsset`, short Korean `summary`,
    `presetId`, `status: done`. `more` = follow-up instructions, newest last.
    **Measurement checkpoints (2026-12-19, stage 7 of the structure review):** an analysis can stop midway (usage limit,

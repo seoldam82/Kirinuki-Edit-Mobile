@@ -46,7 +46,7 @@
         "speed": "0.25 frame heights / s",
         "minSec": 0.5
       },
-      "basis": "measured on the camera the user approved and locked (first 1:51 of one dance short): pose-box fill median 0.79-0.80 (q10 0.74, q90 0.83), top margin median 0.11 and bottom 0.10 of the frame, zoom rate q95 0.04 frame heights / s, 30 zoom direction changes in 159 s. The margin mode reproduces that span within 1% (fill median 0.788, frame height median 781 vs 783 px)"
+      "basis": "measured on the locked camera (first 1:51 of one dance short): pose-box fill median 0.79-0.80 (q10 0.74, q90 0.83), top margin median 0.11 and bottom 0.10 of the frame, zoom rate q95 0.04 frame heights / s, 30 zoom direction changes in 159 s. The margin mode reproduces that span within 1% (fill median 0.788, frame height median 781 vs 783 px)"
     },
     "ignore": "optional [{\"box\": [x0, y0, x1, y1] (source px), \"plate\": t, \"tol\": 14}] - a static prop (vase, lamp) that touches the performer and gets merged into the body mask. Pixels inside the box that match the plate frame (a time when the performer is away from the box) are dropped, so the performer's own head or hands in the box stay. Check with --sheet: the magenta body box must not reach the prop."
   },
@@ -335,7 +335,7 @@
           "upMs": 80,
           "peak": 1.07
         },
-        "basis": "derived 2026-09-21 from a private solo preset's outburst look (user: angry captions use that look). measured 2026-09-07 on one published short. Gradient covers the ink box y 1414-1516 at center 1460, only its top 42%; the rest stays #FB5D4B. The dark mass is pushed 11px right-down and lime 4px further - not a thicker outline."
+        "basis": "derived 2026-09-21 from a private solo preset's outburst look (angry captions use that look). measured 2026-09-07 on one published short. Gradient covers the ink box y 1414-1516 at center 1460, only its top 42%; the rest stays #FB5D4B. The dark mass is pushed 11px right-down and lime 4px further - not a thicker outline."
       },
       "label": {
         "use": "editor explanation in a white box",
@@ -406,7 +406,7 @@
           "type": "fade",
           "inMs": 140
         },
-        "basis": "guess 2026-09-28 (user request). 기본 자막에서 채움만 옅은 회청으로 내리고 팝 대신 천천히 뜬다"
+        "basis": "guess 2026-09-28 (a sad, gloomy look). 기본 자막에서 채움만 옅은 회청으로 내리고 팝 대신 천천히 뜬다"
       }
     },
     "speakers": {
@@ -432,7 +432,7 @@
         "darken": 0.75
       },
       "sizeScale": 0.93,
-      "basis": "derived 2026-09-28 from a private solo preset's accent (user-defined design, 2026-09-13). 부분 강조는 «낱말|sky» 처럼 적는다 gapEm 0.12 는 사용자가 '강조와 비 강조 부분이 너무 붙음' 이라 해서 준 틈 (짐작)",
+      "basis": "derived from a private solo preset's accent. 부분 강조는 «낱말|sky» 처럼 적는다. gapEm 0.12 = a gap between the accented and plain parts (guess)",
       "gapEm": 0.12
     },
     "kindNames": {
@@ -496,5 +496,5 @@
       "zoom": 1.06
     }
   },
-  "basis": "2026-09-29 (user): the solo look turned into Basic Shorts with no preset background video, titles like the earlier titled shorts, same title font. Derived from a private test preset (v3); old basic v1 (OFL fonts only) is preset.json.bak / fonts back to OFL (user 2026-09-29): body Pretendard ExtraBold, react Black Han Sans, hand Nanum Brush Script (OFL) / chat as captures, not cards (user 2026-09-29: '채팅은 자막을 쓰는 거 대신에 캡쳐로 - 방송마다 채팅 디자인이 다르다'); chat icon (local path) removed"
+  "basis": "the solo look as Basic Shorts with no preset background video, titles like the earlier titled shorts, same title font. Derived from a private test preset (v3); old basic v1 (OFL fonts only) is preset.json.bak. Fonts OFL: body Pretendard ExtraBold, react Black Han Sans, hand Nanum Brush Script. Chat as captures, not cards (chat designs differ per stream)"
 }

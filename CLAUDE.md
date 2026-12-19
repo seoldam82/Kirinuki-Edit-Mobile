@@ -86,7 +86,12 @@ What is expensive is **dumping results into the conversation** and **re-renderin
 - **Presets are English JSON** (proper nouns may stay Korean). Private presets live in `presets/`
   (gitignored); public presets live in `shortsmith/presets/`. The old Korean style files are kept in
   `dashboard/styles/_legacy_ko/`. Measured values get `basis: "measured ..."`, guesses `"guess ..."`.
-  `basis` says only what was measured, e.g. "measured on one reference". Record-keeping rules for reference
+  `basis` says only what was measured, e.g. "measured on one reference".
+  **No user instructions or history in a preset (user 2026-12-19: "프리셋에 사용자의 지시나 기록은 남기지마").** A
+  preset holds design values and rules only: never the analysis prompt or follow-ups, feedback, who asked or when,
+  "(user <date>)" notes, quoted user words, reedit rounds or request ids. Write a rule the user gave as a plain rule
+  ("captions never cover the face"), and keep history in the private notes. `cloud/presetpack.py check <id>` lists
+  such text; `save` refuses a preset that still has it. Record-keeping rules for reference
   material are in the private notes (`KE-M/RECORD_RULES.md`); read them before writing presets, comments or commits.
 - All five private presets render with React (2026-09-17). Old episodes were ported and compared pixel by pixel
   with their old finals (solo, multi, donation, longform). Caption positions within 1-2 px. The port scripts were not kept (one-off).

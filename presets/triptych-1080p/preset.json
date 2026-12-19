@@ -36,7 +36,7 @@
     "captionY": 900,
     "maxTextWidth": 1760,
     "cropRule": "Vertical short (9:16): crop the full width and trim the top and bottom evenly to 0.5926 (1080x1920 -> x 0, y 49, w 1080, h 1822). Landscape source: crop the part to show with w / h = 0.5926 (e.g. h 1080 -> w 640). The middle panel is the window; the side panels are copies (layout.window.repeat), so zoom, effects and transitions show in all three, and the sound comes from one.",
-    "basis": "user request 2026-12-09: three equal panels on 1920x1080, shorts trimmed slightly at top and bottom"
+    "basis": "three equal panels on 1920x1080, shorts trimmed slightly at top and bottom"
   },
   "title": {
     "centerY": 160,
