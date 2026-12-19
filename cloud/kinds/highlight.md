@@ -1,0 +1,49 @@
+# Highlight find and download
+
+Moved out of cloud/README.md on 2026-12-19 (word for word). Shared parts (database, progress, web build) stay in
+cloud/README.md; read it first.
+
+## Highlight requests (2026-12-04, 하이라이트 tab)
+
+A highlight extraction tab separate from the edit tab: unlike a summary timeline, it only picks highlights, sets each
+one's range and lets the user check the range before downloading. So there is no summary timeline: the result is a list of clip candidates the user checks, adjusts and downloads.
+Own collection `highlights/<hid>`, own request kind `{kind: "highlight", hid, step}`; never touches `projects`.
+Fields: `title, vod (CHZZK video number), from, to (percent of the VOD), prompt, status, statusText, heat [chat count
+per bin], items [{id, s, e, title, why, hot, pv, ps, pe}], edits {id: {s, e}}, dl {id: {s, e, q, at}} (page), files {id: {name, size, s, e, at,
+pieces [{id, size}]}}` (VOD seconds everywhere).
+
+**step "find"** (also `more` on a re-run):
+1. `status: working`, Korean `statusText` per step. Range = from..to percent of `duration`
+   (`api.chzzk.naver.com/service/v2/videos/<vod>`).
+2. Chat + score: **`python3 cloud/highlight_find.py <vod> --from <from> --to <to> [--transcript <words.json>] [--save-chats <f> | --chats <f>]`** (2026-12-18: works for every user, no private repo needed). It downloads the chats and the channel's clips, and the web app scores them (`/api/agent` op `highlight`, same agent key as `cloud/kedb.py`); the scoring code is not in this repo. If the server fails and a private notes checkout is present it falls back to that copy; otherwise it exits with a Korean error - set the request to `error` with that text.
+   Output `{heat (<= 300), items [{id, s, e, level, wf, wi, bonus, situ, title, why, samples, ps, pe, score}]}`; `level` is
+   0-10 and `score.raw` keeps each span's total - when `more` adds spans to a doc, rescale every item's level over the doc's
+   `score.raw` the same way the script does. `why` names only the situation type ("상황 자료 47형 · ...") - never a source.
+   Scoring details are in the private notes (KE-M/docs/highlight_score.md); do not write them in public files or the page.
+3. Audio (playback API or yt-dlp; not tested here yet). Transcribe only the candidate spans (+-30 s) once (faster-whisper,
+   no VAD), then re-run step 2 with `--chats <saved> --transcript` so the streamer-reaction bonus and the transcript
+   cues (되묻기 "…다고요?", 반복 words, 고함 "!!") count.
+4. The session reads each item's `samples` (+ transcript) the way CTM's prompt does: rewrite `title` as a 10-15
+   character Korean noun phrase (🔥 spans may quote a chat meme), drop plain chatter, move `s, e` onto speech-run
+   boundaries (CLAUDE.md cut rules: never mid-sentence, a beat before the setup, end after the reaction), keep `why`,
+   `hot`, `id`, `score` (per-row breakdown shown as 상세 점수 in the card: peak, laugh, wow, don, users, f_*, i_*, wf, wi, bonus, situ, situTags, got, need, hits - numbers and family names only). Do not write `samples` into the db (chat text stays out of the page; `level` and `situ` may stay).
+**Range cutting** = `cloud/chzzk_clip.py <vod> <s> <e> <out> [--height 360 | --copy]`: v2/videos gives videoId + inKey,
+neonplayer `vodplay/v2/playback/<videoId>?key=<inKey>` returns a DASH MPD whose `PD_*` renditions are progressive mp4s
+that ffmpeg seeks over HTTP (measured: a 75 s 360p preview in 20 s, ~1-1.8 MB). yt-dlp failed on the same VOD.
+5. Preview per item: VOD time `ps = s - 10`, `pe = e + 10` (clamped), 360p 30 fps crf 32 with audio, upload as an
+   asset (`pv`). The page plays it and lets the user move start / end (±1 s, "지금 위치" = playhead).
+6. `status: preview`, `statusText` e.g. "후보 8개 · 구간을 확인해 주세요". Clear old `edits` and `files` on a re-run.
+   Whenever items leave the doc (re-run, score line), append their `pv` ids to `dropPv`: the session cannot delete
+   assets, so an editor's page deletes them on its next open and clears the list.
+
+
+**step "download"** (one row at a time): the page writes `dl[id] = {s, e, q, at}` and sends `clips [{id, s, e}]`,
+`quality` best | 1080 | 720. Do not change the doc `status` for it. Cut the clip from the VOD stream at that quality
+(re-encode, audio untouched - no filters), split into raw byte pieces under 15 MiB, upload them, write
+`files[id] = {name, size, s, e, at: now, pieces [{id, size}]}` (pieces expire 3 days after `at`: the page deletes them and
+sets `expired`, `pieces: []`) (or `{s, e, at, error: "<Korean reason>"}`). The row
+button turns into 저장 when `files[id]` has the same s, e as the row's current range. Watch the 1 GiB asset store:
+if a clip would not fit, write the error saying how much to free (delete old highlight docs or projects).
+
+
+**Records:** the VOD number lives only in the highlights doc (record rules: private notes). Never post comments to CHZZK.

@@ -52,7 +52,9 @@ def version(model=None):
     except Exception:
         commit = ""
     h = hashlib.sha1()
-    for f in ("cloud/ROUTINE.md", "cloud/README.md", "CLAUDE.md"):
+    import glob
+    kinds = sorted(os.path.relpath(f, root) for f in glob.glob(os.path.join(root, "cloud", "kinds", "*.md")))
+    for f in ["cloud/ROUTINE.md", "cloud/README.md", *kinds, "CLAUDE.md"]:
         try:
             h.update(open(os.path.join(root, f), "rb").read())
         except OSError:
