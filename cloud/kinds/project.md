@@ -17,6 +17,8 @@ only after a run reported `caps` with "presetsave", see ROUTINE.md version recor
 1. `preset` must be a string id of one of the user's own analysed presets (a db `presets/<sid>` doc with that `presetId`,
    status done). The built-in ones (`gibon-shorts-all`, `none`, other BUILTIN ids) and combinations: error "기본 프리셋은
    바꿀 수 없어요 · 스타일 분석으로 새 프리셋을 만들어 주세요".
+   A preset doc with `locked: true` (the page's 완료 on the preset): error "완료한 프리셋은 바꿀 수 없어요 · 스타일 분석으로 새
+   프리셋을 만들어 주세요".
 2. Load the preset (`python cloud/presetpack.py load <id>`) and the project's work pack (`python3 cloud/workpack.py load edit/<episode> <pid>`).
 3. Compare the episode's `fx.json` / `edit.json` look fields with the preset and move only design values (caption, card,
    title, window, colours, fonts, layout) into `presets/<id>/preset.json`; never episode content (cuts, caption texts,
@@ -229,7 +231,11 @@ streamer's own lines (reactions, questions); the game view stays on the game's l
    piece to cover the whole of every kept word (`k` 1 in mobile_words.json) so an old keep cannot clip a re-aligned word.
 7. render: `shortsmith build`, send the final to the user with SendUserFile; upload it as `finalAsset` only
    if it is under 20 MiB. `status: done`.
-8. preset (analysis tab): join each ref and measure **the whole style, not only the caption look** (the old dashboard
+8. preset (analysis tab). **Finished presets (2026-12-19, user: 프리셋 완료 button):** the page's 완료 deletes the reference
+   videos (`refs` keep only name and size, with `gone: true`) and sets `locked: true`, `lockedAt`. A locked preset is final:
+   never analyse it again (a `more` request for it: error "완료한 프리셋은 바꿀 수 없어요"), never write its preset.json, pack
+   or doc except `presetpack.py clean-all` taking request history out, and keep using it for edits as usual.
+   Join each ref and measure **the whole style, not only the caption look** (the old dashboard
    style rules: basis says only what was measured, never which video; the prompt and `more` shape the preset but are
    never copied into it - no "(user <date>)", quotes or prompt text). Two parts, both required:
    - **Look (frames):** caption box, font size, colours, outline, background and window; caption kinds by role.

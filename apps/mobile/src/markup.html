@@ -188,19 +188,20 @@
     <div class="kv" id="s-sum-box" hidden><span>분석 결과</span><p id="s-sum"></p></div>
     <div class="kv" id="s-json-box" hidden><span>분석 결과 JSON</span><button type="button" class="jsonpv" id="pj-b" aria-haspopup="dialog" aria-expanded="false" aria-label="분석 결과 JSON 전체 보기"><pre id="s-json-pv"></pre><em id="s-json-more"></em></button></div>
     <div class="kv" id="s-dl-box" hidden><span>프리셋 파일</span><div class="dl" id="s-dl"></div></div>
-    <h2>추가 분석</h2>
-    <div class="seg" id="s-src" hidden><button data-m="file" aria-pressed="true">업로드</button><button data-m="link" aria-pressed="false">드라이브</button></div>
-    <div class="view" id="s-box-file"><div class="drop">파일 추가 · 참고 영상, 스크린샷 (여러 개 가능)<input type="file" id="s-files" multiple></div>
+    <h2 class="s-add">추가 분석</h2>
+    <div class="seg s-add" id="s-src" hidden><button data-m="file" aria-pressed="true">업로드</button><button data-m="link" aria-pressed="false">드라이브</button></div>
+    <div class="view s-add" id="s-box-file"><div class="drop">파일 추가 · 참고 영상, 스크린샷 (여러 개 가능)<input type="file" id="s-files" multiple></div>
     <div class="list" id="s-file-list"></div></div>
-    <div class="view" id="s-box-link" hidden>
+    <div class="view s-add" id="s-box-link" hidden>
       <label class="f">구글 드라이브 링크 추가<div class="addrow"><input type="url" id="s-link-in" placeholder="https://drive.google.com/..." inputmode="url"><button class="ghost" id="s-link-add" type="button">추가</button></div></label>
       <div class="list" id="s-link-list"></div>
     </div>
-    <div class="drop">폰트 추가 (여러 개 가능)<input type="file" id="s-add-fonts" multiple></div>
-    <div class="list" id="s-font-list"></div>
-    <label class="f">추가 지시<textarea id="s-more" placeholder="예: 자막 조금 더 크게, 새 영상의 효과음도 기록"></textarea></label>
+    <div class="drop s-add">폰트 추가 (여러 개 가능)<input type="file" id="s-add-fonts" multiple></div>
+    <div class="list s-add" id="s-font-list"></div>
+    <label class="f s-add">추가 지시<textarea id="s-more" placeholder="예: 자막 조금 더 크게, 새 영상의 효과음도 기록"></textarea></label>
     <div id="s-up" hidden class="status"><div class="bar"><i id="s-bar"></i></div><span class="small" id="s-txt"></span></div>
-    <button class="primary" id="s-again">다시 분석</button>
+    <button class="primary s-add" id="s-again">다시 분석</button>
+    <button class="ghost" id="s-done" hidden>완료</button>
     <button class="danger" id="s-del">프리셋 삭제</button>
   </section>
 

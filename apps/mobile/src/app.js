@@ -134,7 +134,7 @@ function renderPre() {
   const chip = $("s-chip"); chip.textContent = LABEL[s.status] || s.status || "대기"; chip.dataset.s = s.status || "queued";
   $("s-text").textContent = s.statusText || ""; $("s-time").textContent = ago(s.updatedAt);
   $("s-prompt").textContent = [s.prompt, ...(s.more || []).map(m => "+ " + m.text)].filter(Boolean).join("\n") || "없음";
-  const lines = a => (a || []).map((r, i) => `${i + 1}. ${r.name} · ${r.link && !r.size ? "받는 중" : r.size < MiB ? (r.size / 1024).toFixed(0) + " KB" : (r.size / MiB).toFixed(1) + " MB"}`).join("\n");
+  const lines = a => (a || []).map((r, i) => `${i + 1}. ${r.name} · ${r.gone ? "지움" : r.link && !r.size ? "받는 중" : r.size < MiB ? (r.size / 1024).toFixed(0) + " KB" : (r.size / MiB).toFixed(1) + " MB"}`).join("\n");
   $("s-refs").textContent = lines(s.refs) || "없음";
   $("s-fonts").textContent = lines([...(s.fonts || []), ...(s.foundFonts || [])]) || "없음 (지시에 적힌 폰트는 Claude가 알아서 찾아 받습니다)";
   $("s-sum-box").hidden = !s.summary; $("s-sum").textContent = s.summary || "";
@@ -152,6 +152,12 @@ function renderPre() {
   img.hidden = !want; if (want && img.getAttribute("src") !== want) img.src = want;
   $("s-again").disabled = ["working", "uploading", "queued"].includes(s.status);
   $("s-share").hidden = !P.canSave || s.status !== "done" || !s.presetId;
+  $("v-pre").classList.toggle("locked", !!s.locked);
+  const dn = $("s-done");
+  if (!dn.classList.contains("busy")) {
+    dn.hidden = !s.locked && (s.status !== "done" || BUILTIN.some(x => x[0] === s.presetId || x[0] === s.id));
+    dn.disabled = !!s.locked; dn.textContent = s.locked ? "완료됨" : "완료";
+  }
 }
 
 const blob = id => P.fileUrl(id);
@@ -221,7 +227,7 @@ const runCaps = () => (jobs.find(j => j.ver?.caps) || {}).ver?.caps || [];
 function uiPsave(p) {
   let b = $("p-psave");
   if (!b) { b = el("button", "ghost", "프리셋에 저장"); b.id = "p-psave"; b.type = "button"; b.style.marginTop = "8px"; $("p-preset-note").after(b); b.onclick = () => psave(); }
-  const own = typeof p.preset === "string" && presets.some(x => x.presetId === p.preset && x.status === "done") && !BUILTIN.some(x => x[0] === p.preset);
+  const own = typeof p.preset === "string" && presets.some(x => x.presetId === p.preset && x.status === "done" && !x.locked) && !BUILTIN.some(x => x[0] === p.preset);
   const wait = jobs.some(j => j.kind === "presetsave" && j.pid === p.id && ["pending", "taken"].includes(j.state));
   b.hidden = !own || !runCaps().includes("presetsave");
   b.disabled = wait || !!p.closed || ["working", "rendering", "uploading", "queued"].includes(projSt(p));
@@ -2248,6 +2254,30 @@ $("pi-go").onclick = async () => {
     $("pi-msg").textContent = "불러오지 못했습니다: " + (e.code || e.message); go.disabled = false;
   }
 };
+const refIds = s => [...new Set((s.refs || []).flatMap(r => [r.id, ...(r.pieces || []).map(p => p.id)]).filter(Boolean))];
+$("s-done").onclick = async () => {
+  const s = presets.find(x => x.id === curPre); if (!s || s.locked || s.status !== "done" || !db) return;
+  const ids = refIds(s);
+  const ok = await sheet({title: "프리셋 완료", text: `'${s.name || "이름 없음"}'을(를) 완료합니다.`, ok: "완료", items: [
+    `분석에 쓰인 참고 영상 ${ids.length}개를 지웁니다. 되돌릴 수 없습니다.`,
+    "완료한 뒤에는 다시 분석과 프로젝트의 프리셋에 저장을 할 수 없고, 완료를 풀 수도 없습니다.",
+    "프리셋 설정, 미리보기, 폰트, 내보내기는 그대로 남고 편집에도 계속 쓸 수 있습니다."]});
+  if (!ok) return;
+  const cur2 = presets.find(x => x.id === s.id);
+  if (!cur2 || cur2.locked || cur2.status !== "done") return toast("지금은 완료할 수 없습니다. 분석이 끝난 뒤 다시 눌러 주세요");
+  ids.splice(0, ids.length, ...refIds(cur2));
+  const btn = $("s-done"), say = busyBtn(btn, () => curPre === s.id); let failed = 0;
+  try {
+    let n = 0; say(`지우는 중 0/${ids.length}`);
+    if (assets) for (let i = 0; i < ids.length; i += 6) await Promise.all(ids.slice(i, i + 6).map(async id => {
+      try { await assets.delete(id); } catch (e) { if (e?.code !== "not_found") failed++; }
+      say(`지우는 중 ${++n}/${ids.length}`); }));
+    await db.doc("presets/" + s.id).update({locked: true, lockedAt: Date.now(), statusText: "완료 · 참고 영상 삭제됨", updatedAt: Date.now(),
+      refs: (cur2.refs || []).map(({pieces, id, ...r}) => ({...r, gone: true}))});
+    toast(failed ? `완료했습니다 (영상 ${failed}개는 못 지움)` : "완료했습니다");
+  } catch (e) { toast("완료하지 못했습니다: " + (e.code || e.message)); }
+  finally { say(null); renderPre(); }
+};
 $("s-del").onclick = () => { const s = presets.find(x => x.id === curPre); if (s) removeItem("presets", s, "프리셋", $("s-del"), "presets"); };
 
 const MODEL_FILES = ["model.bin", "model.safetensors", "config.json", "preprocessor_config.json", "tokenizer.json", "vocabulary.json", "vocabulary.txt",
@@ -2329,6 +2359,7 @@ $("s-again").onclick = async () => {
   const fs = refSrc.s === "file" ? [...$("s-files").files] : [], ff = [...$("s-add-fonts").files], links = refSrc.s === "link" ? linksOf("s") : [];
   await trace("눌림", {hasPreset: !!s, files: fs.map(f => [f.name, f.size, f.type]), fonts: ff.length, text: !!text, assets: !!assets});
   if (!s) return trace("프리셋을 못 찾음 - 홈에서 다시 들어와 주세요");
+  if (s.locked) return trace("완료한 프리셋은 다시 분석할 수 없습니다");
   if (!text && !fs.length && !ff.length && !links.length) return trace("추가 파일, 드라이브 링크, 지시 중 하나를 넣어 주세요");
   if ((fs.length || ff.length) && !assets) return trace("이 화면에서는 파일을 올릴 수 없습니다 (Chrome에서 열어 주세요)");
   const total = [...fs, ...ff].reduce((a, f) => a + f.size, 0); let before = 0;
