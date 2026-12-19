@@ -134,10 +134,11 @@ function renderPre() {
   const chip = $("s-chip"); chip.textContent = LABEL[s.status] || s.status || "대기"; chip.dataset.s = s.status || "queued";
   $("s-text").textContent = s.statusText || ""; $("s-time").textContent = ago(s.updatedAt);
   $("s-prompt").textContent = [s.prompt, ...(s.more || []).map(m => "+ " + m.text)].filter(Boolean).join("\n") || "없음";
-  const lines = a => (a || []).map((r, i) => `${i + 1}. ${r.name} · ${r.link && !r.size ? "받는 중" : r.size < MiB ? (r.size / 1024).toFixed(0) + " KB" : (r.size / MiB).toFixed(1) + " MB"}`).join("\n");
+  const lines = a => (a || []).map((r, i) => `${i + 1}. ${r.name} · ${r.gone ? "지움" : r.link && !r.size ? "받는 중" : r.size < MiB ? (r.size / 1024).toFixed(0) + " KB" : (r.size / MiB).toFixed(1) + " MB"}`).join("\n");
   $("s-refs").textContent = lines(s.refs) || "없음";
   $("s-fonts").textContent = lines([...(s.fonts || []), ...(s.foundFonts || [])]) || "없음 (지시에 적힌 폰트는 Claude가 알아서 찾아 받습니다)";
   $("s-sum-box").hidden = !s.summary; $("s-sum").textContent = s.summary || "";
+  paintPresetJson(s);
   const files = s.presetFiles || [], dl = $("s-dl");
   $("s-dl-box").hidden = !files.length;
   if (dl.dataset.sig !== JSON.stringify(files)) {
@@ -151,9 +152,53 @@ function renderPre() {
   img.hidden = !want; if (want && img.getAttribute("src") !== want) img.src = want;
   $("s-again").disabled = ["working", "uploading", "queued"].includes(s.status);
   $("s-share").hidden = !P.canSave || s.status !== "done" || !s.presetId;
+  $("v-pre").classList.toggle("locked", !!s.locked);
+  const dn = $("s-done");
+  if (!dn.classList.contains("busy")) {
+    dn.hidden = !s.locked && (s.status !== "done" || BUILTIN.some(x => x[0] === s.presetId || x[0] === s.id));
+    dn.disabled = !!s.locked; dn.textContent = s.locked ? "완료됨" : "완료";
+  }
 }
 
 const blob = id => P.fileUrl(id);
+const presetJson = new Map();
+async function untarFile(gz, want) {
+  const b = new Uint8Array(await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()), dec = new TextDecoder();
+  const str = (o, n) => dec.decode(b.subarray(o, o + n)).replace(/\0.*$/s, "");
+  for (let o = 0; o + 512 <= b.length;) {
+    const name = str(o, 100); if (!name) break;
+    const pre = str(o + 345, 155), size = parseInt(str(o + 124, 12).trim() || "0", 8), full = (pre ? pre + "/" : "") + name;
+    if (full.replace(/^\.\//, "") === want) return dec.decode(b.subarray(o + 512, o + 512 + size));
+    o += 512 + Math.ceil(size / 512) * 512;
+  }
+  return null;
+}
+function loadPresetJson(id) {
+  if (presetJson.has(id)) return presetJson.get(id);
+  const job = (async () => {
+    const r = await fetch(blob(id), {cache: "no-store"}); if (!r.ok) throw new Error("http_" + r.status);
+    const t = await untarFile(await r.arrayBuffer(), "preset.json"); if (t == null) throw new Error("preset.json 없음");
+    try { return JSON.stringify(JSON.parse(t), null, 2); } catch { return t; }
+  })().then(text => ({text}), e => ({error: e.message || String(e)}));
+  presetJson.set(id, job); job.then(v => { presetJson.set(id, v); if (presets.find(x => x.id === curPre)?.presetPack?.id === id) renderPre(); });
+  return job;
+}
+function paintPresetJson(s) {
+  const id = s.presetPack?.id, box = $("s-json-box"); box.hidden = !id; if (!id) return;
+  const v = presetJson.get(id) || (loadPresetJson(id), null), st = v && !(v instanceof Promise) ? v : null;
+  const pv = $("s-json-pv"), more = $("s-json-more"), btn = $("pj-b");
+  btn.disabled = !st?.text;
+  if (!st) { pv.textContent = "불러오는 중…"; more.textContent = ""; return; }
+  if (st.error) { pv.textContent = "불러오지 못했습니다: " + st.error; more.textContent = ""; presetJson.delete(id); return; }
+  const lines = st.text.split("\n"); pv.textContent = lines.slice(0, 8).join("\n");
+  more.textContent = `눌러서 전체 보기 · ${lines.length}줄`;
+}
+$("pj-b").onclick = () => { const s = presets.find(x => x.id === curPre), v = s && presetJson.get(s.presetPack?.id); if (!v?.text) return;
+  $("pj-pre").textContent = v.text; $("pj-pre").scrollTop = 0; infoModal("pj", true); };
+$("pj-x").onclick = () => { infoModal("pj", false); $("pj-b").focus(); };
+$("pj").addEventListener("click", e => { if (e.target === e.currentTarget) infoModal("pj", false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("pj").hidden) infoModal("pj", false); });
+$("pj-copy").onclick = () => copyText($("pj-pre").textContent);
 const ICON = n => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
 function renderProj() {
   const p = projects.find(x => x.id === cur);
@@ -176,7 +221,23 @@ function renderProj() {
   $("p-done").disabled = busy || !!p.closed; $("p-done").textContent = p.closed ? "완료됨" : "완료";
   fbModeUi(p);
   $("p-resume").hidden = !upStuck(p);
-  ui4k(p);
+  ui4k(p); uiPsave(p);
+}
+const runCaps = () => (jobs.find(j => j.ver?.caps) || {}).ver?.caps || [];
+function uiPsave(p) {
+  let b = $("p-psave");
+  if (!b) { b = el("button", "ghost", "프리셋에 저장"); b.id = "p-psave"; b.type = "button"; b.style.marginTop = "8px"; $("p-preset-note").after(b); b.onclick = () => psave(); }
+  const own = typeof p.preset === "string" && presets.some(x => x.presetId === p.preset && x.status === "done" && !x.locked) && !BUILTIN.some(x => x[0] === p.preset);
+  const wait = jobs.some(j => j.kind === "presetsave" && j.pid === p.id && ["pending", "taken"].includes(j.state));
+  b.hidden = !own || !runCaps().includes("presetsave");
+  b.disabled = wait || !!p.closed || ["working", "rendering", "uploading", "queued"].includes(projSt(p));
+  b.textContent = wait ? "프리셋에 저장하는 중" : "프리셋에 저장";
+}
+async function psave() {
+  const p = p0(); if (!p || typeof p.preset !== "string") return;
+  if (!await sheet({title: "프리셋에 저장", text: `이 프로젝트에서 바꾼 디자인(자막, 카드, 창 위치 등)을 '${presetName(p.preset)}' 프리셋에 저장합니다. 이 프리셋을 쓰는 다음 편집부터 적용됩니다.`, ok: "저장"})) return;
+  try { const rid = uid(); await db.doc("requests/" + rid).set({kind: "presetsave", pid: p.id, preset: p.preset, state: "pending", createdAt: Date.now()}); await wake(rid, "presetsave"); }
+  catch (e) { toast("보내지 못했습니다 · " + (e.code || e.message)); }
 }
 function k4Of(p) { const u = p.up4k; return u && u.from === p.finalAsset ? u : null; }
 function ui4k(p) {
@@ -1244,8 +1305,8 @@ function upLog(rid, first, extra) {
   return {start: () => { beat = setInterval(() => { if (Date.now() - wrote > 2e4) w(now, null, true); }, 2e4); return ref.set({state: "uploading", progress: first, log: [...log], createdAt: wrote, updatedAt: wrote, ...extra}); }, w: w2,
     pct: (p, text) => { if (dead) return; now = text; const k = Math.min(10, Math.floor(p * 10)); if (k > last) { last = k; if (k > 0) return w(text); } }};
 }
-const JOB_KIND = r => r.kind === "highlight" ? (r.step === "download" ? "구간 다운로드" : "하이라이트 추출")
-  : ({new: "첫 편집", reedit: "재편집", render: "렌더", preset: "스타일 분석", model: "모델", search: "검색", upscale: "4K 업스케일"})[r.kind] || r.kind;
+const JOB_KIND = r => r.kind === "highlight" ? (r.step === "download" ? "구간 파일 만들기" : "하이라이트 추출")
+  : ({new: "첫 편집", reedit: "재편집", render: "렌더", preset: "스타일 분석", model: "모델", search: "검색", upscale: "4K 업스케일", presetsave: "프리셋에 저장"})[r.kind] || r.kind;
 function jobTarget(r) {
   if (r.pid) { const p = projects.find(x => x.id === r.pid); return [p?.title || "프로젝트", "p-" + r.pid]; }
   if (r.sid) { const p = presets.find(x => x.id === r.sid); return [p?.name || "프리셋", "s-" + r.sid]; }
@@ -1276,7 +1337,7 @@ const UIL = {
   "Manage environments": ["환경 관리", "環境の管理", 1], "Environment variables": ["환경 변수", "環境変数", 1],
   "Network secrets": ["네트워크 시크릿", "ネットワークシークレット"], "Add secret": ["시크릿 추가", "シークレットを追加"],
   "Allowed websites": ["허용된 웹사이트", "許可されたウェブサイト"], "Custom headers": ["사용자 지정 헤더", "カスタムヘッダー"],
-  "Add": ["추가", "追加"], "Save changes": ["변경 사항 저장", "変更を保存"], "Code": ["Code", "Code", 1],
+  "Add": ["추가", "追加"], "Model": ["모델", "モデル"], "Setup script": ["설정 스크립트", "セットアップスクリプト"], "Save changes": ["변경 사항 저장", "変更を保存"], "Code": ["Code", "Code", 1],
 };
 const TX = {
   ko: {edit: "편집", memoLock: "메모 외 구간 고정", memoLockSub: "AI 재편집 전에 구간 메모 밖을 고정", set: "설정", appSess: "Claude 앱 세션", app: "앱", theme: "테마", mode: "모드", palette: "색 조합", p_coral: "차콜 코랄", p_navy: "네이비 골드", p_rose: "그래파이트 로즈", m_system: "시스템", m_dark: "다크", m_light: "라이트", lang: "언어", acct: "계정", sess: "세션", model: "모델", modelSub: "전사 · 정렬", email: "로그인한 계정", use: "저장 공간", out: "로그아웃", in: "Google로 로그인",
@@ -1291,7 +1352,11 @@ const TX = {
     w5: "접속 키", w5a: "접속 키 만들기", w5re: "새 접속 키 만들기 (이전 키는 막힘)", w5b: "키 복사 (지금만 보임)", keyErr: "키를 만들지 못했습니다",
     w6: "접속 키 넣기", w6net: "예약된 작업에 고른 환경에 넣습니다", w6p1: "Claude 앱 설정 → Claude Code →", w6p2: "작업에 고른 환경 (예: Default)", w6p3: "에 아래 한 줄 붙여넣기", w6key: "4단계 키", w6p4: "저장", w6a: "작업 →", w6b: "→", w6c: "옆 아이콘 → 환경 설정", w6d: "종류 Bearer", w6e: "값 = 접속 키 →",
     w7: "확인", w7ok: "연결됐습니다. 하이라이트나 검색을 하나 요청해 보세요. 로그에 진행이 보이면 끝입니다.", w7no: "아직 연결되지 않았습니다:", lackR: "Fire URL·토큰", lackK: "접속 키",
-    tok: "토큰"},
+    tok: "토큰",
+    wModel: "에서 모델 하나를 골라 두기 · 비워 두면 계정 기본 모델로 돌아, 기본값이 바뀔 때 결과도 달라질 수 있습니다",
+    w8: "설정 스크립트", w8tip: "접속 키를 넣은 그 환경에 넣습니다. 처음 한 번(약 4분) 프로그램·모델을 받아 두고, 그 뒤 실행은 준비된 상태로 바로 시작합니다.", w8p: "에 아래 내용 붙여넣기", w8chk: "다음 연결 확인에서 환경 상태가 보입니다",
+    envOk: "환경 준비됨", envNo: "환경 준비 안 됨 · 설정 스크립트를 넣어 주세요", envMiss: "빠진 것", envAt: "확인",
+    env_npm: "렌더 도구", env_torch: "torch", env_whisper: "전사 도구", env_models: "전사 모델", env_fonts: "자막 폰트", env_u2net: "누끼 모델"},
   en: {edit: "Editing", memoLock: "Lock outside memos", memoLockSub: "Before an AI re-edit, lock everything outside range memos", set: "Settings", appSess: "Claude app session", app: "App", theme: "Theme", mode: "Mode", palette: "Colours", p_coral: "Charcoal coral", p_navy: "Navy gold", p_rose: "Graphite rose", m_system: "System", m_dark: "Dark", m_light: "Light", lang: "Language", acct: "Account", sess: "Session", model: "Models", modelSub: "Transcribe · align", email: "Signed in as", use: "Storage", out: "Sign out", in: "Sign in with Google",
     noAcct: "Not signed in", artAcct: "Claude account (artifact)", artSess: "This page uses the session connected inside the Claude app.",
     on: "Connected", off: "Not connected", app: "App", chrome: "Chrome", here: "This page", prev: "Back", next: "Next", close: "Close", finish: "Done",
@@ -1304,7 +1369,11 @@ const TX = {
     w5: "Access key", w5a: "Make access key", w5re: "Make a new key (the old one stops working)", w5b: "Copy the key (shown only now)", keyErr: "Could not make a key",
     w6: "Put the key in", w6net: "In the environment the task uses", w6p1: "Claude app settings → Claude Code →", w6p2: "the environment of the task (e.g. Default)", w6p3: ": paste this line", w6key: "key from step 4", w6p4: "Save", w6a: "Task →", w6b: "→", w6c: "icon beside it → environment settings", w6d: "type Bearer", w6e: "value = the access key →",
     w7: "Check", w7ok: "Connected. Request a highlight or a search; progress in the log means it works.", w7no: "Not connected yet. Missing:", lackR: "Fire URL · token", lackK: "access key",
-    tok: "Token"},
+    tok: "Token",
+    wModel: ": pick one model and keep it · left empty, the account default is used and results can change when it changes",
+    w8: "Setup script", w8tip: "Goes in the same environment as the key. The first time (about 4 min) it installs tools and models; later runs start ready.", w8p: ": paste the text below", w8chk: "The next connection check shows the environment status",
+    envOk: "Environment ready", envNo: "Environment not ready · add the setup script", envMiss: "Missing", envAt: "checked",
+    env_npm: "render tools", env_torch: "torch", env_whisper: "transcription tools", env_models: "transcription models", env_fonts: "caption fonts", env_u2net: "cut-out model"},
   ja: {edit: "編集", memoLock: "メモ外の区間を固定", memoLockSub: "AI再編集の前に区間メモの外を固定", set: "設定", appSess: "Claudeアプリのセッション", app: "アプリ", theme: "テーマ", mode: "モード", palette: "配色", p_coral: "チャコールコーラル", p_navy: "ネイビーゴールド", p_rose: "グラファイトローズ", m_system: "システム", m_dark: "ダーク", m_light: "ライト", lang: "言語", acct: "アカウント", sess: "セッション", model: "モデル", modelSub: "文字起こし · 整列", email: "ログイン中", use: "ストレージ", out: "ログアウト", in: "Googleでログイン",
     noAcct: "ログインしていません", artAcct: "Claude アカウント (アーティファクト)", artSess: "このページは Claude アプリ内で接続されたセッションを使います。",
     on: "接続済み", off: "未接続", app: "アプリ", chrome: "Chrome", here: "この画面", prev: "戻る", next: "次へ", close: "閉じる", finish: "完了",
@@ -1317,7 +1386,11 @@ const TX = {
     w5: "アクセスキー", w5a: "アクセスキーを作る", w5re: "新しいキーを作る (古いキーは無効)", w5b: "キーをコピー (今だけ表示)", keyErr: "キーを作れません",
     w6: "キーを入れる", w6net: "タスクで選んだ環境に入れます", w6p1: "Claude アプリ設定 → Claude Code →", w6p2: "タスクの環境 (例: Default)", w6p3: "に次の一行を貼り付け", w6key: "手順4のキー", w6p4: "保存", w6a: "タスク →", w6b: "→", w6c: "横のアイコン → 環境の設定", w6d: "種類 Bearer", w6e: "値 = アクセスキー →",
     w7: "確認", w7ok: "接続済みです。ハイライトか検索を依頼してください。ログに進行が出れば完了です。", w7no: "まだ未接続:", lackR: "Fire URL · トークン", lackK: "アクセスキー",
-    tok: "トークン"},
+    tok: "トークン",
+    wModel: "でモデルを一つ選んでおく · 空のままだとアカウントの既定モデルで動き、既定が変わると結果も変わることがあります",
+    w8: "セットアップスクリプト", w8tip: "キーを入れたのと同じ環境に入れます。最初の一回(約4分)でツールとモデルを入れ、その後の実行は準備済みで始まります。", w8p: "に下の内容を貼り付け", w8chk: "次の接続確認で環境の状態が表示されます",
+    envOk: "環境準備済み", envNo: "環境が未準備 · セットアップスクリプトを入れてください", envMiss: "不足", envAt: "確認",
+    env_npm: "レンダーツール", env_torch: "torch", env_whisper: "文字起こしツール", env_models: "文字起こしモデル", env_fonts: "字幕フォント", env_u2net: "切り抜きモデル"},
 };
 const tx = k => (TX[lang] || TX.ko)[k] ?? TX.ko[k];
 function ui(en) {
@@ -1326,6 +1399,13 @@ function ui(en) {
 }
 const ROUTINE_PROMPT = "키리누키 웹 대시보드 요청입니다. 이 저장소의 cloud/ROUTINE.md를 읽고 그대로 처리하세요.\n대시보드 사용자는 채팅을 보지 않으니 질문하지 말고 끝까지 진행하세요.";
 const ROUTINES_URL = "https://claude.ai/code/routines", REPO = "seoldam82/Kirinuki-Edit-Mobile";
+const SETUP_SCRIPT = "S=$(find \"$PWD\" /home /workspace -maxdepth 4 -path '*/cloud/setup.sh' 2>/dev/null | grep -i kirinuki-edit-mobile | head -1); [ -n \"$S\" ] && cd \"${S%/cloud/setup.sh}\" && bash cloud/setup.sh && touch cloud/.ready; true";
+const envOk = () => sessSt?.env?.ok === true;
+function envLine() {
+  const e = sessSt?.env; if (!e) return null;
+  const miss = (e.missing || []).map(c => tx("env_" + c)).join(", ");
+  return el("p", "tip", (e.ok ? tx("envOk") : tx("envNo") + (miss ? ` (${tx("envMiss")}: ${miss})` : "")) + (e.at ? ` · ${tx("envAt")} ${ago(e.at)}` : ""));
+}
 let lastHash = "#home", needSetup = !!P.session, sessSt = null, newKey = null, wiz = {i: 0, mode: "app", fire: ""};
 async function copyText(t) { try { await navigator.clipboard.writeText(t); toast(tx("copied")); } catch { toast(t); } }
 function cpy(text) { const r = el("div", "cpy"), c = el("code", null, text), b = el("button", "ghost", tx("copy")); b.type = "button"; b.onclick = () => copyText(text); r.append(c, b); return r; }
@@ -1366,6 +1446,7 @@ function renderSettings() {
   row.onclick = () => { openWiz(); if (sessSt?.routine) testSess(); };
   box.append(row);
   if (sessSt?.routine) box.append(el("p", "tip", sessSt.broken ? tx("brokenTip") : sessSt.seenAt ? tx("seen") + " " + ago(sessSt.seenAt) : tx("notSeen")));
+  if (sessSt?.routine && !sessSt.broken) { const e = envLine(); if (e) box.append(e); }
 }
 function wizPages() {
   const st = sessSt || {};
@@ -1384,7 +1465,7 @@ function wizPages() {
       app: [li(appLink(ROUTINES_URL)), li(ui("New task"), tx("w1d"), ui("Set up manually"))],
       chrome: [li(chromeLink(ROUTINES_URL)), li(ui("New task"))]}},
     {t: tx("w2"), body: [li(ui("Name"), cpy(tx("wName"))), li(ui("Instructions"), pr), li(ui("Environment"), "Default"),
-      li(ui("Repository"), cpy(REPO)), el("p", "tip", `${tx("w2t")} ${UIL.Schedule[{ko: 0, ja: 1}[lang]] ?? "Schedule"}${tx("w2t2")}`), li(ui("Create scheduled task"), tx("w2c"))]},
+      li(ui("Repository"), cpy(REPO)), li(ui("Model"), tx("wModel")), el("p", "tip", `${tx("w2t")} ${UIL.Schedule[{ko: 0, ja: 1}[lang]] ?? "Schedule"}${tx("w2t2")}`), li(ui("Create scheduled task"), tx("w2c"))]},
     {t: tx("w3"), ok: st.routine, split: {
       app: [li(tx("w3p1"), ui("API access"), "→", ui("Generate token")), li(tx("w3p2"))],
       chrome: [li(chromeLink(ROUTINES_URL)), li(tx("w3a"), ui("Edit")), li(ui("Trigger"), tx("w3b")), li(ui("Generate token"), tx("w3c"))]},
@@ -1396,11 +1477,16 @@ function wizPages() {
       chrome: [li(chromeLink(ROUTINES_URL)), li(tx("w6a"), ui("Edit"), tx("w6b"), ui("Environment"), tx("w6c")), li(ui("Network access"), "→", ui("Full")),
         li(ui("Network secrets"), "→", ui("Add secret"), tx("w6d")), li(ui("Allowed websites"), cpy(location.host)), li(ui("Custom headers"), cpy("Authorization")),
         li(tx("w6e"), ui("Add"), "→", ui("Save changes"))]}},
+    {t: tx("w8"), ok: st.env ? envOk() : null, body: [el("p", "tip", tx("w8tip"))], split: {
+      app: [li(tx("w6p1"), ui("Manage environments"), "→", tx("w6p2")), li(ui("Setup script"), tx("w8p"), cpy(SETUP_SCRIPT)), li(tx("w6p4"))],
+      chrome: [li(chromeLink(ROUTINES_URL)), li(tx("w6a"), ui("Edit"), tx("w6b"), ui("Environment"), tx("w6c")), li(ui("Setup script"), tx("w8p"), cpy(SETUP_SCRIPT)),
+        li(ui("Save changes"))]},
+      after: [envLine() || el("p", "tip", tx("w8chk"))]},
     {t: tx("w7"), ok: sessOk(), body: [el("p", null, sessBusy ? tx("checking") + "…" : sessOk() ? tx("w7ok") : st.broken ? tx("brokenTip") : tx("w7no") + " " + [!st.routine && tx("lackR"), !st.key && tx("lackK")].filter(Boolean).join(", ")),
-      st.routine ? el("p", "tip", st.seenAt ? tx("seen") + " " + ago(st.seenAt) : tx("notSeen")) : null]},
+      st.routine ? el("p", "tip", st.seenAt ? tx("seen") + " " + ago(st.seenAt) : tx("notSeen")) : null, st.routine && !st.broken ? envLine() : null]},
   ];
 }
-function openWiz() { if (!P.session) return; wiz.i = !sessSt?.routine ? 0 : !sessSt?.key ? 3 : 5; $("wiz").hidden = false; drawWiz(); loadSess(); }
+function openWiz() { if (!P.session) return; wiz.i = !sessSt?.routine ? 0 : !sessSt?.key ? 3 : sessSt?.env && !envOk() ? 5 : 6; $("wiz").hidden = false; drawWiz(); loadSess(); }
 function drawWiz() {
   if ($("wiz").hidden) return;
   const pages = wizPages(), n = pages.length; wiz.i = Math.max(0, Math.min(n - 1, wiz.i)); const pg = pages[wiz.i];
@@ -1484,6 +1570,7 @@ function jobSteps(r) {
   const log = (r.log || []).filter(x => x && x.text);
   for (const x of log) st.push([x.at || r.updatedAt, x.text]);
   if (!log.length && r.progress) st.push([r.updatedAt, r.progress]);
+  for (const v of (r.vers || (r.ver ? [r.ver] : []))) if (v && v.at) st.push([v.at, `처리 버전 ${v.commit || "?"} · 지시문 ${v.docs || "?"}${v.model ? " · 모델 " + v.model : " · 모델 기록 없음"}${v.stable === false ? " · stable 아님" : ""}`]);
   if (r.state === "done" && !log.some(x => x.state === "done")) st.push([r.updatedAt, "완료"]);
   if (r.state === "error" && !log.some(x => x.state === "error")) st.push([r.updatedAt, "오류: " + (r.error || "")]);
   return st.sort((a, b) => b[0] - a[0]);
@@ -2103,17 +2190,24 @@ const safeName = t => String(t || "preset").replace(/[\\/:*?"<>|\s]+/g, "_").sli
 const extOf = (n, d) => (/\.([A-Za-z0-9]{1,6})$/.exec(n || "") || [0, d])[1];
 $("s-share").onclick = async () => {
   const s = presets.find(x => x.id === curPre); if (!s) return;
-  if (!s.presetPack?.id) return toast("이 프리셋은 내보낼 파일이 아직 없습니다. 다시 분석을 한 번 하면 내보낼 수 있습니다");
+  if (!s.presetPack?.id) return toast("이 프리셋은 내보낼 파일이 아직 없습니다. 재분석을 한 번 하면 내보낼 수 있습니다");
   const btn = $("s-share"); btn.disabled = true; btn.classList.add("busy");
   try {
-    const get = async id => { const r = await fetch(blob(id)); if (!r.ok) throw new Error("http_" + r.status); return new Uint8Array(await r.arrayBuffer()); };
-    const files = [], man = {kind: "kirinuki-preset", v: 1, name: s.name || "프리셋", summary: s.summary || "", presetId: s.presetId, foundFonts: s.foundFonts || [], pack: "preset.tar.gz", fonts: [], presetFiles: []};
-    files.push({name: "preset.tar.gz", data: await get(s.presetPack.id)});
-    if (s.previewAsset) { man.preview = "preview.png"; files.push({name: man.preview, data: await get(s.previewAsset)}); }
-    for (const [i, f] of (s.fonts || []).filter(f => f.id).entries()) { const n = `fonts/${i + 1}.${extOf(f.name, "ttf")}`; man.fonts.push({name: f.name, size: f.size || 0, file: n}); files.push({name: n, data: await get(f.id)}); }
-    for (const [i, f] of (s.presetFiles || []).filter(f => f.id).entries()) { const n = `files/${i + 1}.${extOf(f.name, "bin")}`; man.presetFiles.push({name: f.name, ...(f.note ? {note: f.note} : {}), file: n}); files.push({name: n, data: await get(f.id)}); }
+    const get = async (id, label) => { let last;
+      for (let i = 0; i < 3; i++) {
+        try { const r = await fetch(blob(id), {cache: "no-store"}); if (!r.ok) throw new Error("http_" + r.status); return new Uint8Array(await r.arrayBuffer()); }
+        catch (e) { last = e; if (String(e.message).startsWith("http_4")) break; await new Promise(ok => setTimeout(ok, 1500 * (i + 1))); }
+      }
+      throw Object.assign(new Error(`${label}: ${last?.message || "받지 못함"}`), {part: label}); };
+    const opt = async (id, label) => { try { return await get(id, label); } catch { skipped.push(label); return null; } };
+    const files = [], skipped = [], man = {kind: "kirinuki-preset", v: 1, name: s.name || "프리셋", summary: s.summary || "", presetId: s.presetId, foundFonts: s.foundFonts || [], pack: "preset.tar.gz", fonts: [], presetFiles: []};
+    files.push({name: "preset.tar.gz", data: await get(s.presetPack.id, "프리셋 본체")});
+    if (s.previewAsset) { const d = await opt(s.previewAsset, "미리보기 그림"); if (d) { man.preview = "preview.png"; files.push({name: man.preview, data: d}); } }
+    for (const [i, f] of (s.fonts || []).filter(f => f.id).entries()) { const d = await opt(f.id, `폰트 ${f.name || i + 1}`); if (!d) continue; const n = `fonts/${i + 1}.${extOf(f.name, "ttf")}`; man.fonts.push({name: f.name, size: f.size || 0, file: n}); files.push({name: n, data: d}); }
+    for (const [i, f] of (s.presetFiles || []).filter(f => f.id).entries()) { const d = await opt(f.id, `파일 ${f.name || i + 1}`); if (!d) continue; const n = `files/${i + 1}.${extOf(f.name, "bin")}`; man.presetFiles.push({name: f.name, ...(f.note ? {note: f.note} : {}), file: n}); files.push({name: n, data: d}); }
     files.unshift({name: "preset.json", data: new TextEncoder().encode(JSON.stringify(man, null, 2))});
-    await P.save(safeName(s.name) + ".zip", zipMake(files)); toast("프리셋 파일을 저장했습니다");
+    await P.save(safeName(s.name) + ".zip", zipMake(files));
+    toast(skipped.length ? `프리셋 파일을 저장했습니다 · 받지 못해 뺀 것: ${skipped.join(", ")}` : "프리셋 파일을 저장했습니다");
   } catch (e) { toast(e?.code === "declined" ? "취소했습니다" : "내보내지 못했습니다: " + (e.code || e.message)); }
   finally { btn.disabled = false; btn.classList.remove("busy"); }
 };
@@ -2159,6 +2253,30 @@ $("pi-go").onclick = async () => {
     for (const id of made) assets.delete(id).catch(() => {});
     $("pi-msg").textContent = "불러오지 못했습니다: " + (e.code || e.message); go.disabled = false;
   }
+};
+const refIds = s => [...new Set((s.refs || []).flatMap(r => [r.id, ...(r.pieces || []).map(p => p.id)]).filter(Boolean))];
+$("s-done").onclick = async () => {
+  const s = presets.find(x => x.id === curPre); if (!s || s.locked || s.status !== "done" || !db) return;
+  const ids = refIds(s);
+  const ok = await sheet({title: "프리셋 완료", text: `'${s.name || "이름 없음"}'을(를) 완료합니다.`, ok: "완료", items: [
+    `분석에 쓰인 참고 영상 ${ids.length}개를 지웁니다. 되돌릴 수 없습니다.`,
+    "완료한 뒤에는 재분석과 프로젝트의 프리셋에 저장을 할 수 없고, 완료를 풀 수도 없습니다.",
+    "프리셋 설정, 미리보기, 폰트, 내보내기는 그대로 남고 편집에도 계속 쓸 수 있습니다."]});
+  if (!ok) return;
+  const cur2 = presets.find(x => x.id === s.id);
+  if (!cur2 || cur2.locked || cur2.status !== "done") return toast("지금은 완료할 수 없습니다. 분석이 끝난 뒤 다시 눌러 주세요");
+  ids.splice(0, ids.length, ...refIds(cur2));
+  const btn = $("s-done"), say = busyBtn(btn, () => curPre === s.id); let failed = 0;
+  try {
+    let n = 0; say(`지우는 중 0/${ids.length}`);
+    if (assets) for (let i = 0; i < ids.length; i += 6) await Promise.all(ids.slice(i, i + 6).map(async id => {
+      try { await assets.delete(id); } catch (e) { if (e?.code !== "not_found") failed++; }
+      say(`지우는 중 ${++n}/${ids.length}`); }));
+    await db.doc("presets/" + s.id).update({locked: true, lockedAt: Date.now(), statusText: "완료 · 참고 영상 삭제됨", updatedAt: Date.now(),
+      refs: (cur2.refs || []).map(({pieces, id, ...r}) => ({...r, gone: true}))});
+    toast(failed ? `완료했습니다 (영상 ${failed}개는 못 지움)` : "완료했습니다");
+  } catch (e) { toast("완료하지 못했습니다: " + (e.code || e.message)); }
+  finally { say(null); renderPre(); }
 };
 $("s-del").onclick = () => { const s = presets.find(x => x.id === curPre); if (s) removeItem("presets", s, "프리셋", $("s-del"), "presets"); };
 
@@ -2241,6 +2359,7 @@ $("s-again").onclick = async () => {
   const fs = refSrc.s === "file" ? [...$("s-files").files] : [], ff = [...$("s-add-fonts").files], links = refSrc.s === "link" ? linksOf("s") : [];
   await trace("눌림", {hasPreset: !!s, files: fs.map(f => [f.name, f.size, f.type]), fonts: ff.length, text: !!text, assets: !!assets});
   if (!s) return trace("프리셋을 못 찾음 - 홈에서 다시 들어와 주세요");
+  if (s.locked) return trace("완료한 프리셋은 재분석할 수 없습니다");
   if (!text && !fs.length && !ff.length && !links.length) return trace("추가 파일, 드라이브 링크, 지시 중 하나를 넣어 주세요");
   if ((fs.length || ff.length) && !assets) return trace("이 화면에서는 파일을 올릴 수 없습니다 (Chrome에서 열어 주세요)");
   const total = [...fs, ...ff].reduce((a, f) => a + f.size, 0); let before = 0;
@@ -2251,7 +2370,7 @@ $("s-again").onclick = async () => {
   try {
     const refs = [...(s.refs || [])], fonts = [...(s.fonts || [])], at = Date.now();
     const rid = uid(), mb = d => `${(d / MiB).toFixed(0)} / ${(total / MiB).toFixed(0)} MB`;
-    L = upLog(rid, fs.length || ff.length ? `추가 파일 ${fs.length + ff.length}개 올리기 시작 · ${(total / MiB).toFixed(0)} MB` : "다시 분석 요청", {kind: "preset", sid: s.id, more: text, added: [...fs, ...ff].map(f => f.name), ...(links.length ? {links} : {})});
+    L = upLog(rid, fs.length || ff.length ? `추가 파일 ${fs.length + ff.length}개 올리기 시작 · ${(total / MiB).toFixed(0)} MB` : "재분석 요청", {kind: "preset", sid: s.id, more: text, added: [...fs, ...ff].map(f => f.name), ...(links.length ? {links} : {})});
     await L.start();
     const base = refs.length, slot = [], got = fs.map(() => 0); let nf = 0;
     await pool(fs, UP_N(), async (f, i) => {
@@ -2266,7 +2385,7 @@ $("s-again").onclick = async () => {
     for (const f of ff) { const r = await put(f, {type: typeOf(f), kind: "ref"}); fonts.push({name: f.name, size: f.size, id: r.id, added: at}); before += f.size; }
     const nl = refs.filter(r => r.link).length; links.forEach((_, k) => refs.push({name: "드라이브 " + (nl + k + 1), link: true, added: at}));
     const more = text ? [...(s.more || []), {text, at}] : (s.more || []);
-    await db.doc("presets/" + s.id).update({refs, fonts, more, status: "queued", statusText: "다시 분석 대기", updatedAt: Date.now()});
+    await db.doc("presets/" + s.id).update({refs, fonts, more, status: "queued", statusText: "재분석 대기", updatedAt: Date.now()});
     await L.w(fs.length || ff.length ? "업로드 완료 · 분석 대기" : "분석 대기", {state: "pending"});
     $("s-more").value = ""; linkL.s = []; drawLinks2("s"); $("s-files").value = $("s-add-fonts").value = ""; $("s-file-list").replaceChildren(); $("s-font-list").replaceChildren(); $("s-up").hidden = true;
     await wake(rid, "preset");
@@ -2684,6 +2803,7 @@ function hlDlState(d, it) {
   if (q && sameR(q, r) && !(f && (f.at || 0) >= q.at)) return "wait";
   return "none";
 }
+const hlBusy = new Map();
 function hlPaint(it) {
   const card = document.querySelector(`.hl-card[data-id="${CSS.escape(it.id)}"]`); if (!card) return;
   const r = hlR(it), d = highlights.find(x => x.id === curHl); if (!d) return;
@@ -2692,9 +2812,10 @@ function hlPaint(it) {
   if (sel && it.pe > it.ps) { const L = it.pe - it.ps, a = Math.max(0, (r.s - it.ps) / L), b = Math.min(1, (r.e - it.ps) / L);
     sel.style.left = a * 100 + "%"; sel.style.width = Math.max(0, b - a) * 100 + "%"; }
   const st = hlDlState(d, it), f = d.files?.[it.id], dl = card.querySelector(".dlb");
-  dl.textContent = st === "ready" ? `저장 · ${(f.size / MiB).toFixed(1)} MB` : st === "wait" ? "준비 중" : st === "expired" ? "만료됨 · 다시 받기" : "다운로드";
-  dl.disabled = st === "wait"; dl.className = st === "ready" ? "primary dlb" : "ghost dlb";
-  if (st === "wait") dl.insertAdjacentHTML("afterbegin", '<i class="spin" aria-hidden="true" style="margin-right:6px"></i>');
+  const busy = hlBusy.get(it.id);
+  dl.textContent = busy || (st === "ready" ? `휴대폰에 저장 · ${(f.size / MiB).toFixed(1)} MB` : st === "wait" ? "파일 만드는 중" : st === "expired" ? "만료됨 · 다시 만들기" : "파일 만들기");
+  dl.disabled = !!busy || st === "wait"; dl.className = st === "ready" ? "primary dlb" : "ghost dlb";
+  if (busy || st === "wait") dl.insertAdjacentHTML("afterbegin", '<i class="spin" aria-hidden="true" style="margin-right:6px"></i>');
 }
 function hlScoreBox(it) {
   const box = el("div", "hl-score"), c = it.score;
@@ -2751,7 +2872,7 @@ function hlCard(d, it) {
     const a = el("a", "small", `${PLAT[d.platform || "chzzk"]}에서 이 시점 열기`); a.href = vodUrl(d.vod, hlR(it).s, d.platform); a.target = "_blank"; a.rel = "noopener"; chk.append(a);
     card.append(chk);
   }
-  const act = el("div", "hl-act"), eb = el("button", "ghost", "편집"), dbt = el("button", "ghost dlb", "다운로드");
+  const act = el("div", "hl-act"), eb = el("button", "ghost", "편집"), dbt = el("button", "ghost dlb", "파일 만들기");
   eb.onclick = () => hlEdit(d, it, eb); dbt.onclick = () => hlDownload(d, it, dbt);
   act.append(eb, dbt); card.append(act);
   return card;
@@ -2772,26 +2893,28 @@ async function hlEdit(d, it, btn) {
   } catch (e) { toast("편집에 넣지 못했습니다: " + (e.code || e.message)); }
   finally { btn.disabled = false; }
 }
+function hlSetBusy(it, text) { if (text) hlBusy.set(it.id, text); else hlBusy.delete(it.id); hlPaint(it); }
 async function hlDownload(d, it, btn) {
   if (!db) return toast("연결되지 않았습니다");
+  if (hlBusy.has(it.id)) return;
   const st = hlDlState(d, it), r = hlR(it);
-  if (st === "ready") return hlSaveFile(d, it, btn);
+  if (st === "ready") return hlSaveFile(d, it);
   if (st === "wait") return;
-  btn.disabled = true; clearTimeout(hlSaveT);
+  hlSetBusy(it, "파일 만들기 요청 중"); clearTimeout(hlSaveT);
   try {
     const q = $("hd-q").value;
     await db.doc("highlights/" + d.id).update({edits: structuredClone(hlEd), dl: {...(d.dl || {}), [it.id]: {s: r.s, e: r.e, q, at: Date.now()}}, updatedAt: Date.now()});
     await hlRequest(d.id, {step: "download", clips: [{id: it.id, s: r.s, e: r.e}], quality: q});
   } catch (e) { toast("요청하지 못했습니다: " + (e.code || e.message)); }
-  finally { btn.disabled = false; }
+  finally { hlSetBusy(it, null); }
 }
-async function hlSaveFile(d, it, btn) {
-  const f = d.files?.[it.id]; if (!f) return; btn.disabled = true; const lab = btn.textContent;
+async function hlSaveFile(d, it) {
+  const f = d.files?.[it.id]; if (!f || hlBusy.has(it.id)) return;
   try { const parts = [];
-    for (let i = 0; i < f.pieces.length; i++) { btn.textContent = `받는 중 ${i + 1}/${f.pieces.length}`; parts.push(await (await fetch(blob(f.pieces[i].id))).blob()); }
-    btn.textContent = lab; await saveBlob(new Blob(parts, {type: "video/mp4"}), f.name || `highlight_${hms(f.s).replace(/:/g, "")}.mp4`);
-  } catch (e) { toast("받지 못했습니다: " + (e.code || e.message)); }
-  finally { btn.disabled = false; btn.textContent = lab; }
+    for (let i = 0; i < f.pieces.length; i++) { hlSetBusy(it, `휴대폰에 저장하는 중 ${i + 1}/${f.pieces.length}`); parts.push(await (await fetch(blob(f.pieces[i].id))).blob()); }
+    hlSetBusy(it, "휴대폰에 저장하는 중"); await saveBlob(new Blob(parts, {type: "video/mp4"}), f.name || `highlight_${hms(f.s).replace(/:/g, "")}.mp4`);
+  } catch (e) { toast("저장하지 못했습니다: " + (e.code || e.message)); }
+  finally { hlSetBusy(it, null); }
 }
 let cbUnsub = null;
 const cbSay = t => { $("n-cb-st").hidden = !t; $("n-cb-st").textContent = t || ""; };
@@ -2943,7 +3066,7 @@ route();
   }, e => console.warn(e));
   if (hFindQueued) { hFindQueued = null; hFind(); }
   db.collection("requests").orderBy("createdAt", "desc").limit(30).onSnapshot(s => {
-    jobs = s.docs.map(d => ({id: d.id, ...d.data()})); renderJobs(); autoWake();
+    jobs = s.docs.map(d => ({id: d.id, ...d.data()})); renderJobs(); autoWake(); const pp = p0(); if (pp) uiPsave(pp);
   }, e => console.warn(e));
   const pull = async () => {
     const sdk = (c, f, n) => { const x = db.collection(c).orderBy(f, "desc").limit(n);

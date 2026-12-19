@@ -6,7 +6,7 @@ export default async function handler(req, res) {
   const uid = await uidOf(req); if (!uid) return res.status(401).end();
   res.setHeader("cache-control", "no-store");
   const db = fs(), ref = db.doc(`secrets/${uid}`), cur = (await ref.get()).data() || {};
-  if (req.method === "GET") return res.json({ routine: !!(cur.routineId && cur.routineToken), key: !!cur.keyHash, broken: !!cur.broken, seenAt: cur.seenAt || 0 });
+  if (req.method === "GET") return res.json({ routine: !!(cur.routineId && cur.routineToken), key: !!cur.keyHash, broken: !!cur.broken, seenAt: cur.seenAt || 0, env: cur.env || null });
   if (req.method !== "POST") return res.status(405).end();
   const b = req.body || {};
   if (b.test) {

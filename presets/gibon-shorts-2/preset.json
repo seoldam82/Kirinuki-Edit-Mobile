@@ -51,7 +51,7 @@
      "x": 40,
      "gap": 4
     },
-    "basis": "measured on 21 references (480x854 at 30 fps, scaled x2.25): single-line ink 31/854 vs 29 in gibon-shorts -> size 128 from 120; name tag = a dark translucent box at the window's left (x about 18/480 -> 40), about 77x28/854 (173x63), white text, its bottom about 4 px over the caption ink (measured on close-ups; box alpha guess); the name tag goes on the default kind only (user 2026-12-01: only the basic caption of each preset carries the streamer name)"
+    "basis": "measured on 21 references (480x854 at 30 fps, scaled x2.25): single-line ink 31/854 vs 29 in gibon-shorts -> size 128 from 120; name tag = a dark translucent box at the window's left (x about 18/480 -> 40), about 77x28/854 (173x63), white text, its bottom about 4 px over the caption ink (measured on close-ups; box alpha guess); the name tag goes on the default kind only (only the basic caption of each preset carries the streamer name)"
    },
    "note": {
     "font": "bodyBold",
@@ -251,20 +251,20 @@
  },
  "guidance": [
   "Layout: black canvas, two-line title (white setup, gold hook - 'setup / «hook|yellow»' uses keyColor), the window lower than gibon-shorts (1.29:1), captions low in the window, optional grey credit under it.",
-  "Credit: '<YY.MM.DD> <streamer name>방송' under the window for the whole video (fx.json labels [{text, kind: credit, from: 0}]) - only the date and whose broadcast it is (user 2026-12-01).",
-  "Expressions first (user 2026-12-01): the streamer's face is the main picture - punch into the face on reactions (zoom 1.1-1.4), and for the strongest reactions make a sticker (tools/sticker.py) over a blurred window (fx blur) with one or two marks (icons) next to the face.",
+  "Credit: '<YY.MM.DD> <streamer name>방송' under the window for the whole video (fx.json labels [{text, kind: credit, from: 0}]) - only the date and whose broadcast it is.",
+  "Expressions first: the streamer's face is the main picture - punch into the face on reactions (zoom 1.1-1.4), and for the strongest reactions make a sticker (tools/sticker.py) over a blurred window (fx blur) with one or two marks (icons) next to the face.",
   "Asides go to the top of the window in brackets (kind note); a time skip is a black window with white text ('3초 후').",
   "Chat reactions are shown as stacked chat bubbles over a darkened window (fx.json chats / bubbles).",
-  "Name tag on the default caption kind only (user 2026-12-01); reactions, cute and angry lines go without it.",
-  "Every caption centre ends at the same place (user 2026-12-01): one face-clear shift for the whole video, never per line (tools/face_track.py).",
+  "Name tag on the default caption kind only; reactions, cute and angry lines go without it.",
+  "Every caption centre ends at the same place: one face-clear shift for the whole video, never per line (tools/face_track.py).",
   "Pace (second pass): about 15 s per short; cut pauses down to 0.35 s at most (references: pauses are 10 % of the time); a 1.1x speed-up is in character when the source speaks slowly.",
   "Keep the window moving: a slow 5-7 % push or pull about every 10 s between punch-ins (fx push), on top of face tracking.",
   "Caption colour by who and how: default white with a black edge (plus the name tag), other people purple ('other'), shouting red ('shout'), cute pink ('cutePink').",
-  "Caption motion (user 2026-12-01 'make caption animation'): plain lines stay still; reactions, cute and other people's lines bounce in (captions.anims.bounce, 0.2 s, settles on the same centre); shouts shake while shown (anims.shake). Any line can take one via fx.json {type: bounce | shake | slideUp, at: [lines]}.",
+  "Caption motion: plain lines stay still; reactions, cute and other people's lines bounce in (captions.anims.bounce, 0.2 s, settles on the same centre); shouts shake while shown (anims.shake). Any line can take one via fx.json {type: bounce | shake | slideUp, at: [lines]}.",
   "Window effects are counted per minute of the finished video: after a speed-up, re-count (punch-ins about 6.7 / min, push and pull together about 6.4 / min) - effects placed for the unsped cut get twice as dense at 1.6x and read as flicker (two punch-ins 0.7 s apart were removed on a test).",
   "Sound: every chat card pops in with the pop sound (automatic); an inserted picture or sticker gets it with \"sound\": true in fx.json images; small marks (icons) get none - not heard on the references."
  ],
- "basis": "2026-12-01 user: preset from 21 reference shorts (analysis tab); prompt: keep only the date and whose broadcast it is from the bottom, the streamer's expression shots are used a lot, add features when needed",
+ "basis": "preset from 21 reference shorts",
  "chat": {
   "height": 200,
   "border": 10,

@@ -165,7 +165,7 @@
     <svg class="hl-heat" id="hd-heat" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="채팅 화력" hidden><path/></svg>
     <div class="row" id="hd-opts" hidden>
       <label class="f">편집 스타일<select id="hd-preset"></select></label>
-      <label class="f">다운로드 화질<select id="hd-q"><option value="best">원본</option><option value="1080">1080p</option><option value="720">720p</option></select></label>
+      <label class="f">파일 화질<select id="hd-q"><option value="best">원본</option><option value="1080">1080p</option><option value="720">720p</option></select></label>
     </div>
     <div class="hl-tools" id="hd-tools" hidden>
       <div class="seg" id="hd-sort" role="group" aria-label="정렬"><button data-v="time" aria-pressed="true">시간순</button><button data-v="fun" aria-pressed="false">재미순</button></div>
@@ -186,21 +186,21 @@
     <div class="kv"><span>파일</span><p id="s-refs"></p></div>
     <div class="kv"><span>폰트</span><p id="s-fonts"></p></div>
     <div class="kv" id="s-sum-box" hidden><span>분석 결과</span><p id="s-sum"></p></div>
+    <div class="kv" id="s-json-box" hidden><span>분석 결과 JSON</span><button type="button" class="jsonpv" id="pj-b" aria-haspopup="dialog" aria-expanded="false" aria-label="분석 결과 JSON 전체 보기"><pre id="s-json-pv"></pre><em id="s-json-more"></em></button></div>
     <div class="kv" id="s-dl-box" hidden><span>프리셋 파일</span><div class="dl" id="s-dl"></div></div>
-    <h2>추가 분석</h2>
-    <div class="seg" id="s-src" hidden><button data-m="file" aria-pressed="true">업로드</button><button data-m="link" aria-pressed="false">드라이브</button></div>
-    <div class="view" id="s-box-file"><div class="drop">파일 추가 · 참고 영상, 스크린샷 (여러 개 가능)<input type="file" id="s-files" multiple></div>
+    <h2 class="s-add">추가 분석</h2>
+    <div class="seg s-add" id="s-src" hidden><button data-m="file" aria-pressed="true">업로드</button><button data-m="link" aria-pressed="false">드라이브</button></div>
+    <div class="view s-add" id="s-box-file"><div class="drop">파일 추가 · 참고 영상, 스크린샷 (여러 개 가능)<input type="file" id="s-files" multiple></div>
     <div class="list" id="s-file-list"></div></div>
-    <div class="view" id="s-box-link" hidden>
+    <div class="view s-add" id="s-box-link" hidden>
       <label class="f">구글 드라이브 링크 추가<div class="addrow"><input type="url" id="s-link-in" placeholder="https://drive.google.com/..." inputmode="url"><button class="ghost" id="s-link-add" type="button">추가</button></div></label>
       <div class="list" id="s-link-list"></div>
     </div>
-    <div class="drop">폰트 추가 (여러 개 가능)<input type="file" id="s-add-fonts" multiple></div>
-    <div class="list" id="s-font-list"></div>
-    <label class="f">추가 지시<textarea id="s-more" placeholder="예: 자막 조금 더 크게, 새 영상의 효과음도 기록"></textarea></label>
+    <div class="drop s-add">폰트 추가 (여러 개 가능)<input type="file" id="s-add-fonts" multiple></div>
+    <div class="list s-add" id="s-font-list"></div>
+    <label class="f s-add">추가 지시<textarea id="s-more" placeholder="예: 자막 조금 더 크게, 새 영상의 효과음도 기록"></textarea></label>
     <div id="s-up" hidden class="status"><div class="bar"><i id="s-bar"></i></div><span class="small" id="s-txt"></span></div>
-    <button class="primary" id="s-again">다시 분석</button>
-    <button class="danger" id="s-del">프리셋 삭제</button>
+    <div class="row s-acts"><button class="primary s-add" id="s-again">재분석</button><button class="done" id="s-done" hidden>완료</button><button class="danger" id="s-del">삭제</button></div>
   </section>
 
   <section class="view" id="v-set" hidden>
@@ -350,6 +350,10 @@
   <button class="ghost" id="p-done">완료</button>
 </div>
 
+<div class="mdl" id="pj" hidden role="dialog" aria-modal="true" aria-labelledby="pj-t"><div class="hl-info">
+    <div class="mdl-h"><b id="pj-t">분석 결과 JSON</b><span class="pj-act"><button class="ghost" id="pj-copy" type="button">복사</button><button class="mdl-x" id="pj-x" aria-label="닫기">✕</button></span></div>
+    <pre id="pj-pre" class="jsonfull"></pre>
+  </div></div>
 <div class="mdl" id="pi" hidden role="dialog" aria-modal="true" aria-labelledby="pi-t"><div class="hl-info">
     <div class="mdl-h"><b id="pi-t">프리셋 불러오기</b><button class="mdl-x" id="pi-x" aria-label="닫기">✕</button></div>
     <p>내보낸 프리셋 파일(.zip)을 고르세요.</p>

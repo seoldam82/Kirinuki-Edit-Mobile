@@ -22,6 +22,13 @@ export default async function handler(req, res) {
         const u = await getAuth().getUser(uid).catch(() => null);
         return res.json({ uid, ...planOf(u?.email, !!u?.emailVerified), used: await usedOf(uid).catch(() => null) });
       }
+      case "env": {
+        const ENV = ["npm", "torch", "whisper", "models", "fonts", "u2net"];
+        const missing = Array.isArray(b.missing) ? ENV.filter(c => b.missing.includes(c)) : ENV;
+        const env = { ok: !missing.length, missing, at: Date.now() };
+        await db.doc(`secrets/${uid}`).set({ env, seenAt: env.at }, { merge: true });
+        return res.json({ ok: true, env });
+      }
       case "get": if (!okPath(b.path)) break; return res.json(snap(await db.doc(root + b.path).get()));
       case "set": if (!okPath(b.path)) break; await db.doc(root + b.path).set(b.data || {}, { merge: !!b.merge }); return res.json({ ok: true });
       case "update": if (!okPath(b.path)) break; await db.doc(root + b.path).update(b.data || {}); return res.json({ ok: true });
@@ -47,6 +54,10 @@ export default async function handler(req, res) {
       case "getUrl": if (!mine(b.id)) break; return res.json({ url: await getUrl(b.id, b.name ? String(b.name).slice(0, 120) : undefined) });
       case "sweep": return res.json(await sweep(uid, { force: !!b.force, dry: !!b.dry, quick: !!b.quick }));
       case "removeFile": if (!mine(b.id)) break; await removeCounted(uid, b.id); return res.json({ ok: true });
+      case "highlight": {
+        const { scoreHighlight } = await import("../lib/highlight.js");
+        return res.json(await scoreHighlight(b));
+      }
     }
     return res.status(400).json({ error: "bad op or path" });
   } catch (e) { return res.status(500).json({ error: String(e.message || e).slice(0, 300) }); }

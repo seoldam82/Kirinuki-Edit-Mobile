@@ -2,7 +2,7 @@
 
 
 Situations for the highlight bonus are in this repository (`situations/`). A preset analysis also writes one situation
-per reference video (cloud/README.md step 8) to the user's db `situations/<NN>` as `{md, at}`, silently (no status or
+per reference video (cloud/kinds/project.md step 8) to the user's db `situations/<NN>` as `{md, at}`, silently (no status or
 log line). Before a highlight find, export them: `python3 cloud/kedb.py list situations --limit 500` -> one `<NN>.md` per doc
 in a temp folder -> run with `KE_SITU_EXTRA=<folder>`.
 Each user of https://ke-m.vercel.app runs edits in their OWN Claude Code routine, on their own plan. The page's
@@ -10,22 +10,36 @@ Each user of https://ke-m.vercel.app runs edits in their OWN Claude Code routine
 
 User setup (the page walks through it):
 1. claude.ai/code/routines -> new routine: repository Kirinuki-Edit-Mobile, the prompt from the page, an environment
-   with full network access (VOD, chat and model downloads come from many hosts).
+   with full network access (VOD, chat and model downloads come from many hosts). The page also asks the user to pick
+   one model in the routine's model field (left empty, runs follow the account default and results can change with it).
 2. Add an API trigger, copy the token; paste routine ID + token into the page (stored server-side, `secrets/<uid>`).
 3. The page makes an agent key once; put it in that environment: in the Claude app (settings → Claude Code → 환경 관리,
    which has no network secrets) as environment variable `KEDB_TOKEN=<key>`; on the web as a network secret for host
    `ke-m.vercel.app` (header Authorization, Bearer). Network access must be Full. Pressing the button again replaces the
    key (the old one stops working). The key only reaches that user's own data, so an env var in their own
    environment is acceptable (anyone using that environment could read it).
+4. Setup script (2026-12-19): in the same environment, the page shows a one-line setup script (`SETUP_SCRIPT` in
+   apps/mobile/src/app.js) that finds the Kirinuki-Edit-Mobile checkout, runs `cloud/setup.sh` and touches `cloud/.ready`,
+   and always exits 0. The environment snapshot then keeps torch, models and fonts, so a run does not download them again.
+   The page's settings show the result of `kedb.py env` (below): "환경 준비됨", or what is missing.
 
 ## What a run does
 
 The fire text is "웹 대시보드 요청 처리: rid=<rid> (<kind>)". The user works only from the page and never types in the
 chat - never wait for an answer.
 
-0. A fire text with "(ping)" is the page's 연결 확인: run only `python3 cloud/kedb.py whoami` (records the reply time
-   the page shows; no setup.sh needed), then continue with step 2 only if the queue is not empty.
-1. `cd` into the repository checkout. If `cloud/.ready` is missing, **or `node shortsmith/bin/shortsmith.mjs doctor --preset
+**Code version first (2026-12-19).** Users' runs use the `stable` branch, not `main`. Before anything else, `cd` into the
+checkout and run `bash cloud/use_stable.sh`. If it prints "switched", read cloud/ROUTINE.md again from the switched
+checkout and follow that copy instead of this one; "already" or a warning means go on (a warning keeps the run on what it
+has, and the version record below shows it as "stable 아님"). The routine's repository setting stays as it is. "test channel" means the environment has `KE_CHANNEL=main` (owner testing before a release): go on with `main`.
+
+0. A fire text with "(ping)" is the page's 연결 확인: `cd` into the checkout, run `python3 cloud/kedb.py env` (checks
+   only for what setup.sh installs, a few seconds, and stores the result the page shows) and `python3 cloud/kedb.py
+   whoami` (records the reply time the page shows; no setup.sh needed), then continue with step 2 only if the queue is
+   not empty.
+1. `cd` into the repository checkout and run `python3 cloud/kedb.py env` **before** setup.sh (it records whether this
+   environment started ready; never let its failure stop the run). Then run `python3 cloud/presetpack.py clean-all` (takes request history out of
+   the account's stored preset packs once each, keeps a backup, skips packs already done; never let its failure stop the run). If `cloud/.ready` is missing, **or `node shortsmith/bin/shortsmith.mjs doctor --preset
    gibon-shorts-all` prints any `missing` line** (guess: a reset workspace kept the checkout but lost ~/.local/share/fonts - one
    re-edit rendered every caption in the fallback font, 2026-12-06), run `bash cloud/setup.sh` and `touch cloud/.ready`.
    The renderer now stops with "fonts missing" instead of drawing fallback text; after setup, rebuild the scene first
@@ -37,16 +51,25 @@ chat - never wait for an answer.
    standard = highlight item at most 180 s, 1 unfinished project, at most 5 highlight docs (VODs), 1 GiB storage; pro =
    highlight item at most 600 s, 5 unfinished projects, at most 10 highlight docs, 5 GiB storage. A highlight find
    when the user already has more than `limits.hl` highlight docs: error "하이라이트는 N개까지 - 다 본 추출을 지워 주세요".
-   Presets: `basic-shorts` was removed (2026-12-06); a project that still names it uses `gibon-shorts-all`. Pass `--max-len <limits.hlMax - 1>` to highlight_find.py (private repo, see below) and clamp any
+   Presets: `basic-shorts` was removed (2026-12-06); a project that still names it uses `gibon-shorts-all`. Pass `--max-len <limits.hlMax - 1>` to `cloud/highlight_find.py` (see below) and clamp any
    requested range to `hlMax`. Shorts and longform are open to both plans (2026-12-06).
    A new-project request when more than `limits.open` projects are unfinished: error "미완료 프로젝트를 먼저 완료해 주세요".
    Shorts or longform is decided by the preset alone (its canvas aspect and look); the app no longer sends `format`. An old
    request that still carries `format` is ignored for that (2026-12-06). Length caps follow the plan limits above.
    Then `python3 cloud/kedb.py queue` -> every waiting request, oldest first. Process all of them, not only the fired rid
    (fires can be rate limited; the queue is not). A 401 means the agent key secret is missing or replaced: stop.
-3. For each: `kedb.py get requests/<rid>`, then write every step with `kedb.py progress <rid> "<short Korean step>"`
+3. For each, **first run `python3 cloud/run.py <rid> --model "<the model id this session runs as>"`** (2026-12-19, stage 6
+   of the structure review). It handles the kinds that need no judgment - now `search` (also "더 보기") and highlight
+   step `download` - from start to end (progress, result docs, done or error, dequeue) and prints one JSON line. Exit 0:
+   finished, go to the next request. Exit 3: not a kind it handles - continue below. Exit 4 or any other failure: it
+   crashed (it may already have written `taken`) - continue below and handle the request yourself as before.
+   Otherwise: `kedb.py get requests/<rid>`, then write every step with `kedb.py progress <rid> "<short Korean step>"`
    (first one with `--state taken`; it appends `{at, text}` to the request's `log`, which the log card shows newest on
-   top, and sets `progress`). Finish with `kedb.py progress <rid> "완료" --state done` or
+   top, and sets `progress`). **Version record (2026-12-19):** every `--state taken` call (first take and a takeover) must
+   also pass `--model "<the model id this session runs as>"`; kedb.py then writes `ver` = {commit, docs (hash of
+   ROUTINE.md, README.md, kinds/*.md and CLAUDE.md), model, at} and keeps the last five in `vers`, and the log card shows them, so a
+   different result can be traced to the code, instructions or model it ran with. `kedb.py version` prints it. The record also carries `caps` (from cloud/caps.json): request kinds this
+   checkout can handle that the page should only offer once a run has them (now "presetsave"). Finish with `kedb.py progress <rid> "완료" --state done` or
    `kedb.py progress <rid> "<Korean reason and what to do>" --state error`, then `kedb.py dequeue <rid>`.
 4. **Before ending the run, call `kedb.py queue` again** and process anything new; end only when it is empty
    (2026-12-06, user). A request sent while a run is busy is often not
@@ -61,7 +84,8 @@ chat - never wait for an answer.
      counts as stopped and is taken over, by this rule and by the wake-ups below).
    - Checkpoints: after each finished step add its name to the request: `kedb.py update requests/<rid>
      '{"stages": [...]}'` (source, transcript, silhouettes, cuts, captions, preview, render, upload, or the kind's own
-     steps such as items for a highlight find). After an expensive step (source, transcript, silhouettes, render) on a
+     steps such as items for a highlight find; for a preset analysis `measure:<ref>` per reference, with the numbers saved by
+     `cloud/presetcheck.py`, see cloud/kinds/project.md step 8). After an expensive step (source, transcript, silhouettes, render) on a
      project also run `python3 cloud/workpack.py save edit/<episode> <pid>` (only new big files upload).
    - Resume: a fire text ending in "· 이어서", or a queued request already `taken` and quiet for 15 min: take it over
      (`--state taken`, log "이어서 진행"), load the work pack, read `stages` and `log`, skip what is done and continue
@@ -79,14 +103,14 @@ Data and files - the page's db is the same layout as the artifact build:
   deleted after 24 h (`kedb.py sweep [--dry] [--force]`; the page also runs it every 12 h).
   Storage quota per account (standard 1 GiB, pro 5 GiB, `limits.bytes`; per-account override in the Vercel env `QUOTA_GB="<email>:<GB>,..."`, verified email only): an upload over it fails with HTTP 507 and a Korean
   `message`; stop that step and write the message as the error (state error / statusText). The user's own uploads: `kedb.py download <id> <out>`. Never delete files the page did not
-  list in `dropPv`, except the old work pack that `cloud/workpack.py save` replaces (README step 3).
+  list in `dropPv`, except the old work pack that `cloud/workpack.py save` replaces (cloud/kinds/project.md step 3).
 - scripts are in `cloud/` (no `config/tools`).
 
-Kinds (same rules as the artifact build; details in cloud/README.md):
+Kinds (same rules as the artifact build; shared parts in cloud/README.md, then only the kind's file in cloud/kinds/):
 - search: `python3 cloud/search_vods.py <platform> <q>` -> `searches/<qid>/ch/<cid>` per channel (also empty ones),
   then `searches/<qid>` {channels, state "done", statusText "채널 N개"}. "더 보기" (`channel`): page n = len(vods)/20,
   append, set `more`.
-- highlight find (chzzk): `python3 <private>/KE-M/tools/highlight_find.py <vod> --from <f> --to <t>` (`<private>` = the private notes repo checkout (seoldam82/Kirinuki-Edit-Secret; add it to the session with add_repo if missing); run from this repo's root (it reads `situations/` and `cloud/search_vods.py` from the current folder)) (at most
+- highlight find (chzzk): `python3 cloud/highlight_find.py <vod> --from <f> --to <t>` (scored by the web app, no private repo needed; on a Korean error exit set the request to `error` with that text) (at most
   15 items); drop plain chatter (never an item with `bigClip`), `title` = 10-15 character Korean noun phrase; preview each kept item with
   `cloud/chzzk_clip.py <vod> <ps> <pe>`, upload `--kind pv`, `pv` = id; write items [{id, s, e, title, why, hot, level, score, situ,
   bigClip, ps, pe, pv}], `heat`, status "preview", statusText "후보 N개 · 구간을 확인해 주세요", `thumb` if missing. Items that
@@ -94,15 +118,28 @@ Kinds (same rules as the artifact build; details in cloud/README.md):
 - highlight download: `chzzk_clip.py ... --copy` (or `--height <q>`), split into 15 MiB pieces, upload each `--kind dl`,
   `files.<id> = {name, size, s, e, at, pieces [{id, size}]}`. The page deletes the pieces 3 days after `at` and writes
   `expired` (pieces empty); a new download request for that row is handled as usual.
-- upscale (pro only, check `kedb.py whoami`): cloud/README.md step 8b; run `cloud/upscale.py` in the background.
-- upscale-part (2026-12-12, user): one third of a 4K job, see cloud/README.md step 8b
+- upscale (pro only, check `kedb.py whoami`): cloud/kinds/project.md step 8b; run `cloud/upscale.py` in the background.
+- upscale-part (2026-12-12, user): one third of a 4K job, see cloud/kinds/project.md step 8b
   "Split in three". **One 4K process per session:** a session already running upscale or upscale-part leaves every other
   upscale / upscale-part entry in the queue (the main job takes over parts nobody runs).
-- new / reedit / render / preset / model: cloud/README.md "Handling a request". Integrated preset gibon-shorts-all is
-  the fallback when a project has no `preset` (the page default is now `none`, see README "Style none"); fill fx.json as README says. Progress goes only where the kind belongs (projects / presets /
+- presetsave (2026-12-19): cloud/kinds/project.md "presetsave request". New, reedit and render never change a preset.
+- new / reedit / render / preset / model: cloud/kinds/project.md "Handling a request". Integrated preset gibon-shorts-all is
+  the fallback when a project has no `preset` (the page default is now `none`, see cloud/kinds/project.md "Style none"); fill fx.json as that file says. Progress goes only where the kind belongs (projects / presets /
   config/main / highlights / searches).
 
 Write no personal, channel or VOD names into repository files; a user's run never pushes to the repo.
+
+## Releasing to users (2026-12-19)
+
+Development happens on `main`; the page and the server (Vercel) still deploy from `main` on every merge. Users' runs take
+`stable`, so a change to cloud/, shortsmith/ or these instructions reaches users only when `stable` moves:
+`git push origin main:stable` (fast-forward only) after the change was checked on a real request. To check `main`
+first, the owner adds the environment variable `KE_CHANNEL=main` to the environment their routine uses (their runs then
+stay on `main`), makes the requests to check, reads each request's version line in the log card, and removes the variable
+after the release. Keep server changes
+backward compatible with the current `stable` (add ops and fields; do not remove or rename ones `stable` still calls),
+because the server goes live before `stable` follows. The log card shows each request's commit and "stable 아님" when a
+run did not use the current `stable`.
 
 ## Prompt shown on the page
 

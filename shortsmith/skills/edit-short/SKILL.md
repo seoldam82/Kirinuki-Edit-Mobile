@@ -61,11 +61,15 @@ Follow `captions.rules` (e.g. no periods, repeats written out). Where the transc
   "bubbles": [{ "from": "caption text", "to": "caption text", "box": [950, 300, 1820, 660], "tail": [[956, 415], [876, 510], [956, 545]] }],
   "fx": [{ "type": "zoom", "z": 1.2, "at": ["caption text"] },
          { "type": "push", "from": "caption text", "to": "caption text", "z0": 1, "z1": 1.15 },
-         { "type": "shake", "at": ["caption text"] }, { "type": "mono", "at": ["caption text"] },
+         { "type": "shake", "at": ["caption text"] }, { "type": "screenShake", "at": ["caption text"] },
+         { "type": "anim", "name": "pop", "at": ["caption text"] }, { "type": "mono", "at": ["caption text"] },
          { "type": "blur", "from": "caption text", "to": "caption text", "sigma": 14 }]
 }
 ```
 
+`shake` shakes that caption; `screenShake` shakes the picture (preset `effects.shake`). `anim` gives a line a named
+entrance from `captions.anims` (built in: still, fadeIn, pop, slideUp, bounce, shake). When the preset has
+`effects.auto`, use its rates and run `cloud/fxcheck.py <dir>` before rendering.
 Places are caption texts, so effects follow their lines when cuts change. Most lines stay the default kind.
 Inserts cut a still out of the source (`grab` source seconds, `rect` x,y,w,h in source px, tight around the chat bubble
 or alert) and show it large; captions hide meanwhile. Without a background image an insert covers only the video window (`"area": "window"`), so the preset background stays; `"area": "canvas"` covers everything. Images take `"bounce": {"period", "amp"}` for a talking character, and `"lead"` (seconds) to come up before `from` - a chat the host answers should appear before her reply caption.

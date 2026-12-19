@@ -17,11 +17,11 @@
  "why": {
   "base": "gibon-shorts: the root every other set extends (canvas 1080x1920 60 fps, cut / audio rules, fonts, framing)",
   "layout": "median of all sets: window top, height and caption height above the window bottom",
-  "title": "user 2026-12-06: the reference look (white heavy gothic + yellow line) reads mass-produced. Title only at the top: a large bold white setup line, then the hook on a slightly tilted slab in the main character colour (hair colour; no border - user), setup line in Pretendard ExtraBold (heavier than the first pick), else the platform colour (chzzk green, soop blue), else yellow; text dark or white by contrast; the two lines close but not touching",
-  "group": "user 2026-12-06: group and names under the window, apart from the title (fx.swap puts them on top). The group logo when the episode has one, else the group word in a heavy gothic with a vertical gradient (group colour -> white) as in 25 of 25 gibon-shorts-4 references; names under it in each speaker colour",
+  "title": "the reference look (white heavy gothic + yellow line) reads mass-produced. Title only at the top: a large bold white setup line, then the hook on a slightly tilted slab in the main character colour (hair colour; no border), setup line in Pretendard ExtraBold, else the platform colour (chzzk green, soop blue), else yellow; text dark or white by contrast; the two lines close but not touching",
+  "group": "group and names under the window, apart from the title (fx.swap puts them on top). The group logo when the episode has one, else the group word in a heavy gothic with a vertical gradient (group colour -> white) as in 25 of 25 gibon-shorts-4 references; names under it in each speaker colour",
   "line": "gibon-shorts-3 look as the default: speaker-colour gradient fill + black edge + white outer edge reads on any background (bright game screens too) and tells speakers apart (per-speaker colour is in 2 of 4 sets and the newest two)",
   "lineSoft": "gibon-shorts-4 look kept as a choice: white fill, speaker-colour stroke - softer, for pastel scenes",
-  "enter": "gibon-shorts-3 entrance (rise 10 px + 4 % scale, 0.12 s) is the default of kind line (74 %, the most common share); user 2026-12-06 asked for variety, so every entrance and motion of the four sets is a named anim and every look of the four sets is a kind (<kind><n>) to choose per line",
+  "enter": "gibon-shorts-3 entrance (rise 10 px + 4 % scale, 0.12 s) is the default of kind line (74 %, the most common share); every entrance and motion of the four sets is a named anim and every look of the four sets is a kind (<kind><n>) to choose per line",
   "shout": "up-down shake of gibon-shorts-4 (2 of 3 sets that shake go up-down), moderate amplitude so the line stays readable",
   "context": "small bracket note above the line (gibon-shorts-3, in 20 of 24) + black-on-white narration (gibon-shorts-4) + full-size bracket state captions in the line style (3 sets)",
   "extras": "chat cards, picture pop and the pop sound (gibon-shorts-2); giant laugh (gibon-shorts-2); angry red gradient, pink handwriting, lyrics and the yellow tag under the window (gibon-shorts-4); date credit (gibon-shorts-3)",
@@ -108,7 +108,7 @@
    }
   },
   "group": null,
-  "basis": "design chosen by the user on stills (2026-12-06); platform colours are the app's platform tones (guess, not brand-measured); yellow = gibon-shorts-3 lemon (measured)"
+  "basis": "design chosen on stills; platform colours are the app's platform tones (guess, not brand-measured); yellow = gibon-shorts-3 lemon (measured)"
  },
  "ident": {
   "centerY": 1610,
@@ -173,7 +173,7 @@
     "color": "$point"
    }
   },
-  "basis": "group word style from 25 gibon-shorts-4 references (heavy gothic, vertical gradient); user 2026-12-06: one hue, no white - lighter group colour at the top to the group colour (fx.groupColor, else the main character colour). Group, second round: three stops (group colour hue-shifted 28 deg and lightened -> group colour -> pale tint 72 % to white, never white) + a soft glow in the group colour, closer to the reference lavender-to-pale feel. No group: the platform wordmark image (logos/chzzk.png = the official English wordmark from the CHZZK brand guide, green; logos/soop.png = the site logo for dark backgrounds; user 2026-12-06: English logos), the text mark only if the file is missing; no group and no platform: names alone, larger. Names: BMJUA in the speaker colour softened 15 % to white; edge by contrast (user): a vivid fill gets a pale edge of its own hue, a pale fill gets a strong edge (the point colour when it is saturated, else the fill darkened). Title and this block sit the same distance (GAP) from the window (user: match the top and bottom margins). Sizes checked on a still"
+  "basis": "group word style from 25 gibon-shorts-4 references (heavy gothic, vertical gradient); one hue, no white - lighter group colour at the top to the group colour (fx.groupColor, else the main character colour). Group: three stops (group colour hue-shifted 28 deg and lightened -> group colour -> pale tint 72 % to white, never white) + a soft glow in the group colour, closer to the reference lavender-to-pale feel. No group: the platform wordmark image (logos/chzzk.png = the official English wordmark from the CHZZK brand guide, green; logos/soop.png = the site logo for dark backgrounds), the text mark only if the file is missing; no group and no platform: names alone, larger. Names: BMJUA in the speaker colour softened 15 % to white; edge by contrast: a vivid fill gets a pale edge of its own hue, a pale fill gets a strong edge (the point colour when it is saturated, else the fill darkened). Title and this block sit the same distance (GAP) from the window. Sizes checked on a still"
  },
  "brand": {
   "background": null,
@@ -183,7 +183,7 @@
    "share": "24 of 24",
    "basis": "measured on 24 references (480x854 at 30 fps, scaled x2.25): a channel logo with the channel name (rows 663-690) and the broadcast date as 'YYYY. MM. DD.' (rows 705-718, centre 1601) centred under the window in every reference. The logo is the channel's own and is not copied - put your own logo with fx.json images if wanted."
   },
-  "basis": "under the window: group and names (ident), then the date (gibon-shorts-3, 24 of 24) - optional; no comment line (user 2026-12-06)"
+  "basis": "under the window: group and names (ident), then the date (gibon-shorts-3, 24 of 24) - optional; no comment line"
  },
  "captions": {
   "defaultKind": "line",
@@ -222,7 +222,7 @@
     "dy": -24,
     "scale": 0.04,
     "cycles": 1.5,
-    "basis": "measured on 21 references (480x854 at 30 fps): every caption line tracked frame by frame (ECC affine fit of the caption edge mask against the line's settled frame, 269 lines): 88 of 269 lines (33 %, in 21 of 21 references) enter with a short move that settles on the line's place - median 0.13 s (p25-p75 0.10-0.21), largest offset median 12.5 px at 1920 and 3 % scale; 42 of 88 wobble (two or more turns), 30 drop from above, 25 rise from below, 33 only scale. dy -24 / scale 0.04 / 200 ms sit a little above the median so the move reads at phone size (guess); 200 -> 140 ms (user 2026-12-06: entrances felt slow), near the measured median",
+    "basis": "measured on 21 references (480x854 at 30 fps): every caption line tracked frame by frame (ECC affine fit of the caption edge mask against the line's settled frame, 269 lines): 88 of 269 lines (33 %, in 21 of 21 references) enter with a short move that settles on the line's place - median 0.13 s (p25-p75 0.10-0.21), largest offset median 12.5 px at 1920 and 3 % scale; 42 of 88 wobble (two or more turns), 30 drop from above, 25 rise from below, 33 only scale. dy -24 / scale 0.04 sit a little above the median so the move reads at phone size (guess); 140 ms, near the measured median",
     "use": "drops in and wobbles 1.5 times (gibon-shorts 2) - reactions, cute lines, other people"
    },
    "rise": {
@@ -865,7 +865,7 @@
      "inMs": 0
     },
     "use": "line of 기본 쇼츠 2 - neutral dialogue of the streamer",
-    "basis": "measured on 21 references (480x854 at 30 fps, scaled x2.25): single-line ink 31/854 vs 29 in gibon-shorts -> size 128 from 120; name tag = a dark translucent box at the window's left (x about 18/480 -> 40), about 77x28/854 (173x63), white text, its bottom about 4 px over the caption ink (measured on close-ups; box alpha guess); the name tag goes on the default kind only (user 2026-12-01: only the basic caption of each preset carries the streamer name)",
+    "basis": "measured on 21 references (480x854 at 30 fps, scaled x2.25): single-line ink 31/854 vs 29 in gibon-shorts -> size 128 from 120; name tag = a dark translucent box at the window's left (x about 18/480 -> 40), about 77x28/854 (173x63), white text, its bottom about 4 px over the caption ink (measured on close-ups; box alpha guess); the name tag goes on the default kind only (only the basic caption of each preset carries the streamer name)",
     "tag": {
      "font": "body",
      "size": 34,
@@ -1091,7 +1091,7 @@
   "use": "viewer chat as cards (fx.json chats: [{from, to, lines: [text], x, y}]) - stacked 2-3 at a time over a darkened window, each card slightly shifted right of the one above",
   "basis": "measured on 21 references (480x854 at 30 fps, scaled x2.25): white rounded card about 92/854 tall (207 px), lavender border (median #B1C1F9), a square icon tile on the left (blue to lavender, a yellow wedge; drawn here by tools/make_icons.py, not copied), black text ink about 20/854 tall (45 px -> size 62, guess on the ink/size ratio); seen in 7 of 21 (frame strips); checked on a still against a reference (first try at half size was too small)",
   "popSec": 0.09,
-  "popBasis": "user 2026-12-06: chat cards came in slowly (scale 0.7 -> 1 linear over 0.14 s) - now 0.6 -> 1 in 0.09 s with a small overshoot (guess)"
+  "popBasis": "chat cards scale 0.6 -> 1 in 0.09 s with a small overshoot (guess)"
  },
  "chatLooks": {
   "chzzk": {
@@ -1122,7 +1122,7 @@
    "maxWidth": 1000,
    "popSec": 0.09,
    "use": "fx.json chats entry \"look\": \"chzzk\" - card picture from the source, text stays live text (never bake text into an image)",
-   "basis": "user 2026-12-12: the supplied CHZZK chat screenshot with background and text removed is the card (left 470 px = rim + logo tile, right 70 px = corner cap, middle stretched; all three from the one picture so rim and white line up); font = the donation card font (user), no outline (user: letters looked smudged with one); text centred on its ink (user: top and bottom margins uneven); size guess"
+   "basis": "the CHZZK chat screenshot with background and text removed is the card (left 470 px = rim + logo tile, right 70 px = corner cap, middle stretched; all three from the one picture so rim and white line up); font = the donation card font, no outline; text centred on its ink; size guess"
   }
  },
  "sounds": {
@@ -1169,7 +1169,7 @@
   "Under the window: the group (fx.json \"group\"; \"groupLogo\" = a logo file in the episode folder when one exists; \"groupColor\" for the gradient) and the speakers' names (fx.json \"names\", else caption speakers). fx.json \"swap\": true puts them on top and the title below.",
   "Every line in the speaker's colour: set fx.json speakerColors per person (hair or image colour). Use lineSoft for a softer look on pastel scenes.",
   "Lines pop in and sit at one height; panicked lines shake (kind shout); a giant ㅋㅋ (laugh) for a big laugh.",
-  "Vary the captions (user 2026-12-06): every look of 기본 쇼츠 1-4 is a kind here (curated names, plus <kind><n> = that kind of set n, e.g. line1, shout2, other2, cute1, hook1, sound1, talk1) and every entrance / motion is a named anim (captions.anims: still, fadeIn, slideUp, bounce, rise, settle, shake, shakeBig, shakeSide). Choose per line by what the line does (calm, reaction, punchline, scream, cute, aside, sound); give one line another entrance with fx.json {\"type\": \"anim\", \"name\": \"<anim>\", \"at\": [\"<line>\"]}. No single kind or anim for a whole video; avoid more than three lines in a row with the same anim; keep one look per speaker colour so speakers stay apart.",
+  "Vary the captions: every look of 기본 쇼츠 1-4 is a kind here (curated names, plus <kind><n> = that kind of set n, e.g. line1, shout2, other2, cute1, hook1, sound1, talk1) and every entrance / motion is a named anim (captions.anims: still, fadeIn, slideUp, bounce, rise, settle, shake, shakeBig, shakeSide). Choose per line by what the line does (calm, reaction, punchline, scream, cute, aside, sound); give one line another entrance with fx.json {\"type\": \"anim\", \"name\": \"<anim>\", \"at\": [\"<line>\"]}. No single kind or anim for a whole video; avoid more than three lines in a row with the same anim; keep one look per speaker colour so speakers stay apart.",
   "Context: a small bracket note above the line (note) or black-on-white narration (narration); state captions in brackets in the speaker style.",
   "Edit at about one shot per 1.4 s with a punch-in on key lines (z about 1.13); mark one or two key cuts with rgbSplit.",
   "Chat or donation cards as cards (fx.json chats - they get the pop sound); a cut-out sticker for a big reaction.",
