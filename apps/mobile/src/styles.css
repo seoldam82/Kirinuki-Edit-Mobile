@@ -555,6 +555,8 @@ header.top h1 small:empty{display:none}
 #pi .drop{margin-top:10px}#pi-card{margin-top:12px;display:grid;gap:4px}#pi-card b{margin:0}#pi-card p{margin:0}
 #pi-img{width:min(100%,180px);border-radius:10px;justify-self:center}#pi-go{width:100%;margin-top:12px}
 #v-pre.locked .s-add{display:none!important}
+.s-acts{margin-top:6px} .s-acts button{margin:0;padding:12px 8px;border-radius:12px;font-size:15px;font-weight:600}
+#s-done{border:2px solid var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--panel))} #s-done:disabled{opacity:.6}
 .jsonpv{display:block;width:100%;text-align:left;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);color:var(--txt);font:inherit;cursor:pointer}
 .jsonpv pre{margin:0;max-height:7.6em;overflow:hidden;font-size:11px;line-height:1.25;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
 .jsonpv em{display:block;margin-top:6px;font-style:normal;font-size:12px;color:var(--dim)}
