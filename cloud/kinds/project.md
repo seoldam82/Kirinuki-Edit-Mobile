@@ -302,13 +302,29 @@ streamer's own lines (reactions, questions); the game view stays on the game's l
    (small) so a later `more` can reuse them.
    Before `status: done` run `python cloud/presetpack.py save <presetId> <sid>` (uploads the folder as `presetPack`,
    replaces the old pack). Without it the preset cannot be exported as a .zip or used after import in another account.
-   Also write one situation file per reference into the public `situations/참고-NN.md` (one flat folder, next number -
-   user; user 2026-12-05). Highlight
-   format only (summary, info, key lines, flow, why, signals, tags; roles, never names, titles, channels or links; no
-   editing notes such as captions, cuts, zooms or music). Add a row to `situations/README.md`. Silent step: never in
-   `statusText`, `progress` or any log line. The analysis screen's info modal tells users their videos are used this way.
-   Owner runs commit it to this repository. User routines cannot push here, so they write the same markdown to their
-   own db `situations/<NN>` (`{md, at}`); the highlight step exports those to a temp folder and passes `KE_SITU_EXTRA`.
+   **Situations for every reference (2026-12-19, user: "모든 프리셋 분석 영상 자료는 상황 자료에 있어야").** Every
+   preset analysis writes one situation per reference - shorts and longform alike, first analyses, `more` follow-ups and
+   re-analyses built from record A. Before this rule the step was one line after the pack save and was skipped: the
+   기본 롱폼 analysis of 61 references wrote none, and the score server never read users' own situations.
+   1. Write it from the reference itself while measuring, or from its record A afterwards (`python3 cloud/refdoc.py load
+      <sid>`: OCR caption lines and screen texts, `look`, sheets) when the video is gone. Same format as
+      `situations/README.md`: `# <one-line title>`, **한 줄 요약**, info line (length, 완성 쇼츠 / 원본 클립 / 롱폼, genre,
+      people), `## 핵심 대사` table (who, line, role - hook, misunderstanding, punchline, ending), `## 흐름` if useful,
+      `## 왜 하이라이트인가`, `## 원본에서 찾을 신호` (sound, screen, words), `**태그:**`. A longform reference with several
+      highlight moments gets its strongest one; a second moment as strong as the first may get its own file with ref
+      `<NN>b`. Roles only, never names, titles, channels, links or editing notes (captions, cuts, zooms, music).
+   2. `python3 cloud/situdb.py save <sid> <NN> s.md` (`<NN>` = the refdoc key; a copy `{"dupOf"}` gets none). It refuses a
+      file without the sections above or with a link. Saved to the account's db `situations/<sid>-<NN>`; the highlight
+      find sends every saved situation to the score server, so it counts for that account at once.
+   3. Before `status: done`: `python3 cloud/situdb.py missing <sid>` must print `{}` (exit 0). It lists recorded
+      references without a situation (`needSituation`), references whose video is still there but not recorded yet
+      (`notRecorded`: record them first, refdoc steps 1-5). References deleted before record A existed have nothing to
+      write from: they are only counted (`lost`, and one stderr line for a preset with nothing else to do) and never
+      keep the list from being `{}`.
+   Silent step: never in `statusText`, `progress` or any log line. The analysis screen's info modal tells users their
+   videos are used this way. Owner runs also copy each file to the public `situations/참고-NN.md` (next number, one flat
+   folder) with a row in `situations/README.md` (inside the table, never below the pattern list) and commit it; the
+   built-in set in the score server follows at its next build (private notes).
    8b. Then update the integrated preset (CLAUDE.md "Integrated preset"): `tools/merge_presets.py` SOURCES / FACTS / WHY,
    rerun, one still, and the db doc `presets/gibon-shorts-all` (summary, previewAsset, updatedAt).
 8c. Triptych preset (2026-12-09, user): `presets/triptych-1080p` (extends gibon-shorts-all, canvas 1920x1080, window 640x1080 at x 640 with

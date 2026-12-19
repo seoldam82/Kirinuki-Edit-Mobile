@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-import base64, gzip, json, os, subprocess, sys, urllib.request
+import base64, gzip, json, os, re, subprocess, sys, urllib.request
 
 UA = {"User-Agent": "Mozilla/5.0", "Origin": "https://chzzk.naver.com"}
 API = "https://api.chzzk.naver.com/service"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAX_BODY = 4_200_000
+SITU_MAX = 1000
+SITU_MD = 8000
 
 
 def get(url):
@@ -82,6 +84,34 @@ def api_score(payload):
         raise RuntimeError(f"HTTP {e.code} {e.read()[:300].decode('utf8', 'replace')}")
 
 
+def own_situations():
+    extra = os.environ.get("KE_SITU_EXTRA")
+    out = []
+    if extra and os.path.isdir(extra):
+        for f in sorted(os.listdir(extra)):
+            if f.endswith(".md"):
+                out.append({"id": f[:-3], "md": open(os.path.join(extra, f), encoding="utf-8").read()[:SITU_MD]})
+        return out[:SITU_MAX]
+    try:
+        sys.path.insert(0, os.path.join(ROOT, "cloud"))
+        from situdb import situations
+        for i, d in situations():
+            if d.get("md"):
+                out.append({"id": i, "md": d["md"][:SITU_MD]})
+    except BaseException as e:
+        print(f"own situations not loaded ({e})", file=sys.stderr)
+    return sorted(out, key=lambda x: x["id"])[:SITU_MAX]
+
+
+def situ_dir(situ):
+    import tempfile
+    d = tempfile.mkdtemp(prefix="situ_")
+    for x in situ:
+        with open(os.path.join(d, re.sub(r"[^\w-]", "_", x["id"]) + ".md"), "w", encoding="utf-8") as f:
+            f.write(x["md"])
+    return d
+
+
 def private_tool():
     names = ("kirinuki-edit-secret", "Kirinuki-Edit-Secret")
     roots = [os.environ.get("KE_PRIVATE")] + [os.path.join(d, n) for d in (os.path.dirname(ROOT), os.path.expanduser("~"), "/home/user", "/home/claude") for n in names]
@@ -116,6 +146,9 @@ def main():
                "info": {"videoNo": info.get("videoNo"), "duration": dur, "liveOpenDate": info.get("liveOpenDate"),
                         "channel": {"channelId": (info.get("channel") or {}).get("channelId")}},
                "older": older, "clips": clips}
+    situ = own_situations()
+    if situ:
+        payload["situations"] = situ
     try:
         out = api_score(payload)
     except Exception as e:
@@ -130,8 +163,11 @@ def main():
             with os.fdopen(fd, "w", encoding="utf-8") as f:
                 json.dump(chats, f, ensure_ascii=False)
             args += ["--chats", tmp]
-        sys.exit(subprocess.call([sys.executable, tool] + args, cwd=ROOT))
-    out.update({"dur": dur, "from": t0, "to": t1, "chats": len(chats)})
+        env = dict(os.environ)
+        if situ and not env.get("KE_SITU_EXTRA"):
+            env["KE_SITU_EXTRA"] = situ_dir(situ)
+        sys.exit(subprocess.call([sys.executable, tool] + args, cwd=ROOT, env=env))
+    out.update({"dur": dur, "from": t0, "to": t1, "chats": len(chats), "ownSituations": len(situ)})
     n = int(t1 // 10) + 1 - int(t0 // 10)
     out["heatT"] = [int(t0 // 10) * 10, max(1, n // 300) * 10]
     try:
