@@ -113,7 +113,7 @@ Kinds (same rules as the artifact build; shared parts in cloud/README.md, then o
 - highlight find (chzzk): `python3 cloud/highlight_find.py <vod> --from <f> --to <t>` (scored by the web app, no private repo needed; on a Korean error exit set the request to `error` with that text) (at most
   15 items); drop plain chatter (never an item with `bigClip`), `title` = 10-15 character Korean noun phrase; preview each kept item with
   `cloud/chzzk_clip.py <vod> <ps> <pe>`, upload `--kind pv`, `pv` = id; write items [{id, s, e, title, why, hot, level, score, situ,
-  bigClip, ps, pe, pv}], `heat`, status "preview", statusText "후보 N개 · 구간을 확인해 주세요", `thumb` if missing. Items that
+  bigClip, ps, pe, pv}], `heat`, `heatT` (from the script output: heat bin 0 start and bin length in seconds, for the page's timeline), status "preview", statusText "후보 N개 · 구간을 확인해 주세요", `thumb` if missing. Items that
   leave the doc: append their `pv` to `dropPv`.
 - highlight download: `chzzk_clip.py ... --copy` (or `--height <q>`), split into 15 MiB pieces, upload each `--kind dl`,
   `files.<id> = {name, size, s, e, at, pieces [{id, size}]}`. The page deletes the pieces 3 days after `at` and writes

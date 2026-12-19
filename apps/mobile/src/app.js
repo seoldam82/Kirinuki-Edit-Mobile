@@ -2817,34 +2817,90 @@ function hlPaint(it) {
   dl.disabled = !!busy || st === "wait"; dl.className = st === "ready" ? "primary dlb" : "ghost dlb";
   if (busy || st === "wait") dl.insertAdjacentHTML("afterbegin", '<i class="spin" aria-hidden="true" style="margin-right:6px"></i>');
 }
-function hlScoreBox(it) {
-  const box = el("div", "hl-score"), c = it.score;
+const hlFun = it => it.level ?? 0;
+const hlRanked = all => [...all].sort((a, b) => hlFun(b) - hlFun(a) || a.s - b.s);
+const hlY = v => Math.sqrt(Math.min(10, Math.max(0, v)) / 10);
+const hlGrp = c => ({f: c.wf || 0, i: c.wi || 0, c: c.c ?? (c.c_n || 0) + (c.c_v || 0), b: c.bonus || 0});
+const hlMed = a => { const x = [...a].sort((p, q) => p - q), m = x.length >> 1; return x.length ? (x.length % 2 ? x[m] : (x[m - 1] + x[m]) / 2) : 0; };
+function hlPos(it, all) {
+  const w = el("div", "hl-pos"), tr = el("div", "tr");
+  for (const v of [1, 4]) { const g = el("i", "g"); g.style.left = hlY(v) * 100 + "%"; tr.append(g); }
+  for (const x of all) if (x.id !== it.id) { const t = el("i", "o"); t.style.left = hlY(hlFun(x)) * 100 + "%"; tr.append(t); }
+  const me = el("i", "me"); me.style.left = hlY(hlFun(it)) * 100 + "%"; tr.append(me);
+  const lb = el("div", "lb"); for (const v of [0, 1, 4, 10]) { const s = el("span", null, String(v)); s.style.left = hlY(v) * 100 + "%"; lb.append(s); }
+  w.append(tr, lb); return w;
+}
+function hlScoreBox(it, all) {
+  const box = el("div", "hl-score"), c = it.score, rk = hlRanked(all), k = rk.findIndex(x => x.id === it.id) + 1, n1 = v => (Math.round(v * 10) / 10).toString();
   const tot = el("div", "tot"); tot.append(el("span", null, "재미순 점수"), el("b", null, it.level != null ? it.level + " / 10" : "–")); box.append(tot);
+  if (rk.length > 1 && k) { const gap = k === 1 ? hlFun(it) - hlFun(rk[1]) : hlFun(rk[0]) - hlFun(it);
+    box.append(el("span", "rk", `${rk.length}개 중 ${k}위 · ` + (k === 1 ? `2위보다 ${n1(gap)}점 높음` : `1위와 ${n1(gap)}점 차이`)), hlPos(it, all)); }
   if (!c) { box.append(el("span", "small", "이 구간은 상세 점수가 없습니다.")); return box; }
-  const n = v => (Math.round(v * 10) / 10).toString();
-  const sum = (c.wf || 0) + (c.wi || 0) + (c.c ?? (c.c_n || 0) + (c.c_v || 0)) + (c.bonus || 0) || 1;
-  const grp = (name, val, rows) => { const g = el("div", "grp"); g.append(el("b", null, name), el("em", null, n(val)));
-    const m = el("div", "meter"), f = el("i"); f.style.width = Math.min(100, val / sum * 100) + "%"; m.append(f); g.append(m);
-    for (const [k, v, why] of rows) g.append(el("span", null, `${k} · ${why}`), el("i", null, "+" + n(v))); return g; };
-  box.append(grp("재미", c.wf, [["채팅 폭발", c.f_peak, `평소의 ${c.peak}배`], ["ㅋ 비율", c.f_laugh, `${Math.round(c.laugh * 100)}%`],
-    ["방송인 반응", c.f_react, c.f_react ? "있음" : "전사 없음"]]));
-  box.append(grp("중요도", c.wi, [["후원", c.i_don, `${c.don}건`], ["놀람 채팅", c.i_wow, `${Math.round(c.wow * 100)}%`], ["참여 인원", c.i_users, `${c.users}명`]]));
+  const G = hlGrp(c), tot2 = G.f + G.i + G.c + G.b || 1, peers = all.filter(x => x.score).map(x => hlGrp(x.score));
+  const NAMES = [["f", "재미"], ["i", "중요도"], ["c", "클립"], ["b", "상황"]];
+  const mix = el("div", "mix"), leg = el("div", "leg");
+  NAMES.forEach(([key, name], j) => { if (!G[key]) return; const pc = Math.round(G[key] / tot2 * 100);
+    const seg = el("i"); seg.dataset.k = j; seg.style.width = G[key] / tot2 * 100 + "%"; mix.append(seg);
+    const l = el("span"); l.dataset.k = j; l.append(el("i"), `${name} ${pc}%`); leg.append(l); });
+  box.append(el("b", "sub", "점수 구성"), mix, leg);
+  const vs = key => { const m = hlMed(peers.map(p => p[key])); if (peers.length < 2) return "";
+    if (!G[key]) return "없음"; if (!m) return "이 구간에만 있음"; const r = G[key] / m; return r >= 1.05 ? `보통의 ${n1(r)}배` : r <= 0.95 ? `보통보다 낮음` : "보통"; };
+  const grp = (key, name, rows) => { const g = el("div", "grp"); g.append(el("b", null, name), el("em", null, vs(key)));
+    for (const [k2, why] of rows) g.append(el("span", null, k2), el("i", null, why)); return g; };
+  box.append(grp("f", "재미", [["채팅 폭발", `평소의 ${c.peak}배`], ["ㅋ 비율", `${Math.round(c.laugh * 100)}%`], ["방송인 반응", c.f_react ? "있음" : "전사 없음"]]));
+  box.append(grp("i", "중요도", [["후원", `${c.don}건`], ["놀람 채팅", `${Math.round(c.wow * 100)}%`], ["참여 인원", `${c.users}명`]]));
   if (c.clips != null) { const b = c.c_base, big = it.bigClip ? " · 1,000회 이상" : "";
-    box.append(grp("클립", c.c ?? (c.c_n || 0) + (c.c_v || 0), b && c.clips ? [
-      ["클립 개수", c.c_n || 0, `${c.clips}개 · 평소 ${c.c_exp}개 · ${c.c_rn}배`],
-      ["클립당 조회수", c.c_v || 0, `${c.c_avgv.toLocaleString()}회 · 평소 ${b.views.toLocaleString()}회 · ${c.c_rv}배` + big]] : [
-      ["클립 개수", c.c_n || 0, `${c.clips}개`], ["클립 조회수", c.c_v || 0, `${(c.clipViews || 0).toLocaleString()}회` + big]])); }
-  const g = grp("상황 가산점", c.bonus, c.situ ? [[`상황 자료 ${String(c.situ).padStart(2, "0")}형`, c.bonus, c.situTags || ""]] : []);
+    box.append(grp("c", "클립", b && c.clips ? [["클립 개수", `${c.clips}개 · 평소 ${c.c_exp}개`], ["클립당 조회수", `${c.c_avgv.toLocaleString()}회 · 평소 ${b.views.toLocaleString()}회` + big]]
+      : [["클립 개수", `${c.clips}개`], ["클립 조회수", `${(c.clipViews || 0).toLocaleString()}회` + big]])); }
+  const g = grp("b", "상황", c.situ ? [[`상황 자료 ${String(c.situ).padStart(2, "0")}형`, c.situTags || ""]] : []);
   if (c.situ) { const f = el("div", "fams"); for (const x of c.need || []) f.append(el("span", (c.got || []).includes(x) ? "ok" : null, x)); g.append(f); }
-  else g.append(el("span", null, "맞는 상황 자료 없음" + ((c.hits || []).length ? ` (보인 신호: ${c.hits.join("·")})` : "")), el("i", null, "+0"));
+  else g.append(el("span", null, "맞는 상황 자료 없음"), el("i", null, (c.hits || []).length ? c.hits.join("·") : ""));
   box.append(g);
   return box;
 }
+function hlTime(d) {
+  if (Array.isArray(d.heatT) && d.heatT.length === 2) return {t0: +d.heatT[0], bin: +d.heatT[1]};
+  if (d.dur > 0) { const t0 = d.dur * (d.from ?? 0) / 100, t1 = d.dur * (d.to ?? 100) / 100, n = Math.floor(t1 / 10) + 1 - Math.floor(t0 / 10);
+    return {t0: Math.floor(t0 / 10) * 10, bin: Math.max(1, Math.floor(n / 300)) * 10}; }
+  return null;
+}
+function hlGoto(id) {
+  const d = highlights.find(x => x.id === curHl); if (!d) return;
+  const all = d.items || [], sorted = hlSort === "fun" ? hlRanked(all) : [...all].sort((a, b) => a.s - b.s), per = hlN || all.length || 1;
+  hlPage = Math.floor(Math.max(0, sorted.findIndex(x => x.id === id)) / per) + 1; hlOpen = id; hlVid.pause(); renderHl(true);
+  document.querySelector(`.hl-card[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({block: "start", behavior: "smooth"});
+}
+function hlOverview(d, all) {
+  const box = $("hd-ov"), heat = d.heat || [], T = hlTime(d);
+  box.hidden = !all.length && heat.length < 2; if (box.hidden) return;
+  const sig = JSON.stringify([heat.length, heat[0], heat[heat.length - 1], all.map(x => [x.id, x.s, x.e, x.level]), d.heatT, d.dur, hlOpen]);
+  if (box.dataset.sig === sig) return; box.dataset.sig = sig; box.replaceChildren();
+  let a, z, hz; if (T && heat.length > 1) { a = T.t0; hz = T.t0 + heat.length * T.bin; z = Math.max(hz, ...all.map(x => x.pe ?? x.e)); }
+  else { a = Math.min(...all.map(x => x.ps ?? x.s)); z = Math.max(...all.map(x => x.pe ?? x.e)); if (!(z > a)) z = a + 1; }
+  const rk = hlRanked(all), lv = rk.map(hlFun), head = el("div", "hd");
+  head.append(el("b", null, "전체 하이라이트"), el("span", null, all.length ? `구간 ${all.length}개 · 최고 ${lv[0]} · 중간 ${hlMed(lv)}` : "구간 없음")); box.append(head);
+  const plot = el("div", "plot"), area = el("div", "area");
+  for (const v of [1, 4, 10]) { const g = el("i", "g"); g.style.bottom = hlY(v) * 100 + "%"; g.dataset.v = v; area.append(g); }
+  if (T && heat.length > 1) { const mx = Math.max(...heat, 1), sv = document.createElementNS("http://www.w3.org/2000/svg", "svg"), pa = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    sv.setAttribute("viewBox", "0 0 100 40"); sv.setAttribute("preserveAspectRatio", "none"); sv.setAttribute("aria-hidden", "true"); sv.style.width = (hz - a) / (z - a) * 100 + "%";
+    pa.setAttribute("d", "M0 40 " + heat.map((v, i) => `L${((i + 0.5) / heat.length * 100).toFixed(2)} ${(40 - v / mx * 38).toFixed(2)}`).join(" ") + " L100 40Z"); sv.append(pa); area.append(sv); }
+  rk.forEach((it, j) => { const x = ((it.s + it.e) / 2 - a) / (z - a) * 100, y = hlY(hlFun(it)) * 100, on = hlOpen === it.id;
+    const st = el("i", "stem" + (on ? " on" : "")); st.style.left = x + "%"; st.style.height = y + "%"; area.append(st);
+    const b = el("button", "dot" + (j < 3 ? " top" : "") + (on ? " on" : ""), j < 3 ? String(j + 1) : "");
+    b.style.left = x + "%"; b.style.bottom = y + "%"; b.style.zIndex = String(on ? 200 : 100 - j);
+    b.setAttribute("aria-label", `${j + 1}위 · ${it.title || "구간"} · 점수 ${hlFun(it)} · ${hms(it.s)}`); b.title = `${j + 1}위 · ${hlFun(it)}점 · ${it.title || ""}`;
+    b.onclick = () => hlGoto(it.id); area.append(b); });
+  plot.append(area); const xl = el("div", "xl"); xl.append(el("span", null, hms(a)), el("span", null, T && heat.length > 1 ? "채팅량 · 점수" : "점수"), el("span", null, hms(z)));
+  box.append(plot, xl);
+}
 function hlCard(d, it) {
-  const card = el("div", "hl-card" + (it.hot ? " hot" : "")); card.dataset.id = it.id;
+  const rk = hlRanked(d.items || []).findIndex(x => x.id === it.id) + 1;
+  const card = el("div", "hl-card" + (rk === 1 && (d.items || []).length > 1 ? " hot" : "")); card.dataset.id = it.id;
   const head = el("div", "hl-head"); head.setAttribute("role", "button"); head.tabIndex = 0; head.setAttribute("aria-expanded", String(hlOpen === it.id));
-  const mid = el("div"), tb = el("b", null, (it.hot ? "🔥 " : "") + (it.title || "구간"));
-  if (it.level != null) tb.append(el("span", "hl-lv", `점수 ${it.level}`));
+  const mid = el("div"), tb = el("b");
+  if (rk) tb.append(el("span", "hl-rk", `${rk}위`));
+  tb.append(it.title || "구간");
+  if (it.level != null) { const lv = el("span", "hl-lv"), m = el("i"); m.style.width = hlY(it.level) * 100 + "%"; lv.append(el("u", null, m), String(it.level)); tb.append(lv); }
   mid.append(tb, el("span", "hl-tm"));
   if (it.why) mid.append(el("p", "hl-why", it.why));
   head.append(mid, el("span", "chev", hlOpen === it.id ? "닫기 ▲" : "구간 확인 ▼"));
@@ -2852,7 +2908,7 @@ function hlCard(d, it) {
   head.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); head.onclick(); } };
   card.append(head);
   if (hlOpen === it.id) {
-    const chk = el("div", "hl-chk"); chk.append(hlScoreBox(it));
+    const chk = el("div", "hl-chk"); chk.append(hlScoreBox(it, d.items || []));
     if (it.pv) {
       const want = blob(it.pv); if (hlVid.dataset.src !== want) { hlVid.src = want; hlVid.dataset.src = want; }
       const bar = el("div", "hl-bar"); bar.append(el("div", "sel"), el("div", "ph"));
@@ -2981,13 +3037,10 @@ function renderHl(force) {
   $("hd-text").textContent = d.statusText || ""; $("hd-time").textContent = ago(d.updatedAt);
   $("hd-vod").textContent = vodUrl(d.vod, null, d.platform); $("hd-vod").href = vodUrl(d.vod, null, d.platform);
   $("hd-req").textContent = `${d.from ?? 0}~${d.to ?? 100}%` + (d.prompt ? "\n" + d.prompt : "");
-  const heat = d.heat || [], svg = $("hd-heat"); svg.toggleAttribute("hidden", heat.length < 2);
-  if (heat.length > 1) { const mx = Math.max(...heat, 1);
-    svg.querySelector("path").setAttribute("d", "M0 40 " + heat.map((v, i) => `L${(i / (heat.length - 1) * 100).toFixed(2)} ${(40 - v / mx * 36).toFixed(2)}`).join(" ") + " L100 40Z"); }
   const all = d.items || [], box = $("hd-items");
   $("hd-opts").hidden = $("hd-tools").hidden = !all.length;
-  const fun = it => it.level ?? (it.hot ? 1 : 0);
-  const sorted = [...all].sort(hlSort === "fun" ? (a, b) => fun(b) - fun(a) || a.s - b.s : (a, b) => a.s - b.s);
+  hlOverview(d, all);
+  const sorted = hlSort === "fun" ? hlRanked(all) : [...all].sort((a, b) => a.s - b.s);
   const per = hlN || all.length || 1, pages = Math.max(1, Math.ceil(all.length / per));
   hlPage = Math.min(Math.max(1, hlPage), pages);
   const items = sorted.slice((hlPage - 1) * per, hlPage * per);

@@ -132,6 +132,8 @@ def main():
             args += ["--chats", tmp]
         sys.exit(subprocess.call([sys.executable, tool] + args, cwd=ROOT))
     out.update({"dur": dur, "from": t0, "to": t1, "chats": len(chats)})
+    n = int(t1 // 10) + 1 - int(t0 // 10)
+    out["heatT"] = [int(t0 // 10) * 10, max(1, n // 300) * 10]
     try:
         sys.path.insert(0, os.path.join(ROOT, "cloud"))
         from search_vods import thumb
