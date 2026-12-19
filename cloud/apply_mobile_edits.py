@@ -152,11 +152,16 @@ with open(os.path.join(ep, "captions.csv"), "w", newline="", encoding="utf-8") a
     c = csv.writer(f); c.writerow(["start", "end", "speaker", "text", "kind"])
     c.writerows([[l["rs"] if "rs" in l else round(l["s"], 2), l["re"] if "re" in l else round(l["e"], 2), l["spk"], l["raw"] if "raw" in l else (f"«{l['spk']}|sky» | " + l["text"]) if l["kind"] == "speaker" else l["text"], l["kind"]] for l in out])
 ed = ED0
-def piece(a, b):
+UNI = OLDKEEP[1]["tin"] if len(OLDKEEP) > 1 and OLDKEEP[1].get("tin") and all(k.get("tin") == OLDKEEP[1]["tin"] for k in OLDKEEP[1:]) else None
+def piece(n, a, b):
     o = next((k for k in OLDKEEP if abs(k["s"] - a) <= 0.06), None)
-    return {**({k: v for k, v in o.items() if k not in ("s", "e")} if o else {"raw": True}), "s": a, "e": b}
+    p = {**({k: v for k, v in o.items() if k not in ("s", "e")} if o else {"raw": True}), "s": a, "e": b}
+    if UNI:
+        p.pop("tin", None)
+        if n: p["tin"] = UNI
+    return p
 if wE or not OLDKEEP:
-    ed["keep"] = [piece(a, b) for a, b in keep]
+    ed["keep"] = [piece(n, a, b) for n, (a, b) in enumerate(keep)]
 ed["captionClock"] = "source"
 json.dump(ed, open(os.path.join(ep, "edit.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 if refs and os.path.isfile(fxp):
