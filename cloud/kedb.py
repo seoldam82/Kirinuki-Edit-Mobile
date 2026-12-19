@@ -66,6 +66,10 @@ def version(model=None):
         if ref and full: v["stable"] = ref[0] == full
     except Exception:
         pass
+    try:
+        v["caps"] = [c for c in json.load(open(os.path.join(root, "cloud", "caps.json"))) if isinstance(c, str)][:20]
+    except Exception:
+        pass
     m = (model or os.environ.get("KE_MODEL") or "").strip()[:80]
     if m: v["model"] = m
     return v

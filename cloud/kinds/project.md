@@ -5,6 +5,26 @@ cloud/README.md; read it first.
 
 ## Edit rules shared by every project request
 
+**Feedback stays in the project; presets change only on 프리셋에 저장 (2026-12-19, stage 8 of the structure review, user
+"8단계 진행").** A new edit, re-edit or render never writes the project's preset: not `presets/<id>/` files, not the
+private notes copy, not `presetpack.py save`, not the db `presets/<sid>` doc. A look the user asks for in a prompt, memo or
+caption feedback goes into the episode's own `fx.json` / `edit.json` (and the project doc), even when it is a design point
+such as a card style or the window position. (Before: four re-edits of one project changed an account preset's donation
+card four times, 2026-12-16.) The `presetsave` request below is the only way a project's look reaches its preset.
+
+**`presetsave` request** `{kind: "presetsave", pid, preset}` (page button 프리셋에 저장 in the project's preset tab; shown
+only after a run reported `caps` with "presetsave", see ROUTINE.md version record):
+1. `preset` must be a string id of one of the user's own analysed presets (a db `presets/<sid>` doc with that `presetId`,
+   status done). The built-in ones (`gibon-shorts-all`, `none`, other BUILTIN ids) and combinations: error "기본 프리셋은
+   바꿀 수 없어요 · 스타일 분석으로 새 프리셋을 만들어 주세요".
+2. Load the preset (`python cloud/presetpack.py load <id>`) and the project's work pack (`python3 cloud/workpack.py load edit/<episode> <pid>`).
+3. Compare the episode's `fx.json` / `edit.json` look fields with the preset and move only design values (caption, card,
+   title, window, colours, fonts, layout) into `presets/<id>/preset.json`; never episode content (cuts, caption texts,
+   chat lines, images, times). Keep `basis` honest ("set by the user in one project").
+4. Render one still with the updated preset -> new `previewAsset` on the preset doc (drop the old one), update `summary`
+   if the look changed visibly, then `python cloud/presetpack.py save <id> <sid>` and set the preset doc `updatedAt`.
+5. Request done with statusText "프리셋에 저장했어요"; the project itself is not changed.
+
 **Collab members (pro only, 2026-12-13).** Members are added on the new-edit screen when it was opened from a highlight
 item (`source.kind: vod` with `hid`, `s`, `e`); highlight docs carry no members. The project `source.collab = [{id,
 platform, vod | null, channel?, name, meta?}]` (no limit on the number; `meta` = start-time offset from the page's findvod, ~3 s,
