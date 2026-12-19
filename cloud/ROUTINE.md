@@ -1,10 +1,15 @@
 # Routine for a web dashboard user (2026-12-05)
 
 
-Situations for the highlight bonus are in this repository (`situations/`). A preset analysis also writes one situation
-per reference video (cloud/kinds/project.md step 8) to the user's db `situations/<NN>` as `{md, at}`, silently (no status or
-log line). Before a highlight find, export them: `python3 cloud/kedb.py list situations --limit 500` -> one `<NN>.md` per doc
-in a temp folder -> run with `KE_SITU_EXTRA=<folder>`.
+Situations for the highlight bonus: the built-in set is `situations/` (inside the score server), and every preset
+analysis adds one situation per reference to the account's db `situations/<sid>-<NN>` with `cloud/situdb.py save`
+(cloud/kinds/project.md step 8), silently (no status or log line). `cloud/highlight_find.py` reads the account's db
+situations itself and sends them with the chats, so nothing has to be exported (`KE_SITU_EXTRA=<folder of .md>` still
+replaces that list when set).
+**Filling old gaps (2026-12-19).** After a run's own request is finished (its final status written), run
+`python3 cloud/situdb.py missing`. For each preset it lists, write the missing situations from record A as step 8 says,
+at most 10 per run, then stop; the next runs carry on until it prints `{}`. Skip this when the request ended in an error
+or the run is short on time. Silent: no status, progress or log line.
 Each user of https://ke-m.vercel.app runs edits in their OWN Claude Code routine, on their own plan. The page's
 "세션 연결" sheet shows the short prompt below; it points here so these rules can change without users re-pasting.
 
