@@ -10,22 +10,30 @@ Each user of https://ke-m.vercel.app runs edits in their OWN Claude Code routine
 
 User setup (the page walks through it):
 1. claude.ai/code/routines -> new routine: repository Kirinuki-Edit-Mobile, the prompt from the page, an environment
-   with full network access (VOD, chat and model downloads come from many hosts).
+   with full network access (VOD, chat and model downloads come from many hosts). The page also asks the user to pick
+   one model in the routine's model field (left empty, runs follow the account default and results can change with it).
 2. Add an API trigger, copy the token; paste routine ID + token into the page (stored server-side, `secrets/<uid>`).
 3. The page makes an agent key once; put it in that environment: in the Claude app (settings → Claude Code → 환경 관리,
    which has no network secrets) as environment variable `KEDB_TOKEN=<key>`; on the web as a network secret for host
    `ke-m.vercel.app` (header Authorization, Bearer). Network access must be Full. Pressing the button again replaces the
    key (the old one stops working). The key only reaches that user's own data, so an env var in their own
    environment is acceptable (anyone using that environment could read it).
+4. Setup script (2026-12-19): in the same environment, the page shows a one-line setup script (`SETUP_SCRIPT` in
+   apps/mobile/src/app.js) that finds the Kirinuki-Edit-Mobile checkout, runs `cloud/setup.sh` and touches `cloud/.ready`,
+   and always exits 0. The environment snapshot then keeps torch, models and fonts, so a run does not download them again.
+   The page's settings show the result of `kedb.py env` (below): "환경 준비됨", or what is missing.
 
 ## What a run does
 
 The fire text is "웹 대시보드 요청 처리: rid=<rid> (<kind>)". The user works only from the page and never types in the
 chat - never wait for an answer.
 
-0. A fire text with "(ping)" is the page's 연결 확인: run only `python3 cloud/kedb.py whoami` (records the reply time
-   the page shows; no setup.sh needed), then continue with step 2 only if the queue is not empty.
-1. `cd` into the repository checkout. If `cloud/.ready` is missing, **or `node shortsmith/bin/shortsmith.mjs doctor --preset
+0. A fire text with "(ping)" is the page's 연결 확인: `cd` into the checkout, run `python3 cloud/kedb.py env` (checks
+   only for what setup.sh installs, a few seconds, and stores the result the page shows) and `python3 cloud/kedb.py
+   whoami` (records the reply time the page shows; no setup.sh needed), then continue with step 2 only if the queue is
+   not empty.
+1. `cd` into the repository checkout and run `python3 cloud/kedb.py env` **before** setup.sh (it records whether this
+   environment started ready; never let its failure stop the run). If `cloud/.ready` is missing, **or `node shortsmith/bin/shortsmith.mjs doctor --preset
    gibon-shorts-all` prints any `missing` line** (guess: a reset workspace kept the checkout but lost ~/.local/share/fonts - one
    re-edit rendered every caption in the fallback font, 2026-12-06), run `bash cloud/setup.sh` and `touch cloud/.ready`.
    The renderer now stops with "fonts missing" instead of drawing fallback text; after setup, rebuild the scene first
