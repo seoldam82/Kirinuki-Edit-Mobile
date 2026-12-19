@@ -1260,7 +1260,7 @@ function upLog(rid, first, extra) {
   return {start: () => { beat = setInterval(() => { if (Date.now() - wrote > 2e4) w(now, null, true); }, 2e4); return ref.set({state: "uploading", progress: first, log: [...log], createdAt: wrote, updatedAt: wrote, ...extra}); }, w: w2,
     pct: (p, text) => { if (dead) return; now = text; const k = Math.min(10, Math.floor(p * 10)); if (k > last) { last = k; if (k > 0) return w(text); } }};
 }
-const JOB_KIND = r => r.kind === "highlight" ? (r.step === "download" ? "구간 다운로드" : "하이라이트 추출")
+const JOB_KIND = r => r.kind === "highlight" ? (r.step === "download" ? "구간 파일 만들기" : "하이라이트 추출")
   : ({new: "첫 편집", reedit: "재편집", render: "렌더", preset: "스타일 분석", model: "모델", search: "검색", upscale: "4K 업스케일", presetsave: "프리셋에 저장"})[r.kind] || r.kind;
 function jobTarget(r) {
   if (r.pid) { const p = projects.find(x => x.id === r.pid); return [p?.title || "프로젝트", "p-" + r.pid]; }
@@ -2726,6 +2726,7 @@ function hlDlState(d, it) {
   if (q && sameR(q, r) && !(f && (f.at || 0) >= q.at)) return "wait";
   return "none";
 }
+const hlBusy = new Map();
 function hlPaint(it) {
   const card = document.querySelector(`.hl-card[data-id="${CSS.escape(it.id)}"]`); if (!card) return;
   const r = hlR(it), d = highlights.find(x => x.id === curHl); if (!d) return;
@@ -2734,9 +2735,10 @@ function hlPaint(it) {
   if (sel && it.pe > it.ps) { const L = it.pe - it.ps, a = Math.max(0, (r.s - it.ps) / L), b = Math.min(1, (r.e - it.ps) / L);
     sel.style.left = a * 100 + "%"; sel.style.width = Math.max(0, b - a) * 100 + "%"; }
   const st = hlDlState(d, it), f = d.files?.[it.id], dl = card.querySelector(".dlb");
-  dl.textContent = st === "ready" ? `저장 · ${(f.size / MiB).toFixed(1)} MB` : st === "wait" ? "준비 중" : st === "expired" ? "만료됨 · 다시 받기" : "다운로드";
-  dl.disabled = st === "wait"; dl.className = st === "ready" ? "primary dlb" : "ghost dlb";
-  if (st === "wait") dl.insertAdjacentHTML("afterbegin", '<i class="spin" aria-hidden="true" style="margin-right:6px"></i>');
+  const busy = hlBusy.get(it.id);
+  dl.textContent = busy || (st === "ready" ? `휴대폰에 저장 · ${(f.size / MiB).toFixed(1)} MB` : st === "wait" ? "파일 만드는 중" : st === "expired" ? "만료됨 · 다시 만들기" : "파일 만들기");
+  dl.disabled = !!busy || st === "wait"; dl.className = st === "ready" ? "primary dlb" : "ghost dlb";
+  if (busy || st === "wait") dl.insertAdjacentHTML("afterbegin", '<i class="spin" aria-hidden="true" style="margin-right:6px"></i>');
 }
 function hlScoreBox(it) {
   const box = el("div", "hl-score"), c = it.score;
@@ -2793,7 +2795,7 @@ function hlCard(d, it) {
     const a = el("a", "small", `${PLAT[d.platform || "chzzk"]}에서 이 시점 열기`); a.href = vodUrl(d.vod, hlR(it).s, d.platform); a.target = "_blank"; a.rel = "noopener"; chk.append(a);
     card.append(chk);
   }
-  const act = el("div", "hl-act"), eb = el("button", "ghost", "편집"), dbt = el("button", "ghost dlb", "다운로드");
+  const act = el("div", "hl-act"), eb = el("button", "ghost", "편집"), dbt = el("button", "ghost dlb", "파일 만들기");
   eb.onclick = () => hlEdit(d, it, eb); dbt.onclick = () => hlDownload(d, it, dbt);
   act.append(eb, dbt); card.append(act);
   return card;
@@ -2814,26 +2816,28 @@ async function hlEdit(d, it, btn) {
   } catch (e) { toast("편집에 넣지 못했습니다: " + (e.code || e.message)); }
   finally { btn.disabled = false; }
 }
+function hlSetBusy(it, text) { if (text) hlBusy.set(it.id, text); else hlBusy.delete(it.id); hlPaint(it); }
 async function hlDownload(d, it, btn) {
   if (!db) return toast("연결되지 않았습니다");
+  if (hlBusy.has(it.id)) return;
   const st = hlDlState(d, it), r = hlR(it);
-  if (st === "ready") return hlSaveFile(d, it, btn);
+  if (st === "ready") return hlSaveFile(d, it);
   if (st === "wait") return;
-  btn.disabled = true; clearTimeout(hlSaveT);
+  hlSetBusy(it, "파일 만들기 요청 중"); clearTimeout(hlSaveT);
   try {
     const q = $("hd-q").value;
     await db.doc("highlights/" + d.id).update({edits: structuredClone(hlEd), dl: {...(d.dl || {}), [it.id]: {s: r.s, e: r.e, q, at: Date.now()}}, updatedAt: Date.now()});
     await hlRequest(d.id, {step: "download", clips: [{id: it.id, s: r.s, e: r.e}], quality: q});
   } catch (e) { toast("요청하지 못했습니다: " + (e.code || e.message)); }
-  finally { btn.disabled = false; }
+  finally { hlSetBusy(it, null); }
 }
-async function hlSaveFile(d, it, btn) {
-  const f = d.files?.[it.id]; if (!f) return; btn.disabled = true; const lab = btn.textContent;
+async function hlSaveFile(d, it) {
+  const f = d.files?.[it.id]; if (!f || hlBusy.has(it.id)) return;
   try { const parts = [];
-    for (let i = 0; i < f.pieces.length; i++) { btn.textContent = `받는 중 ${i + 1}/${f.pieces.length}`; parts.push(await (await fetch(blob(f.pieces[i].id))).blob()); }
-    btn.textContent = lab; await saveBlob(new Blob(parts, {type: "video/mp4"}), f.name || `highlight_${hms(f.s).replace(/:/g, "")}.mp4`);
-  } catch (e) { toast("받지 못했습니다: " + (e.code || e.message)); }
-  finally { btn.disabled = false; btn.textContent = lab; }
+    for (let i = 0; i < f.pieces.length; i++) { hlSetBusy(it, `휴대폰에 저장하는 중 ${i + 1}/${f.pieces.length}`); parts.push(await (await fetch(blob(f.pieces[i].id))).blob()); }
+    hlSetBusy(it, "휴대폰에 저장하는 중"); await saveBlob(new Blob(parts, {type: "video/mp4"}), f.name || `highlight_${hms(f.s).replace(/:/g, "")}.mp4`);
+  } catch (e) { toast("저장하지 못했습니다: " + (e.code || e.message)); }
+  finally { hlSetBusy(it, null); }
 }
 let cbUnsub = null;
 const cbSay = t => { $("n-cb-st").hidden = !t; $("n-cb-st").textContent = t || ""; };
