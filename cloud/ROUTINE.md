@@ -54,7 +54,10 @@ chat - never wait for an answer.
    (fires can be rate limited; the queue is not). A 401 means the agent key secret is missing or replaced: stop.
 3. For each: `kedb.py get requests/<rid>`, then write every step with `kedb.py progress <rid> "<short Korean step>"`
    (first one with `--state taken`; it appends `{at, text}` to the request's `log`, which the log card shows newest on
-   top, and sets `progress`). Finish with `kedb.py progress <rid> "완료" --state done` or
+   top, and sets `progress`). **Version record (2026-12-19):** every `--state taken` call (first take and a takeover) must
+   also pass `--model "<the model id this session runs as>"`; kedb.py then writes `ver` = {commit, docs (hash of
+   ROUTINE.md, README.md and CLAUDE.md), model, at} and keeps the last five in `vers`, and the log card shows them, so a
+   different result can be traced to the code, instructions or model it ran with. `kedb.py version` prints it. Finish with `kedb.py progress <rid> "완료" --state done` or
    `kedb.py progress <rid> "<Korean reason and what to do>" --state error`, then `kedb.py dequeue <rid>`.
 4. **Before ending the run, call `kedb.py queue` again** and process anything new; end only when it is empty
    (2026-12-06, user). A request sent while a run is busy is often not
