@@ -1338,7 +1338,6 @@ function ui(en) {
 }
 const ROUTINE_PROMPT = "키리누키 웹 대시보드 요청입니다. 이 저장소의 cloud/ROUTINE.md를 읽고 그대로 처리하세요.\n대시보드 사용자는 채팅을 보지 않으니 질문하지 말고 끝까지 진행하세요.";
 const ROUTINES_URL = "https://claude.ai/code/routines", REPO = "seoldam82/Kirinuki-Edit-Mobile";
-// Environment setup script (cloud/ROUTINE.md "User setup" 4): finds the checkout, runs cloud/setup.sh once, never fails the session.
 const SETUP_SCRIPT = "S=$(find \"$PWD\" /home /workspace -maxdepth 4 -path '*/cloud/setup.sh' 2>/dev/null | grep -i kirinuki-edit-mobile | head -1); [ -n \"$S\" ] && cd \"${S%/cloud/setup.sh}\" && bash cloud/setup.sh && touch cloud/.ready; true";
 const envOk = () => sessSt?.env?.ok === true;
 function envLine() {
@@ -1510,7 +1509,7 @@ function jobSteps(r) {
   const log = (r.log || []).filter(x => x && x.text);
   for (const x of log) st.push([x.at || r.updatedAt, x.text]);
   if (!log.length && r.progress) st.push([r.updatedAt, r.progress]);
-  for (const v of (r.vers || (r.ver ? [r.ver] : []))) if (v && v.at) st.push([v.at, `처리 버전 ${v.commit || "?"} · 지시문 ${v.docs || "?"}${v.model ? " · 모델 " + v.model : " · 모델 기록 없음"}`]);
+  for (const v of (r.vers || (r.ver ? [r.ver] : []))) if (v && v.at) st.push([v.at, `처리 버전 ${v.commit || "?"} · 지시문 ${v.docs || "?"}${v.model ? " · 모델 " + v.model : " · 모델 기록 없음"}${v.stable === false ? " · stable 아님" : ""}`]);
   if (r.state === "done" && !log.some(x => x.state === "done")) st.push([r.updatedAt, "완료"]);
   if (r.state === "error" && !log.some(x => x.state === "error")) st.push([r.updatedAt, "오류: " + (r.error || "")]);
   return st.sort((a, b) => b[0] - a[0]);

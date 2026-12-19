@@ -28,6 +28,11 @@ User setup (the page walks through it):
 The fire text is "웹 대시보드 요청 처리: rid=<rid> (<kind>)". The user works only from the page and never types in the
 chat - never wait for an answer.
 
+**Code version first (2026-12-19).** Users' runs use the `stable` branch, not `main`. Before anything else, `cd` into the
+checkout and run `bash cloud/use_stable.sh`. If it prints "switched", read cloud/ROUTINE.md again from the switched
+checkout and follow that copy instead of this one; "already" or a warning means go on (a warning keeps the run on what it
+has, and the version record below shows it as "stable 아님"). The routine's repository setting stays as it is.
+
 0. A fire text with "(ping)" is the page's 연결 확인: `cd` into the checkout, run `python3 cloud/kedb.py env` (checks
    only for what setup.sh installs, a few seconds, and stores the result the page shows) and `python3 cloud/kedb.py
    whoami` (records the reply time the page shows; no setup.sh needed), then continue with step 2 only if the queue is
@@ -114,6 +119,15 @@ Kinds (same rules as the artifact build; details in cloud/README.md):
   config/main / highlights / searches).
 
 Write no personal, channel or VOD names into repository files; a user's run never pushes to the repo.
+
+## Releasing to users (2026-12-19)
+
+Development happens on `main`; the page and the server (Vercel) still deploy from `main` on every merge. Users' runs take
+`stable`, so a change to cloud/, shortsmith/ or these instructions reaches users only when `stable` moves:
+`git push origin main:stable` (fast-forward only) after the change was checked on a real request. Keep server changes
+backward compatible with the current `stable` (add ops and fields; do not remove or rename ones `stable` still calls),
+because the server goes live before `stable` follows. The log card shows each request's commit and "stable 아님" when a
+run did not use the current `stable`.
 
 ## Prompt shown on the page
 

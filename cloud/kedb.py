@@ -15,7 +15,7 @@ def call(op, **kw):
         sys.exit(f"kedb {op}: HTTP {e.code} {e.read()[:300].decode('utf8', 'replace')}")
 
 
-ENV_CHECKS = [  # (code, test) - what cloud/setup.sh leaves behind; run before setup.sh to see if the environment was ready
+ENV_CHECKS = [
     ("npm", lambda: os.path.isdir("shortsmith/node_modules/remotion")),
     ("torch", lambda: all(_has(m) for m in ("torch", "torchaudio"))),
     ("whisper", lambda: all(_has(m) for m in ("faster_whisper", "transformers", "safetensors"))),
@@ -45,7 +45,6 @@ def env_probe():
 
 
 def version(model=None):
-    """What this run processes with: commit, instructions hash, model (cloud/ROUTINE.md step 3)."""
     import hashlib, subprocess, time
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     try:
@@ -59,6 +58,12 @@ def version(model=None):
         except OSError:
             h.update(b"-")
     v = {"commit": commit or "?", "docs": h.hexdigest()[:8], "at": int(time.time() * 1000)}
+    try:
+        ref = subprocess.run(["git", "-C", root, "ls-remote", "origin", "refs/heads/stable"], capture_output=True, text=True, timeout=15).stdout.split()
+        full = subprocess.run(["git", "-C", root, "rev-parse", "HEAD"], capture_output=True, text=True, timeout=10).stdout.strip()
+        if ref and full: v["stable"] = ref[0] == full
+    except Exception:
+        pass
     m = (model or os.environ.get("KE_MODEL") or "").strip()[:80]
     if m: v["model"] = m
     return v
