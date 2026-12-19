@@ -5,6 +5,8 @@ Video editing for Korean stream clips (shorts and longform from VOD). The work l
 2026-12-05 into per-file notes in the private repo (`KE-M/code-notes/<path>.md`, anchored by the next code line). New
 explanations, measurements and decisions go there or into `KE-M/PROGRESS.md`, never into the code (tool directives such
 as `// @ts-` are the only exception). Situations, channel-specific presets, screenshots and secret notes live there too.
+**Users' runs use the `stable` branch** (2026-12-19): a push to `main` reaches the web app and server at once, but users'
+routine runs only after `git push origin main:stable` - see cloud/ROUTINE.md "Releasing to users".
 **Talk to the user in Korean** (progress, reports, questions). Internal docs (this file, `PROGRESS.md`,
 tool READMEs) are in English. User-facing docs (`README.md`, `docs/대시보드_가이드.md`) stay in Korean.
 
