@@ -145,16 +145,19 @@ export function buildScene(projectDir, edit, loaded, body, cutsList) {
     if (n.hideCaptions ?? I.hideCaptions ?? true) hideCaptions.push([s, e]);
   }
   const effects = [];
-  for (const f of fx.fx || []) {
-    if (['slideUp', 'bounce', 'shake', 'anim'].includes(f.type) || C.anims?.[f.type]) {
-      const D = { slideUp: { type: 'slide', ms: 150, dy: 50, blur: 6 }, bounce: { type: 'bounce', ms: 200, dy: -28, scale: 0.06, cycles: 1.5 }, shake: { type: 'shake', amp: 16, scale: 0.03, hold: 2 } };
+  for (const f0 of fx.fx || []) {
+    // fx type "shake" is the caption shake; the picture shake (window effect "shake") is written "screenShake"
+    const f = f0.type === 'screenShake' ? { ...f0, type: 'shake', screen: true } : f0;
+    if (!f.screen && (['slideUp', 'bounce', 'shake', 'anim'].includes(f.type) || C.anims?.[f.type])) {
+      const D = { slideUp: { type: 'slide', ms: 150, dy: 50, blur: 6 }, bounce: { type: 'bounce', ms: 200, dy: -28, scale: 0.06, cycles: 1.5 }, shake: { type: 'shake', amp: 16, scale: 0.03, hold: 2 },
+        pop: { type: 'pop', peak: 1.12, upMs: 90, ms: 180 }, still: { type: 'fade', inMs: 0 }, fadeIn: { type: 'fade', inMs: 120 } };
       const nm = f.type === 'anim' ? f.name : f.type;
       const A = animOf({ ...(D[nm] || {}), ...(C.anims?.[nm] || {}), ...(f.anim || {}) });
       for (const key of f.at || []) { const r = find(key); const c = captions.find((x) => x.s === r.s && x.text === r.text); if (c) c.anim = A; }
       continue;
     }
     if (f.type === 'introZoom' && f.from == null && !f.at) { effects.push({ type: 'introZoom', s: 0, e: f.d ?? 0.45, ...f }); continue; }
-    const extra = Object.fromEntries(Object.entries(f).filter(([k]) => !['type', 'at', 'from', 'to'].includes(k)));
+    const extra = Object.fromEntries(Object.entries(f).filter(([k]) => !['type', 'at', 'from', 'to', 'screen'].includes(k)));
     if (f.at) for (const key of f.at) { const r = find(key); effects.push({ type: f.type, s: r.s, e: r.e, ...extra }); }
     else effects.push({ type: f.type, s: at(f.from), e: at(f.to), ...extra });
   }
