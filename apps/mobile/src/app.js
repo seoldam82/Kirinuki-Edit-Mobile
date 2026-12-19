@@ -176,7 +176,23 @@ function renderProj() {
   $("p-done").disabled = busy || !!p.closed; $("p-done").textContent = p.closed ? "완료됨" : "완료";
   fbModeUi(p);
   $("p-resume").hidden = !upStuck(p);
-  ui4k(p);
+  ui4k(p); uiPsave(p);
+}
+const runCaps = () => (jobs.find(j => j.ver?.caps) || {}).ver?.caps || [];
+function uiPsave(p) {
+  let b = $("p-psave");
+  if (!b) { b = el("button", "ghost", "프리셋에 저장"); b.id = "p-psave"; b.type = "button"; b.style.marginTop = "8px"; $("p-preset-note").after(b); b.onclick = () => psave(); }
+  const own = typeof p.preset === "string" && presets.some(x => x.presetId === p.preset && x.status === "done") && !BUILTIN.some(x => x[0] === p.preset);
+  const wait = jobs.some(j => j.kind === "presetsave" && j.pid === p.id && ["pending", "taken"].includes(j.state));
+  b.hidden = !own || !runCaps().includes("presetsave");
+  b.disabled = wait || !!p.closed || ["working", "rendering", "uploading", "queued"].includes(projSt(p));
+  b.textContent = wait ? "프리셋에 저장하는 중" : "프리셋에 저장";
+}
+async function psave() {
+  const p = p0(); if (!p || typeof p.preset !== "string") return;
+  if (!await sheet({title: "프리셋에 저장", text: `이 프로젝트에서 바꾼 디자인(자막, 카드, 창 위치 등)을 '${presetName(p.preset)}' 프리셋에 저장합니다. 이 프리셋을 쓰는 다음 편집부터 적용됩니다.`, ok: "저장"})) return;
+  try { const rid = uid(); await db.doc("requests/" + rid).set({kind: "presetsave", pid: p.id, preset: p.preset, state: "pending", createdAt: Date.now()}); await wake(rid, "presetsave"); }
+  catch (e) { toast("보내지 못했습니다 · " + (e.code || e.message)); }
 }
 function k4Of(p) { const u = p.up4k; return u && u.from === p.finalAsset ? u : null; }
 function ui4k(p) {
@@ -1245,7 +1261,7 @@ function upLog(rid, first, extra) {
     pct: (p, text) => { if (dead) return; now = text; const k = Math.min(10, Math.floor(p * 10)); if (k > last) { last = k; if (k > 0) return w(text); } }};
 }
 const JOB_KIND = r => r.kind === "highlight" ? (r.step === "download" ? "구간 다운로드" : "하이라이트 추출")
-  : ({new: "첫 편집", reedit: "재편집", render: "렌더", preset: "스타일 분석", model: "모델", search: "검색", upscale: "4K 업스케일"})[r.kind] || r.kind;
+  : ({new: "첫 편집", reedit: "재편집", render: "렌더", preset: "스타일 분석", model: "모델", search: "검색", upscale: "4K 업스케일", presetsave: "프리셋에 저장"})[r.kind] || r.kind;
 function jobTarget(r) {
   if (r.pid) { const p = projects.find(x => x.id === r.pid); return [p?.title || "프로젝트", "p-" + r.pid]; }
   if (r.sid) { const p = presets.find(x => x.id === r.sid); return [p?.name || "프리셋", "s-" + r.sid]; }
@@ -2969,7 +2985,7 @@ route();
   }, e => console.warn(e));
   if (hFindQueued) { hFindQueued = null; hFind(); }
   db.collection("requests").orderBy("createdAt", "desc").limit(30).onSnapshot(s => {
-    jobs = s.docs.map(d => ({id: d.id, ...d.data()})); renderJobs(); autoWake();
+    jobs = s.docs.map(d => ({id: d.id, ...d.data()})); renderJobs(); autoWake(); const pp = p0(); if (pp) uiPsave(pp);
   }, e => console.warn(e));
   const pull = async () => {
     const sdk = (c, f, n) => { const x = db.collection(c).orderBy(f, "desc").limit(n);

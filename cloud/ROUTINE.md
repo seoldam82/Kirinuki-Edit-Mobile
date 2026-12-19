@@ -67,7 +67,8 @@ has, and the version record below shows it as "stable 아님"). The routine's re
    top, and sets `progress`). **Version record (2026-12-19):** every `--state taken` call (first take and a takeover) must
    also pass `--model "<the model id this session runs as>"`; kedb.py then writes `ver` = {commit, docs (hash of
    ROUTINE.md, README.md, kinds/*.md and CLAUDE.md), model, at} and keeps the last five in `vers`, and the log card shows them, so a
-   different result can be traced to the code, instructions or model it ran with. `kedb.py version` prints it. Finish with `kedb.py progress <rid> "완료" --state done` or
+   different result can be traced to the code, instructions or model it ran with. `kedb.py version` prints it. The record also carries `caps` (from cloud/caps.json): request kinds this
+   checkout can handle that the page should only offer once a run has them (now "presetsave"). Finish with `kedb.py progress <rid> "완료" --state done` or
    `kedb.py progress <rid> "<Korean reason and what to do>" --state error`, then `kedb.py dequeue <rid>`.
 4. **Before ending the run, call `kedb.py queue` again** and process anything new; end only when it is empty
    (2026-12-06, user). A request sent while a run is busy is often not
@@ -120,6 +121,7 @@ Kinds (same rules as the artifact build; shared parts in cloud/README.md, then o
 - upscale-part (2026-12-12, user): one third of a 4K job, see cloud/kinds/project.md step 8b
   "Split in three". **One 4K process per session:** a session already running upscale or upscale-part leaves every other
   upscale / upscale-part entry in the queue (the main job takes over parts nobody runs).
+- presetsave (2026-12-19): cloud/kinds/project.md "presetsave request". New, reedit and render never change a preset.
 - new / reedit / render / preset / model: cloud/kinds/project.md "Handling a request". Integrated preset gibon-shorts-all is
   the fallback when a project has no `preset` (the page default is now `none`, see cloud/kinds/project.md "Style none"); fill fx.json as that file says. Progress goes only where the kind belongs (projects / presets /
   config/main / highlights / searches).
