@@ -201,6 +201,14 @@ streamer's own lines (reactions, questions); the game view stays on the game's l
    window from frames (the old dashboard style rules: basis says only what was measured, never which video), write
    `presets/<presetId>/preset.json`, render one still of test01 with it -> `previewAsset`, short Korean `summary`,
    `presetId`, `status: done`. `more` = follow-up instructions, newest last.
+   **Measurement checkpoints (2026-12-19, stage 7 of the structure review):** an analysis can stop midway (usage limit,
+   container reset) and used to start over, downloading every reference again. Before measuring, run
+   `python3 cloud/presetcheck.py load <sid>` and skip every reference it already lists (do not download it again).
+   After measuring each reference, save its numbers at once: `python3 cloud/presetcheck.py save <sid> <ref> @m.json`
+   (`<ref>` = the reference's index or file id; numbers and short labels only, under 200 KB; never names or links), and
+   add `measure:<ref>` to the request's `stages`. Build the preset from the loaded plus new measurements. A `more`
+   follow-up that asks to measure again: `presetcheck.py clear <sid>` first. After `status: done` the checkpoints stay
+   (small) so a later `more` can reuse them.
    Before `status: done` run `python cloud/presetpack.py save <presetId> <sid>` (uploads the folder as `presetPack`,
    replaces the old pack). Without it the preset cannot be exported as a .zip or used after import in another account.
    Also write one situation file per reference into the public `situations/참고-NN.md` (one flat folder, next number -

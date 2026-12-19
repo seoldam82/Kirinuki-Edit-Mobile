@@ -82,7 +82,8 @@ has, and the version record below shows it as "stable 아님"). The routine's re
      counts as stopped and is taken over, by this rule and by the wake-ups below).
    - Checkpoints: after each finished step add its name to the request: `kedb.py update requests/<rid>
      '{"stages": [...]}'` (source, transcript, silhouettes, cuts, captions, preview, render, upload, or the kind's own
-     steps such as items for a highlight find). After an expensive step (source, transcript, silhouettes, render) on a
+     steps such as items for a highlight find; for a preset analysis `measure:<ref>` per reference, with the numbers saved by
+     `cloud/presetcheck.py`, see cloud/kinds/project.md step 8). After an expensive step (source, transcript, silhouettes, render) on a
      project also run `python3 cloud/workpack.py save edit/<episode> <pid>` (only new big files upload).
    - Resume: a fire text ending in "· 이어서", or a queued request already `taken` and quiet for 15 min: take it over
      (`--state taken`, log "이어서 진행"), load the work pack, read `stages` and `log`, skip what is done and continue
