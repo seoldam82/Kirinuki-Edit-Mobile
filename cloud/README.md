@@ -360,6 +360,24 @@ Vercel env for this: FIREBASE_SERVICE_ACCOUNT only (`/api/health`).
    `statusText`, `progress` or any log line. The analysis screen's info modal tells users their videos are used this way.
    Owner runs commit it to this repository. User routines cannot push here, so they write the same markdown to their
    own db `situations/<NN>` (`{md, at}`); the highlight step exports those to a temp folder and passes `KE_SITU_EXTRA`.
+   8a. Style groups and overlay elements (2026-12-19). Averages alone flatten a style: the first 기본 롱폼 pass averaged
+   every ref into "no title, no labels, only the stream's chat", although most refs open with a title card and use
+   context labels, sound-word / emotion captions, enlarged chat or message bubbles and speaker name tags, so the edit
+   looked nothing like them. For every preset analysis:
+   - Make a contact sheet per ref (1 frame / 3 s) and group the refs by editing style: caption look and font, overlay
+     kinds, framing, cut pace. The largest group is the **main design**; its caption look, title, labels, chat look and
+     pacing are the preset defaults.
+   - Every other group with at least two refs becomes an **alternative**: its caption kinds, chat looks and effects under
+     names with the group prefix (e.g. `captions.kinds.docLine`, `chatLooks.bubbleBig`), and a guidance line saying when
+     it fits (game scene, chat reaction, document explainer, phone call ...). Guidance: use the main design throughout and
+     borrow an alternative look only for a moment that calls for it; the main caption look stays on ordinary lines.
+   - Count overlay elements per ref, not only motion (ref_motion sees no text): title card (first seconds), context
+     labels, sound-word / emotion captions, enlarged chat or bubbles, name tags, stickers. For each write the share of refs
+     using it, rate per minute, position, size, font, colour and entrance into `basis`, a look into the preset and a
+     guidance line with its rate. Anything a third of the refs use goes in; never write guidance that forbids an element
+     most refs use. Letters stay live text (no baked images).
+   - After the re-edit, count the same things in the edit (cuts per minute, punch-ins, each overlay kind, stroke width)
+     next to the refs' median and put the table in the done log; anything off by more than half is fixed before done.
    8b. Then update the integrated preset (CLAUDE.md "Integrated preset"): `tools/merge_presets.py` SOURCES / FACTS / WHY,
    rerun, one still, and the db doc `presets/gibon-shorts-all` (summary, previewAsset, updatedAt).
 8c. Triptych preset (2026-12-09, user): `presets/triptych-1080p` (extends gibon-shorts-all, canvas 1920x1080, window 640x1080 at x 640 with
