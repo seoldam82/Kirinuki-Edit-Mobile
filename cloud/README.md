@@ -47,7 +47,7 @@ pieces [{id, size}]}}` (VOD seconds everywhere).
 **step "find"** (also `more` on a re-run):
 1. `status: working`, Korean `statusText` per step. Range = from..to percent of `duration`
    (`api.chzzk.naver.com/service/v2/videos/<vod>`).
-2. Chat + score: **`python3 <private>/KE-M/tools/highlight_find.py <vod> --from <from> --to <to> [--transcript <words.json>]`** (`<private>` = the private notes repo checkout (seoldam82/Kirinuki-Edit-Secret; add it to the session with add_repo if missing); run from this repo's root (it reads `situations/` and `cloud/search_vods.py` from the current folder); if it cannot be reached, set the request to `error` and say so).
+2. Chat + score: **`python3 cloud/highlight_find.py <vod> --from <from> --to <to> [--transcript <words.json>] [--save-chats <f> | --chats <f>]`** (2026-12-18: works for every user, no private repo needed). It downloads the chats and the channel's clips, and the web app scores them (`/api/agent` op `highlight`, same agent key as `cloud/kedb.py`); the scoring code is not in this repo. If the server fails and a private notes checkout is present it falls back to that copy; otherwise it exits with a Korean error - set the request to `error` with that text.
    Output `{heat (<= 300), items [{id, s, e, level, wf, wi, bonus, situ, title, why, samples, ps, pe, score}]}`; `level` is
    0-10 and `score.raw` keeps each span's total - when `more` adds spans to a doc, rescale every item's level over the doc's
    `score.raw` the same way the script does. `why` names only the situation type ("상황 자료 47형 · ...") - never a source.

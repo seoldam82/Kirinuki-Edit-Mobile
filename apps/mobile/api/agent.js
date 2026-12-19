@@ -47,6 +47,10 @@ export default async function handler(req, res) {
       case "getUrl": if (!mine(b.id)) break; return res.json({ url: await getUrl(b.id, b.name ? String(b.name).slice(0, 120) : undefined) });
       case "sweep": return res.json(await sweep(uid, { force: !!b.force, dry: !!b.dry, quick: !!b.quick }));
       case "removeFile": if (!mine(b.id)) break; await removeCounted(uid, b.id); return res.json({ ok: true });
+      case "highlight": {
+        const { scoreHighlight } = await import("../lib/highlight.js");
+        return res.json(await scoreHighlight(b));
+      }
     }
     return res.status(400).json({ error: "bad op or path" });
   } catch (e) { return res.status(500).json({ error: String(e.message || e).slice(0, 300) }); }
