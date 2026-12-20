@@ -247,6 +247,15 @@ streamer's own lines (reactions, questions); the game view stays on the game's l
    - **Motion and effects (every frame):** `python3 cloud/ref_motion.py measure <ref> m_<ref>.json --band <y0> <y1>
      --sheet fr_<ref>` per reference (band = the caption rows found in the look part as fractions of the height, with
      some room, e.g. 0.76 0.97 for a bottom line on 16:9), then `python3 cloud/ref_motion.py agg m_*.json > auto.json`.
+     Rules since 2026-12-20 (v2; the first version counted a game's own camera as shakes and pans and split caption
+     lines - on 50 longform references: shake 32/min, lines 70/min against about 30 lines by eye): a punch is a 5 %
+     one-frame jump or 8 % within 5 frames; a push / pull is 0.3-2.5 s at 2.7 %/s or more (longer slow zooms are
+     `camZoom`, the source's camera); a shake is 4+ zig-zags within 0.4 s of at least 0.5 % of the width; captions are
+     read only in `--cols` (default 0.12-0.88 of the width, so a stream's chat column and the avatar corner stay out),
+     text that stays for most of the video (HUD) is ignored, and a line that grows word by word stays one line.
+     `pan` and `camZoom` describe the footage, not the editing: never put them in `effects.auto`. A measure file made
+     before 2026-12-20 (no `v2` key) whose video is gone: `python3 cloud/ref_motion.py refilter old.json new.json`
+     applies what can be applied without the video (rougher; it is marked `refiltered` - say so in `basis`).
      It measures punch-ins / outs (one-frame and fast zooms), slow push / pull, pans, screen shakes, transitions (hard
      cut, flash, black dip, dissolve, zoom-blur), mono / blur spans, each caption line's entrance (cut, fade, pop,
      bounce, slideUp / slideDown, typewriter) with its length, caption shakes, size jumps (emphasis lines) and
