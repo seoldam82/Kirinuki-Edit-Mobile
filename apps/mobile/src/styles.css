@@ -590,11 +590,16 @@ header.top h1 small:empty{display:none}
 .pj-act{display:flex;gap:8px;align-items:center}.pj-act .ghost{padding:6px 12px}
 .jsonfull{margin:0;font-size:11px;line-height:1.3;white-space:pre-wrap;overflow-wrap:anywhere}
 
-.pvw{display:contents}.pvw>.pip-x{display:none}.pvw-ph{display:none}
-.pvw.pip{display:flex;flex-direction:column;gap:6px;position:fixed;z-index:60;top:calc(env(safe-area-inset-top,0px) + 8px);right:12px;width:min(40vw,180px);padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgb(0 0 0/.35)}
+.pvw{display:contents}.pvw>.pip-x{display:none}.pvw-ph{display:none}.pvw-ph.on{display:block}
+.pvw.pip{display:block;position:fixed;z-index:60;top:calc(env(safe-area-inset-top,0px) + 8px);right:12px;width:min(40vw,180px);border-radius:12px;overflow:hidden;box-shadow:0 10px 30px rgb(0 0 0/.4);transform-origin:top right;animation:pipIn .28s cubic-bezier(.2,.8,.2,1)}
 .pvw.pip.wide{width:min(calc(100vw - 24px),420px)}
-.pvw.pip .stage{height:auto;width:100%;max-height:44vh;border-radius:9px}
-.pvw.pip .transport{gap:6px}.pvw.pip .transport button{width:30px;height:30px}.pvw.pip .transport span{display:none}
-.pvw.pip>.pip-x{display:grid;place-items:center;position:absolute;z-index:3;top:-10px;left:-10px;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--panel);padding:0}
+.pvw.pip.out{animation:pipOut .2s ease-in forwards}
+@keyframes pipIn{from{opacity:0;transform:translateY(-12px) scale(.8)}to{opacity:1;transform:none}}
+@keyframes pipOut{to{opacity:0;transform:translateY(-12px) scale(.8)}}
+@media (prefers-reduced-motion:reduce){.pvw.pip,.pvw.pip.out{animation:none}}
+.pvw.pip .stage{height:auto;width:100%;max-height:44vh;border-radius:0}
+.pvw.pip .transport{position:absolute;left:0;right:0;bottom:0;z-index:3;gap:6px;padding:18px 8px 6px;background:linear-gradient(transparent,rgb(0 0 0/.7));opacity:0;pointer-events:none;transition:opacity .18s}
+.pvw.pip .transport button{width:30px;height:30px;background:rgb(255 255 255/.18);color:#fff}.pvw.pip .transport span{display:none}
+.pvw.pip>.pip-x{display:grid;place-items:center;position:absolute;z-index:3;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgb(0 0 0/.55);color:#fff;padding:0;opacity:0;pointer-events:none;transition:opacity .18s}
 .pvw.pip>.pip-x svg{width:14px;height:14px}
-.pvw-ph.on{display:block}
+.pvw.pip.ctl .transport,.pvw.pip.ctl>.pip-x{opacity:1;pointer-events:auto}

@@ -867,11 +867,19 @@ function pipCheck() {
   const top = (on ? ph : $("stage")).getBoundingClientRect().top;
   if (top > -pipH * 0.3) pipShut = false;
   const want = pTab === "cap" && !$("v-proj").hidden && !pipShut && !$("stage").hidden && pipH > 0 && top < -pipH * 0.6;
-  if (want === on) return;
-  if (want) { ph.style.height = pipH + "px"; ph.classList.add("on"); }
-  else ph.classList.remove("on");
-  w.classList.toggle("pip", want); w.classList.toggle("wide", want && $("stage").classList.contains("wide"));
+  if (want === on || w.classList.contains("out")) return;
+  clearTimeout(pipT);
+  if (want) { ph.style.height = pipH + "px"; ph.classList.add("on"); w.classList.remove("ctl"); w.classList.add("pip"); w.classList.toggle("wide", $("stage").classList.contains("wide")); return; }
+  const end = () => { w.classList.remove("pip", "wide", "ctl", "out"); ph.classList.remove("on"); };
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || $("v-proj").hidden) return end();
+  w.classList.add("out"); w.addEventListener("animationend", end, {once: true}); setTimeout(() => { if (w.classList.contains("out")) end(); }, 400);
 }
+let pipT = null;
+const pipCtl = show => { const w = $("pvw"); clearTimeout(pipT); w.classList.toggle("ctl", show);
+  if (show) pipT = setTimeout(() => { const v = $("p-video").hidden ? $("p-proxy") : $("p-video"); if (!v.paused) w.classList.remove("ctl"); }, 3000); };
+$("pvw").addEventListener("click", e => { const w = $("pvw"); if (!w.classList.contains("pip") || e.target.closest(".transport, .pip-x")) { if (w.classList.contains("pip")) pipCtl(true); return; }
+  e.stopPropagation(); pipCtl(!w.classList.contains("ctl")); }, true);
+$("t-seek").addEventListener("input", () => { if ($("pvw").classList.contains("pip")) pipCtl(true); });
 addEventListener("scroll", () => requestAnimationFrame(pipCheck), {capture: true, passive: true});
 addEventListener("resize", () => requestAnimationFrame(pipCheck));
 $("pip-x").onclick = e => { e.stopPropagation(); pipShut = true; pipCheck(); };
