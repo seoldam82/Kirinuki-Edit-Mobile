@@ -284,6 +284,9 @@
     <div class="pstat" id="p-stat"><p id="p-text"></p><span id="p-time"></span></div>
     <div class="resume" id="p-resume" hidden><span>업로드가 멈췄습니다</span><button id="p-resume-b">이어 올리기</button><input type="file" id="p-resume-f" multiple hidden></div>
     <div class="seg" id="p-vtab"><button data-v="render" aria-pressed="true">렌더본</button><button data-v="proxy" aria-pressed="false">수정본</button></div>
+    <div class="pvw-ph" id="pvw-ph"></div>
+    <div class="pvw" id="pvw">
+    <button class="pip-x" id="pip-x" type="button" aria-label="작은 화면 닫기"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
     <div class="stage" id="stage">
       <video id="p-video" playsinline preload="metadata" hidden></video>
       <div class="comp" id="comp" hidden>
@@ -301,6 +304,7 @@
       <div id="draw"></div>
     </div>
     <div class="transport"><button id="t-play" aria-label="재생"><svg aria-hidden="true"><use href="#i-play"/></svg></button><div class="seekw"><input type="range" id="t-seek" min="0" max="1000" value="0" aria-label="위치"><div class="tlocks" id="t-locks" aria-hidden="true"></div></div><span id="t-time">0:00.0 / 0:00.0</span></div>
+    </div>
     <div class="itabs" role="tablist" id="p-itabs">
       <button role="tab" data-t="fb" aria-selected="true"><svg aria-hidden="true"><use href="#i-fb"/></svg>피드백</button>
       <button role="tab" data-t="cap" aria-selected="false"><svg aria-hidden="true"><use href="#i-cc"/></svg>자막</button>

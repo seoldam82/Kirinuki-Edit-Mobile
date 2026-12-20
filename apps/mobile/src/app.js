@@ -860,11 +860,25 @@ function renderNotes(p) {
   });
 }
 
-let pTab = "fb";
+let pTab = "fb", pipShut = false, pipH = 0;
+function pipCheck() {
+  const w = $("pvw"), ph = $("pvw-ph"), on = w.classList.contains("pip");
+  if (!on) { const st = $("stage").getBoundingClientRect(), tr = w.querySelector(".transport").getBoundingClientRect(); pipH = tr.bottom - st.top; }
+  const top = (on ? ph : $("stage")).getBoundingClientRect().top;
+  if (top > -pipH * 0.3) pipShut = false;
+  const want = pTab === "cap" && !$("v-proj").hidden && !pipShut && !$("stage").hidden && pipH > 0 && top < -pipH * 0.6;
+  if (want === on) return;
+  if (want) { ph.style.height = pipH + "px"; ph.classList.add("on"); }
+  else ph.classList.remove("on");
+  w.classList.toggle("pip", want); w.classList.toggle("wide", want && $("stage").classList.contains("wide"));
+}
+addEventListener("scroll", () => requestAnimationFrame(pipCheck), {capture: true, passive: true});
+addEventListener("resize", () => requestAnimationFrame(pipCheck));
+$("pip-x").onclick = e => { e.stopPropagation(); pipShut = true; pipCheck(); };
 $("p-itabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; pTab = b.dataset.t;
   $("p-itabs").querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", String(x === b)));
   for (const t of ["fb", "cap", "prompt", "preset", "multi"]) $("tp-" + t).hidden = t !== pTab;
-  b.scrollIntoView({block: "nearest", inline: "nearest", behavior: "smooth"}); if (pTab === "multi") paintPCollab();
+  b.scrollIntoView({block: "nearest", inline: "nearest", behavior: "smooth"}); if (pTab === "multi") paintPCollab(); pipCheck();
   if (pTab !== "fb" && tool) setTool(null); };
 
 let wEd = {}, wFor = null, capTab = "all", saveT = null;
