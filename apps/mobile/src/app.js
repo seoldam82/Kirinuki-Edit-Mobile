@@ -2871,27 +2871,19 @@ function hlGoto(id) {
   document.querySelector(`.hl-card[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({block: "start", behavior: "smooth"});
 }
 function hlOverview(d, all) {
-  const box = $("hd-ov"), heat = d.heat || [], T = hlTime(d);
-  box.hidden = !all.length && heat.length < 2; if (box.hidden) return;
-  const sig = JSON.stringify([heat.length, heat[0], heat[heat.length - 1], all.map(x => [x.id, x.s, x.e, x.level]), d.heatT, d.dur, hlOpen]);
+  const box = $("hd-ov");
+  box.hidden = !all.length; if (box.hidden) return;
+  const sig = JSON.stringify([all.map(x => [x.id, x.s, x.title, x.level]), hlOpen]);
   if (box.dataset.sig === sig) return; box.dataset.sig = sig; box.replaceChildren();
-  let a, z, hz; if (T && heat.length > 1) { a = T.t0; hz = T.t0 + heat.length * T.bin; z = Math.max(hz, ...all.map(x => x.pe ?? x.e)); }
-  else { a = Math.min(...all.map(x => x.ps ?? x.s)); z = Math.max(...all.map(x => x.pe ?? x.e)); if (!(z > a)) z = a + 1; }
-  const rk = hlRanked(all), lv = rk.map(hlFun), head = el("div", "hd");
-  head.append(el("b", null, "전체 하이라이트"), el("span", null, all.length ? `구간 ${all.length}개 · 최고 ${lv[0]} · 중간 ${hlMed(lv)}` : "구간 없음")); box.append(head);
-  const plot = el("div", "plot"), area = el("div", "area");
-  for (const v of [1, 4, 10]) { const g = el("i", "g"); g.style.bottom = hlY(v) * 100 + "%"; g.dataset.v = v; area.append(g); }
-  if (T && heat.length > 1) { const mx = Math.max(...heat, 1), sv = document.createElementNS("http://www.w3.org/2000/svg", "svg"), pa = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    sv.setAttribute("viewBox", "0 0 100 40"); sv.setAttribute("preserveAspectRatio", "none"); sv.setAttribute("aria-hidden", "true"); sv.style.width = (hz - a) / (z - a) * 100 + "%";
-    pa.setAttribute("d", "M0 40 " + heat.map((v, i) => `L${((i + 0.5) / heat.length * 100).toFixed(2)} ${(40 - v / mx * 38).toFixed(2)}`).join(" ") + " L100 40Z"); sv.append(pa); area.append(sv); }
-  rk.forEach((it, j) => { const x = ((it.s + it.e) / 2 - a) / (z - a) * 100, y = hlY(hlFun(it)) * 100, on = hlOpen === it.id;
-    const st = el("i", "stem" + (on ? " on" : "")); st.style.left = x + "%"; st.style.height = y + "%"; area.append(st);
-    const b = el("button", "dot" + (j < 3 ? " top" : "") + (on ? " on" : ""), j < 3 ? String(j + 1) : "");
-    b.style.left = x + "%"; b.style.bottom = y + "%"; b.style.zIndex = String(on ? 200 : 100 - j);
-    b.setAttribute("aria-label", `${j + 1}위 · ${it.title || "구간"} · 점수 ${hlFun(it)} · ${hms(it.s)}`); b.title = `${j + 1}위 · ${hlFun(it)}점 · ${it.title || ""}`;
-    b.onclick = () => hlGoto(it.id); area.append(b); });
-  plot.append(area); const xl = el("div", "xl"); xl.append(el("span", null, hms(a)), el("span", null, T && heat.length > 1 ? "채팅량 · 점수" : "점수"), el("span", null, hms(z)));
-  box.append(plot, xl);
+  const rk = hlRanked(all), head = el("div", "hd");
+  head.append(el("b", null, "전체 하이라이트"), el("span", null, `${all.length}개`)); box.append(head);
+  const ol = el("ol", "rows");
+  rk.forEach((it, j) => { const li = el("li"), b = el("button", hlOpen === it.id ? "on" : null), v = hlFun(it), bar = el("span", "bar"), f = el("i");
+    f.style.width = Math.max(1.5, v * 10) + "%"; bar.append(f);
+    b.append(el("span", "n", String(j + 1)), el("span", "t", it.title || "구간"), bar, el("span", "v", v.toFixed(1)));
+    b.setAttribute("aria-label", `${j + 1}위 · ${it.title || "구간"} · 점수 ${v} · ${hms(it.s)}`);
+    b.onclick = () => hlGoto(it.id); li.append(b); ol.append(li); });
+  box.append(ol);
 }
 function hlCard(d, it) {
   const rk = hlRanked(d.items || []).findIndex(x => x.id === it.id) + 1;
@@ -2900,7 +2892,7 @@ function hlCard(d, it) {
   const mid = el("div"), tb = el("b");
   if (rk) tb.append(el("span", "hl-rk", `${rk}위`));
   tb.append(it.title || "구간");
-  if (it.level != null) { const lv = el("span", "hl-lv"), m = el("i"); m.style.width = hlY(it.level) * 100 + "%"; lv.append(el("u", null, m), String(it.level)); tb.append(lv); }
+  if (it.level != null) tb.append(el("span", "hl-lv", (+it.level).toFixed(1)));
   mid.append(tb, el("span", "hl-tm"));
   if (it.why) mid.append(el("p", "hl-why", it.why));
   head.append(mid, el("span", "chev", hlOpen === it.id ? "닫기 ▲" : "구간 확인 ▼"));
