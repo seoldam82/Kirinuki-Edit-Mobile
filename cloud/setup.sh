@@ -10,7 +10,7 @@ python3 -c "import cv2" 2>/dev/null || pip install -q opencv-python-headless  # 
 python3 -c "import easyocr" 2>/dev/null || pip install -q easyocr
 [ -s ~/.EasyOCR/model/korean_g2.pth ] || python3 -c "import easyocr; easyocr.Reader([\"ko\", \"en\"], gpu=False, verbose=False)" >/dev/null 2>&1 || echo "easyocr models download failed"
 if [ "${KIRINUKI_MODEL_MODE:-auto}" = auto ]; then
-  python cloud/get_models.py ${KIRINUKI_MODELS:-large-v3 ko-align} || echo "models: auto download failed - upload them from the phone (manual)"
+  python cloud/get_models.py ${KIRINUKI_MODELS:-large-v3 large-v3-turbo ko-align} || echo "models: auto download failed - upload them from the phone (manual)"
 fi
 D=~/.local/share/fonts; mkdir -p "$D"
 G=https://raw.githubusercontent.com/google/fonts/main/ofl
