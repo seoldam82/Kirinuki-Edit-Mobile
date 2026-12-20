@@ -2822,40 +2822,26 @@ const hlRanked = all => [...all].sort((a, b) => hlFun(b) - hlFun(a) || a.s - b.s
 const hlY = v => Math.sqrt(Math.min(10, Math.max(0, v)) / 10);
 const hlGrp = c => ({f: c.wf || 0, i: c.wi || 0, c: c.c ?? (c.c_n || 0) + (c.c_v || 0), b: c.bonus || 0});
 const hlMed = a => { const x = [...a].sort((p, q) => p - q), m = x.length >> 1; return x.length ? (x.length % 2 ? x[m] : (x[m - 1] + x[m]) / 2) : 0; };
-function hlPos(it, all) {
-  const w = el("div", "hl-pos"), tr = el("div", "tr");
-  for (const v of [1, 4]) { const g = el("i", "g"); g.style.left = hlY(v) * 100 + "%"; tr.append(g); }
-  for (const x of all) if (x.id !== it.id) { const t = el("i", "o"); t.style.left = hlY(hlFun(x)) * 100 + "%"; tr.append(t); }
-  const me = el("i", "me"); me.style.left = hlY(hlFun(it)) * 100 + "%"; tr.append(me);
-  const lb = el("div", "lb"); for (const v of [0, 1, 4, 10]) { const s = el("span", null, String(v)); s.style.left = hlY(v) * 100 + "%"; lb.append(s); }
-  w.append(tr, lb); return w;
-}
 function hlScoreBox(it, all) {
   const box = el("div", "hl-score"), c = it.score, rk = hlRanked(all), k = rk.findIndex(x => x.id === it.id) + 1, n1 = v => (Math.round(v * 10) / 10).toString();
-  const tot = el("div", "tot"); tot.append(el("span", null, "재미순 점수"), el("b", null, it.level != null ? it.level + " / 10" : "–")); box.append(tot);
-  if (rk.length > 1 && k) { const gap = k === 1 ? hlFun(it) - hlFun(rk[1]) : hlFun(rk[0]) - hlFun(it);
-    box.append(el("span", "rk", `${rk.length}개 중 ${k}위 · ` + (k === 1 ? `2위보다 ${n1(gap)}점 높음` : `1위와 ${n1(gap)}점 차이`)), hlPos(it, all)); }
+  const top = el("div", "top"), big = el("b", null, it.level != null ? (+it.level).toFixed(1) : "–"), meta = el("div");
+  meta.append(el("span", null, rk.length > 1 && k ? `${rk.length}개 중 ${k}위` : "재미순 점수"));
+  if (rk.length > 1 && k) meta.append(el("small", null, k === 1 ? `2위보다 ${n1(hlFun(it) - hlFun(rk[1]))}점 높음` : `1위와 ${n1(hlFun(rk[0]) - hlFun(it))}점 차이`));
+  top.append(big, meta); box.append(top);
   if (!c) { box.append(el("span", "small", "이 구간은 상세 점수가 없습니다.")); return box; }
-  const G = hlGrp(c), tot2 = G.f + G.i + G.c + G.b || 1, peers = all.filter(x => x.score).map(x => hlGrp(x.score));
-  const NAMES = [["f", "재미"], ["i", "중요도"], ["c", "클립"], ["b", "상황"]];
-  const mix = el("div", "mix"), leg = el("div", "leg");
-  NAMES.forEach(([key, name], j) => { if (!G[key]) return; const pc = Math.round(G[key] / tot2 * 100);
-    const seg = el("i"); seg.dataset.k = j; seg.style.width = G[key] / tot2 * 100 + "%"; mix.append(seg);
-    const l = el("span"); l.dataset.k = j; l.append(el("i"), `${name} ${pc}%`); leg.append(l); });
-  box.append(el("b", "sub", "점수 구성"), mix, leg);
-  const vs = key => { const m = hlMed(peers.map(p => p[key])); if (peers.length < 2) return "";
-    if (!G[key]) return "없음"; if (!m) return "이 구간에만 있음"; const r = G[key] / m; return r >= 1.05 ? `보통의 ${n1(r)}배` : r <= 0.95 ? `보통보다 낮음` : "보통"; };
-  const grp = (key, name, rows) => { const g = el("div", "grp"); g.append(el("b", null, name), el("em", null, vs(key)));
-    for (const [k2, why] of rows) g.append(el("span", null, k2), el("i", null, why)); return g; };
-  box.append(grp("f", "재미", [["채팅 폭발", `평소의 ${c.peak}배`], ["ㅋ 비율", `${Math.round(c.laugh * 100)}%`], ["방송인 반응", c.f_react ? "있음" : "전사 없음"]]));
-  box.append(grp("i", "중요도", [["후원", `${c.don}건`], ["놀람 채팅", `${Math.round(c.wow * 100)}%`], ["참여 인원", `${c.users}명`]]));
-  if (c.clips != null) { const b = c.c_base, big = it.bigClip ? " · 1,000회 이상" : "";
-    box.append(grp("c", "클립", b && c.clips ? [["클립 개수", `${c.clips}개 · 평소 ${c.c_exp}개`], ["클립당 조회수", `${c.c_avgv.toLocaleString()}회 · 평소 ${b.views.toLocaleString()}회` + big]]
-      : [["클립 개수", `${c.clips}개`], ["클립 조회수", `${(c.clipViews || 0).toLocaleString()}회` + big]])); }
-  const g = grp("b", "상황", c.situ ? [[`상황 자료 ${String(c.situ).padStart(2, "0")}형`, c.situTags || ""]] : []);
-  if (c.situ) { const f = el("div", "fams"); for (const x of c.need || []) f.append(el("span", (c.got || []).includes(x) ? "ok" : null, x)); g.append(f); }
-  else g.append(el("span", null, "맞는 상황 자료 없음"), el("i", null, (c.hits || []).length ? c.hits.join("·") : ""));
-  box.append(g);
+  const G = hlGrp(c), tot = G.f + G.i + G.c + G.b || 1, peers = all.filter(x => x.score).map(x => hlGrp(x.score));
+  const vs = key => { if (!G[key]) return ["없음", "off"]; if (peers.length < 2) return ["", ""]; const m = hlMed(peers.map(p => p[key]));
+    if (!m) return ["이 구간만", "up"]; const r = G[key] / m; return r >= 1.05 ? [`보통의 ${n1(r)}배`, "up"] : r <= 0.95 ? ["보통 이하", ""] : ["보통", ""]; };
+  const clip = c.clips != null ? (c.clips ? `클립 ${c.clips}개 · ${(c.c_base ? c.c_avgv : c.clipViews || 0).toLocaleString()}회` + (it.bigClip ? " · 1,000회 이상" : "") : "클립 없음") : "";
+  const rows = [["f", "재미", `채팅 ${c.peak}배 · ㅋ ${Math.round(c.laugh * 100)}%` + (c.f_react ? " · 반응 있음" : "")],
+    ["i", "중요도", `후원 ${c.don}건 · 놀람 ${Math.round(c.wow * 100)}% · ${c.users}명`], ["c", "클립", clip],
+    ["b", "상황", c.situ ? `${String(c.situ).padStart(2, "0")}형` + (c.situTags ? ` · ${c.situTags}` : "") : "맞는 상황 없음"]];
+  const list = el("div", "rows");
+  for (const [key, name, det] of rows) { if (key === "c" && c.clips == null) continue;
+    const [txt, cls] = vs(key), r = el("div", "r" + (G[key] ? "" : " off")), bar = el("span", "bar"), f = el("i");
+    f.style.width = G[key] / tot * 100 + "%"; bar.append(f);
+    r.append(el("b", null, name), bar, el("em", cls || null, txt)); if (G[key] || key === "b") r.append(el("small", null, det)); list.append(r); }
+  box.append(list);
   return box;
 }
 function hlTime(d) {
@@ -2907,7 +2893,7 @@ function hlCard(d, it) {
   tb.append(it.title || "구간");
   if (it.level != null) tb.append(el("span", "hl-lv", (+it.level).toFixed(1)));
   mid.append(tb, el("span", "hl-tm"));
-  if (it.why) mid.append(el("p", "hl-why", it.why));
+  if (it.why) { const w = it.why.replace(/\s*\([+-]?[\d.]+[^)]*\)/g, "").trim(); if (w) mid.append(el("p", "hl-why", w)); }
   head.append(mid, el("span", "chev", hlOpen === it.id ? "닫기 ▲" : "구간 확인 ▼"));
   head.onclick = () => { hlOpen = hlOpen === it.id ? null : it.id; hlVid.pause(); renderHl(true); };
   head.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); head.onclick(); } };
