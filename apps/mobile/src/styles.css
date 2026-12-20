@@ -113,6 +113,10 @@ textarea{min-height:110px;resize:vertical}
 .itabs button{border:0;background:none;border-radius:8px;padding:5px 2px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;color:var(--dim)}
 .itabs button svg{width:18px;height:18px}
 .itabs button[aria-selected="true"]{background:var(--panel-2);color:var(--on);font-weight:600}
+.itabs button[hidden]{display:none}
+#p-itabs{display:flex;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;scroll-snap-type:x proximity}#p-itabs::-webkit-scrollbar{display:none}
+#p-itabs button{flex:1 0 auto;min-width:76px;padding:5px 10px;white-space:nowrap;scroll-snap-align:start}
+.cb-chg{display:flex;align-items:center;justify-content:space-between;gap:8px}.cb-chg .ghost{flex:none;padding:6px 10px;font-size:13px}
 .tpanel{display:flex;flex-direction:column;gap:10px}
 .tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .tools button{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:5px 4px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px}

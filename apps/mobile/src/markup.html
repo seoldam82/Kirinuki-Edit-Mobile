@@ -34,6 +34,7 @@
   <symbol id="i-merge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h6M14 12h6M7 8l4 4-4 4M17 8l-4 4 4 4"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-multi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="9" height="7" rx="1.5"/><rect x="13" y="5" width="9" height="7" rx="1.5"/><rect x="7.5" y="14" width="9" height="6" rx="1.5"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></symbol>
 </svg>
@@ -305,6 +306,7 @@
       <button role="tab" data-t="cap" aria-selected="false"><svg aria-hidden="true"><use href="#i-cc"/></svg>자막</button>
       <button role="tab" data-t="prompt" aria-selected="false"><svg aria-hidden="true"><use href="#i-prompt"/></svg>프롬프트</button>
       <button role="tab" data-t="preset" aria-selected="false"><svg aria-hidden="true"><use href="#i-preset"/></svg>프리셋</button>
+      <button role="tab" data-t="multi" aria-selected="false" hidden><svg aria-hidden="true"><use href="#i-multi"/></svg>멀티 채널</button>
     </div>
     <div class="tpanel" id="tp-fb">
       <div class="seg" id="fb-mode"><button data-m="shape" aria-pressed="true">화면</button><button data-m="range" aria-pressed="false">구간</button></div>
@@ -340,6 +342,17 @@
       <div id="p-pone"><div class="pals" id="p-presets" role="group" aria-label="프리셋"></div><div id="p-design"></div></div>
       <div id="p-pbp" hidden></div>
       <p class="small" id="p-preset-note" style="margin:8px 0 0"></p>
+    </div>
+    <div class="tpanel" id="tp-multi" hidden>
+      <p class="small" id="p-cb-none" hidden>다시보기 하이라이트에서 만든 편집에만 멤버를 넣을 수 있습니다.</p>
+      <div class="collab" id="p-cb" hidden>
+        <div class="hlsrc-h"><b>합방 멤버</b><span class="small" id="p-cb-n"></span></div>
+        <div class="cb-list" id="p-cb-list"></div>
+        <div class="cb-add"><select id="p-cb-plat" aria-label="플랫폼"><option value="chzzk">치지직</option><option value="soop">SOOP</option></select><input type="text" id="p-cb-url" placeholder="채널 이름 또는 다시보기 링크"><button class="ghost" id="p-cb-go" type="button">찾기</button></div>
+        <div class="small" id="p-cb-st" hidden></div>
+        <div class="cb-chans" id="p-cb-chans" hidden></div>
+        <div class="cb-chg" id="p-cb-chg" hidden><span class="small">AI 재편집을 누르면 바뀐 멤버로 다시 편집합니다.</span><button class="ghost" id="p-cb-reset" type="button">되돌리기</button></div>
+      </div>
     </div>
   </section>
 </main>

@@ -49,6 +49,11 @@ the main range is cut, per member:
    "edit/<ep>/media/m_<id>.mp4"}'` (same range on the member's clock, so it shares the main timeline from 0). It is an
    edit source video like a `media` clip: register it in edit.json `angles {<id>: {file: "media/m_<id>.mp4", name}}` so the
    dashboard and later rounds see it, and write the project `collab [{id, name, offset, state: ok | error, why?, voice?}]`.
+**Members changed on an existing project** (pro, the project's 멀티 채널 tab, only for `source.kind: vod`): the `reedit`
+request carries `collab` (the full new member list) and the page has already written it to `source.collab`. Members whose
+id is not in the project `collab` yet go through steps 0-3 above; members no longer in the list lose their `angles` entry
+in edit.json, their `media/m_<id>.mp4` and their project `collab` entry. Then edit as usual (the cross-cut below uses the
+new set); mention the member change in the request log.
 The page UI stops at sync. Who speaks when and which shot to show is decided while editing (below).
 
 **Collab edit (AI edit-time guidance).** With member sources present, the edit may cross-cut by speaker. Voices (after every replay is found and synced, before

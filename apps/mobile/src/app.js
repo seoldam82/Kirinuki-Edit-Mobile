@@ -200,7 +200,7 @@ $("pj").addEventListener("click", e => { if (e.target === e.currentTarget) infoM
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("pj").hidden) infoModal("pj", false); });
 $("pj-copy").onclick = () => copyText($("pj-pre").textContent);
 const ICON = n => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
-function renderProj() {
+function renderProj() { paintPCollab();
   const p = projects.find(x => x.id === cur);
   if (!p) { $("p-title").textContent = db ? "불러오는 중" : "연결 안 됨"; return; }
   $("p-title").textContent = p.title || "제목 없음";
@@ -863,7 +863,8 @@ function renderNotes(p) {
 let pTab = "fb";
 $("p-itabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; pTab = b.dataset.t;
   $("p-itabs").querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", String(x === b)));
-  for (const t of ["fb", "cap", "prompt", "preset"]) $("tp-" + t).hidden = t !== pTab;
+  for (const t of ["fb", "cap", "prompt", "preset", "multi"]) $("tp-" + t).hidden = t !== pTab;
+  b.scrollIntoView({block: "nearest", inline: "nearest", behavior: "smooth"}); if (pTab === "multi") paintPCollab();
   if (pTab !== "fb" && tool) setTool(null); };
 
 let wEd = {}, wFor = null, capTab = "all", saveT = null;
@@ -1625,11 +1626,11 @@ function collect() {
           ...(Object.keys(draft.split).length ? {capSplits: Object.entries(draft.split).map(([id, v]) => ({id, k: v.k, texts: v.texts.map(t => t.trim())}))} : {}),
           ...(Object.keys(draft.merge).length ? {capMerges: Object.entries(draft.merge).map(([id, v]) => ({ids: [id, v.with], text: v.text.trim()}))} : {}),
           ...(Object.values(draft.fb).some(v => v.text.trim()) ? {capNotes: Object.entries(draft.fb).filter(([, v]) => v.text.trim()).map(([id, v]) => ({id: id.replace("#2", ""), ...(id.endsWith("#2") ? {part: 2} : {}), line: v.line, t: v.t, text: v.text.trim()}))} : {}),
-          ...(draft.preset ? {preset: draft.preset} : {}), ...(p0()?.locks?.length ? {locks: p0().locks} : {})};
+          ...(draft.preset ? {preset: draft.preset} : {}), ...(pCollabChanged() ? {collab: structuredClone(draft.collab)} : {}), ...(p0()?.locks?.length ? {locks: p0().locks} : {})};
 }
 $("p-reedit").onclick = async () => {
   const x = collect(), mf = [...$("p-media").files];
-  if (!x.prompt && !x.notes.length && !x.capEdits.length && !x.capSplits && !x.capMerges && !x.capNotes && !x.chatEdits && !Object.keys(x.wEdits).length && !x.preset && !mf.length) return toast("피드백, 자막, 자막 피드백, 프롬프트, 프리셋, 추가 소스 중 하나는 바꿔야 합니다");
+  if (!x.prompt && !x.notes.length && !x.capEdits.length && !x.capSplits && !x.capMerges && !x.capNotes && !x.chatEdits && !Object.keys(x.wEdits).length && !x.preset && !x.collab && !mf.length) return toast("피드백, 자막, 자막 피드백, 프롬프트, 프리셋, 멀티 채널, 추가 소스 중 하나는 바꿔야 합니다");
   if (mf.length && !assets) return toast("이 화면에서는 파일을 올릴 수 없습니다");
   const pid = cur, b = $("p-reedit");
   try {
@@ -1647,6 +1648,7 @@ $("p-reedit").onclick = async () => {
     }
     if (memoLockOn()) { const p = projects.find(q => q.id === pid); if (p) { const k = await memoLock(p); if (p.locks?.length) x.locks = p.locks; else delete x.locks; if (k) toast(`메모 외 ${k}구간 고정`); } }
     await request(pid, "reedit", x); if (x.preset) await db.doc("projects/" + pid).update({preset: x.preset});
+    if (x.collab) { const p = projects.find(q => q.id === pid); if (p?.source) await db.doc("projects/" + pid).update({source: {...p.source, collab: x.collab}}); }
     draft = newDraft(); $("p-prompt").value = ""; $("p-media").value = ""; $("p-media-list").replaceChildren(); $("p-caps").dataset.for = ""; $("p-capfb").dataset.for = ""; render();
   } catch (e) { toast("보내지 못했습니다: " + (e.code || e.message)); }
   finally { $("p-up").hidden = true; b.disabled = false; render(); }
@@ -2976,61 +2978,82 @@ async function hlSaveFile(d, it) {
   finally { hlSetBusy(it, null); }
 }
 let cbUnsub = null;
-const cbSay = t => { $("n-cb-st").hidden = !t; $("n-cb-st").textContent = t || ""; };
-function paintCollab() {
-  paintNBp(); const box = $("n-cb"), on = PLAN === "pro" && !!hlSrc; box.hidden = !on; if (!on) return;
-  const M = hlSrc.members ||= []; $("n-cb-n").textContent = M.length ? `${M.length}명` : "";
-  if (!$("n-cb-plat").dataset.touched) $("n-cb-plat").value = hlSrc.source.platform || "chzzk";
-  const L = $("n-cb-list"); L.replaceChildren();
-  M.forEach((m, i) => { const r = el("div", "cb-row"), t = el("div", "cb-t");
-    t.append(el("b", null, m.name || `${PLAT[m.platform]} ${m.vod}`));
-    t.append(el("span", "small", m.vod ? (m.meta != null ? `대략 ${m.meta >= 0 ? "+" : ""}${(+m.meta).toFixed(0)}초 · 편집 시작 때 소리로 맞춤` : "편집 시작 때 싱크를 맞춥니다") : "편집 시작 때 같은 시간대 다시보기를 찾습니다"));
+const CB = {
+  n: {on: () => PLAN === "pro" && !!hlSrc, list: () => (hlSrc.members ||= []), src: () => hlSrc.source, after: () => { paintCollab(); paintHlSrc(); }},
+  p: {on: () => PLAN === "pro" && p0()?.source?.kind === "vod", list: () => (draft.collab ||= structuredClone(p0()?.source?.collab || [])), src: () => p0().source, after: () => paintPCollab()}};
+const cbSay = (k, t) => { $(k + "-cb-st").hidden = !t; $(k + "-cb-st").textContent = t || ""; };
+function cbRows(k, M, st) {
+  const L = $(k + "-cb-list"); L.replaceChildren();
+  M.forEach((m, i) => { const r = el("div", "cb-row"), t = el("div", "cb-t"), s2 = st?.[m.id];
+    t.append(el("b", null, m.name || s2?.name || `${PLAT[m.platform]} ${m.vod || ""}`.trim()));
+    t.append(el("span", "small", s2?.state === "ok" ? `싱크 맞춤 · ${s2.offset >= 0 ? "+" : ""}${(+s2.offset).toFixed(1)}초` : s2?.state === "error" ? s2.why || "싱크 실패" :
+      m.vod ? (m.meta != null ? `대략 ${m.meta >= 0 ? "+" : ""}${(+m.meta).toFixed(0)}초 · 편집 시작 때 소리로 맞춤` : "편집 시작 때 싱크를 맞춥니다") : "편집 시작 때 같은 시간대 다시보기를 찾습니다"));
     const x = el("button", "cb-x"); x.type = "button"; x.innerHTML = ICON("x"); x.setAttribute("aria-label", (m.name || "멤버") + " 빼기");
-    x.onclick = () => { M.splice(i, 1); paintCollab(); paintHlSrc(); }; r.append(t, x); L.append(r); });
+    x.onclick = () => { M.splice(i, 1); CB[k].after(); }; r.append(t, x); L.append(r); });
 }
-function cbChans(plat, chans) {
-  const box = $("n-cb-chans"); box.hidden = !chans.length; box.replaceChildren();
-  cbSay(chans.length ? "합방한 채널을 고르세요" : "찾은 채널이 없습니다");
+function paintCollab() {
+  paintNBp(); const box = $("n-cb"), on = CB.n.on(); box.hidden = !on; if (!on) return;
+  const M = CB.n.list(); $("n-cb-n").textContent = M.length ? `${M.length}명` : "";
+  if (!$("n-cb-plat").dataset.touched) $("n-cb-plat").value = hlSrc.source.platform || "chzzk";
+  cbRows("n", M);
+}
+const pCollabChanged = () => { const p = p0(); return !!draft.collab && JSON.stringify(draft.collab) !== JSON.stringify(p?.source?.collab || []); };
+function paintPCollab() {
+  const p = p0(), tab = $("p-itabs").querySelector('[data-t="multi"]'), pro = PLAN === "pro"; tab.hidden = !pro;
+  if (!pro && pTab === "multi") $("p-itabs").querySelector('[data-t="fb"]').click();
+  if (!p || !pro) return;
+  const on = CB.p.on(); $("p-cb").hidden = !on; $("p-cb-none").hidden = on; if (!on) return;
+  const M = draft.collab || p.source.collab || [], st = Object.fromEntries((p.collab || []).map(c => [c.id, c]));
+  $("p-cb-n").textContent = M.length ? `${M.length + 1}명` : ""; $("p-cb-chg").hidden = !pCollabChanged();
+  if (!$("p-cb-plat").dataset.touched) $("p-cb-plat").value = p.source.platform || "chzzk";
+  if (draft.collab) cbRows("p", draft.collab, st); else cbRows("p", CB.p.list(), st);
+}
+function cbChans(k, plat, chans) {
+  const box = $(k + "-cb-chans"); box.hidden = !chans.length; box.replaceChildren();
+  cbSay(k, chans.length ? "합방한 채널을 고르세요" : "찾은 채널이 없습니다");
   for (const ch of chans.slice(0, 8)) { const b = el("button", "chc"), m = el("div", "chm"), nm = el("div", "nm");
     nm.append(el("b", null, ch.name)); if (ch.verified) nm.append(el("span", "vf", "✓"));
     m.append(nm, el("span", "s1", ch.followers != null ? `팔로워 ${Number(ch.followers).toLocaleString("ko-KR")}` : ""));
-    b.type = "button"; b.append(avatarEl(ch), m, el("span", "chgo", "›")); b.onclick = () => cbPick(plat, ch); box.append(b); }
+    b.type = "button"; b.append(avatarEl(ch), m, el("span", "chgo", "›")); b.onclick = () => cbPick(k, plat, ch); box.append(b); }
 }
-async function cbPick(plat, ch) {
-  if (!hlSrc) return;
-  const x = {platform: plat, channel: String(ch.id), name: ch.name}, src = hlSrc.source;
+async function cbPick(k, plat, ch) {
+  if (!CB[k].on()) return;
+  const x = {platform: plat, channel: String(ch.id), name: ch.name}, src = CB[k].src();
   const fv = P.findvod ? a => P.findvod(a) : P.hasTools ? a => kCall("findvod", a) : null;
-  if (!fv) return cbAdd(x);
-  $("n-cb-chans").hidden = true; cbSay(`${ch.name} · 같은 시간대 다시보기 찾는 중`);
+  if (!fv) return cbAdd(k, x);
+  $(k + "-cb-chans").hidden = true; cbSay(k, `${ch.name} · 같은 시간대 다시보기 찾는 중`);
   try {
     const r = await fv({platform: plat, channel: x.channel, main: {platform: src.platform || "chzzk", vod: String(src.vod)}, times: [src.s, (src.s + src.e) / 2, src.e]});
-    if (!r?.ok) { cbSay(r?.why || "다시보기를 찾지 못했습니다"); $("n-cb-chans").hidden = false; return; }
-    cbAdd({...x, vod: r.vod, meta: r.meta});
-  } catch (e) { cbAdd(x); }
+    if (!r?.ok) { cbSay(k, r?.why || "다시보기를 찾지 못했습니다"); $(k + "-cb-chans").hidden = false; return; }
+    cbAdd(k, {...x, vod: r.vod, meta: r.meta});
+  } catch (e) { cbAdd(k, x); }
 }
-function cbAdd(x) {
-  if (!hlSrc) return; const M = hlSrc.members ||= [];
-  if (x.vod && (x.vod === String(hlSrc.source.vod) || M.some(m => m.vod === x.vod))) return toast("이미 들어 있는 다시보기입니다");
+function cbAdd(k, x) {
+  if (!CB[k].on()) return; const M = CB[k].list(), src = CB[k].src();
+  if (x.vod && (x.vod === String(src.vod) || M.some(m => m.vod === x.vod))) return toast("이미 들어 있는 다시보기입니다");
   if (x.channel && M.some(m => m.channel === x.channel)) return toast("이미 들어 있는 채널입니다");
-  M.push({id: uid().slice(0, 8), name: "", vod: null, ...x}); $("n-cb-url").value = ""; $("n-cb-chans").hidden = true; cbSay(""); paintCollab(); paintHlSrc();
+  M.push({id: uid().slice(0, 8), name: "", vod: null, ...x}); $(k + "-cb-url").value = ""; $(k + "-cb-chans").hidden = true; cbSay(k, ""); CB[k].after();
 }
-$("n-cb-plat").onchange = e => { e.target.dataset.touched = "1"; };
-$("n-cb-go").onclick = async () => {
-  if (!hlSrc || PLAN !== "pro") return;
-  const q = $("n-cb-url").value.trim(), plat = $("n-cb-plat").value; if (!q) return toast("채널 이름이나 다시보기 링크를 넣어 주세요");
-  if (/^https?:|^\d{4,}$/.test(q)) { const v = vodNo(q, plat); if (!v) return toast("치지직이나 SOOP 다시보기 링크가 아닙니다"); return cbAdd({platform: v.platform, vod: v.no}); }
-  const btn = $("n-cb-go"); btn.disabled = true; cbSay(`${PLAT[plat]}에서 채널 찾는 중`); $("n-cb-chans").hidden = true;
-  try {
-    if (P.hasTools) { try { const r = await kCall("search", {platform: plat, q}); cbChans(plat, r.channels || []); return; } catch (e) { console.warn("cb search", e?.code || e); } }
-    const qid = uid();
-    await db.doc("searches/" + qid).set({platform: plat, q, state: "pending", statusText: `${PLAT[plat]}에서 찾는 중`, createdAt: Date.now(), updatedAt: Date.now()});
-    if (cbUnsub) cbUnsub();
-    cbUnsub = db.doc("searches/" + qid).onSnapshot(sn => { const S = sn.data(); if (!S || S.state === "pending") return;
-      cbUnsub(); cbUnsub = null; if (S.state === "error") cbSay(S.statusText || "찾지 못했습니다"); else cbChans(plat, S.channels || []); }, e => console.warn(e));
-    const rid = uid(); await db.doc("requests/" + rid).set({kind: "search", qid, state: "pending", createdAt: Date.now()}); await wake(rid, "search");
-  } catch (e) { cbSay("찾지 못했습니다: " + (e.code || e.message)); }
-  finally { btn.disabled = false; }
-};
+for (const k of ["n", "p"]) {
+  $(k + "-cb-plat").onchange = e => { e.target.dataset.touched = "1"; };
+  $(k + "-cb-go").onclick = async () => {
+    if (!CB[k].on()) return;
+    const q = $(k + "-cb-url").value.trim(), plat = $(k + "-cb-plat").value; if (!q) return toast("채널 이름이나 다시보기 링크를 넣어 주세요");
+    if (/^https?:|^\d{4,}$/.test(q)) { const v = vodNo(q, plat); if (!v) return toast("치지직이나 SOOP 다시보기 링크가 아닙니다"); return cbAdd(k, {platform: v.platform, vod: v.no}); }
+    const btn = $(k + "-cb-go"); btn.disabled = true; cbSay(k, `${PLAT[plat]}에서 채널 찾는 중`); $(k + "-cb-chans").hidden = true;
+    try {
+      if (P.hasTools) { try { const r = await kCall("search", {platform: plat, q}); cbChans(k, plat, r.channels || []); return; } catch (e) { console.warn("cb search", e?.code || e); } }
+      const qid = uid();
+      await db.doc("searches/" + qid).set({platform: plat, q, state: "pending", statusText: `${PLAT[plat]}에서 찾는 중`, createdAt: Date.now(), updatedAt: Date.now()});
+      if (cbUnsub) cbUnsub();
+      cbUnsub = db.doc("searches/" + qid).onSnapshot(sn => { const S = sn.data(); if (!S || S.state === "pending") return;
+        cbUnsub(); cbUnsub = null; if (S.state === "error") cbSay(k, S.statusText || "찾지 못했습니다"); else cbChans(k, plat, S.channels || []); }, e => console.warn(e));
+      const rid = uid(); await db.doc("requests/" + rid).set({kind: "search", qid, state: "pending", createdAt: Date.now()}); await wake(rid, "search");
+    } catch (e) { cbSay(k, "찾지 못했습니다: " + (e.code || e.message)); }
+    finally { btn.disabled = false; }
+  };
+}
+$("p-cb-reset").onclick = () => { delete draft.collab; paintPCollab(); };
 function renderHl(force) {
   const d = highlights.find(x => x.id === curHl);
   if (!d) { $("hd-title").textContent = db ? "불러오는 중" : "연결 안 됨"; return; }
