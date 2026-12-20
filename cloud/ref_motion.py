@@ -11,7 +11,7 @@
   - captions in the band (fraction of the height): every line change, its entrance (cut / fade / pop / slide /
     typewriter / bounce), exit, size, fill colour, and caption shakes
   - overlays: local graphics that pop up outside the band while the picture holds still (stickers, emoji, images)
-`agg` pools several measure files into the numbers for the preset's `effects.auto` block (per-reference medians and
+`refilter` applies the v2 rules (2026-12-20) to a v1 file whose video is gone; `agg` pools several measure files into the numbers for the preset's `effects.auto` block (per-reference medians and
 shares; see cloud/kinds/project.md step 8). Numbers only - no names or links.
 Needs opencv (cv2) and ffmpeg.
 """
@@ -190,22 +190,23 @@ def measure(a):
                 kind = "zoomBlur"; d = float((seg < 0.5 * np.median(SH)).sum() * dt)
         trans.append({"t": round(c * dt, 3), "type": kind, "d": round(d, 3)})
 
-    # punch-ins / outs: scale jump >= 4 % in one frame, or >= 5 % within 2-8 frames, while tracked
+    # punch-ins / outs: scale jump >= 5 % in one frame, or >= 8 % within 2-5 frames of >= 1.5 % steps, with a good fit
+    good = tracked & (np.array([x.get("inl", 0) for x in F]) >= 30)
     lS = np.log(np.where(tracked, S, 1.0))
     punches, i = [], 1
     while i < n:
-        if tracked[i] and abs(lS[i]) >= math.log(1.04):
+        if good[i] and abs(lS[i]) >= math.log(1.05):
             j = i
-            while j + 1 < n and tracked[j + 1] and abs(lS[j + 1]) >= math.log(1.01) and np.sign(lS[j + 1]) == np.sign(lS[i]) and j - i < 8:
+            while j + 1 < n and good[j + 1] and abs(lS[j + 1]) >= math.log(1.015) and np.sign(lS[j + 1]) == np.sign(lS[i]) and j - i < 4:
                 j += 1
             z = float(math.exp(lS[i:j + 1].sum()))
             punches.append({"t": round(i * dt, 3), "z": round(z, 3), "frames": j - i + 1})
             i = j + 1; continue
-        if tracked[i]:
+        if good[i]:
             j, acc = i, 0.0
-            while j < n and j - i < 8 and tracked[j] and math.log(1.006) <= abs(lS[j]) and (acc == 0 or np.sign(lS[j]) == np.sign(acc)):
+            while j < n and j - i < 5 and good[j] and math.log(1.015) <= abs(lS[j]) and (acc == 0 or np.sign(lS[j]) == np.sign(acc)):
                 acc += lS[j]; j += 1
-            if j - i >= 2 and abs(acc) >= math.log(1.05):
+            if j - i >= 2 and abs(acc) >= math.log(1.08):
                 punches.append({"t": round(i * dt, 3), "z": round(float(math.exp(acc)), 3), "frames": j - i})
                 i = j; continue
         i += 1
@@ -218,22 +219,25 @@ def measure(a):
     rate = np.convolve(np.where(t6, np.log(np.where(t6, S6, 1.0)), 0), np.ones(k) / k, "same") * fps / 6  # log-scale per second
     for p_ in punches:  # a punch inside the 6-frame span is not drift
         f0 = int(round(p_["t"] / dt)); rate[max(0, f0 - 2):f0 + p_["frames"] + 8] = 0
-    drift = []
+    drift, camzoom = [], []  # camzoom: long slow zooms - the source's camera (a game's), not an editing push
     for sgn in (1, -1):
-        for s, e in runs((sgn * rate > math.log(1.008)) & (sgn * rate < math.log(1.4)), int(0.4 * fps)):
+        for s, e in runs((sgn * rate > math.log(1.027)) & (sgn * rate < math.log(1.4)), int(0.3 * fps)):
             tot = float(math.exp(rate[s:e].sum() / fps))
-            if abs(math.log(tot)) >= math.log(1.03):
-                drift.append({"t": round(s * dt, 3), "sec": round((e - s) * dt, 2), "z": round(tot, 3)})
+            if abs(math.log(tot)) < math.log(1.03):
+                continue
+            row = {"t": round(s * dt, 3), "sec": round((e - s) * dt, 2), "z": round(tot, 3)}
+            (drift if (e - s) * dt <= 2.5 else camzoom).append(row)
     pans = []
     vx = sm(TX) * fps / W0; vy = sm(TY) * fps / W0
     for s, e in runs((np.hypot(vx, vy) > 0.04) & (np.hypot(vx, vy) < 1.5) & tracked, int(0.4 * fps)):
         pans.append({"t": round(s * dt, 3), "sec": round((e - s) * dt, 2), "dx": round(float(np.nansum(TX[s:e]) / W0), 3), "dy": round(float(np.nansum(TY[s:e]) / W0), 3)})
 
-    # shakes: translation that flips direction >= 3 times within 0.5 s, amplitude >= 0.6 % of the width
+    # shakes: fast zig-zag of the whole picture - at least 4 turns within 0.4 s (5 Hz or more), each swing at least
+    # 0.5 % of the width, over a good fit. Walking bob and a game camera's own wobble are slower or smaller.
     shakes = []
     hf = np.where(tracked, TX, 0) - sm(TX); hfy = np.where(tracked, TY, 0) - sm(TY)
     amp = np.hypot(hf, hfy)
-    win = max(4, int(0.5 * fps))
+    win = max(4, int(0.4 * fps))
     i = 0
     busy = np.zeros(n, bool)
     for p_ in punches:
@@ -243,10 +247,12 @@ def measure(a):
     hf[busy] = 0; hfy[busy] = 0; amp = np.hypot(hf, hfy)
     while i < n - win:
         seg = hf[i:i + win]; segy = hfy[i:i + win]
-        flips = int((np.diff(np.sign(seg[np.abs(seg) > 0.3])) != 0).sum() + (np.diff(np.sign(segy[np.abs(segy) > 0.3])) != 0).sum())
-        if flips >= 3 and amp[i:i + win].max() >= 0.006 * W0:
+        big = 0.005 * W0
+        zig = lambda v: int(sum(1 for q in range(1, len(v)) if v[q] * v[q - 1] < 0 and abs(v[q]) >= big and abs(v[q - 1]) >= big))
+        flips = max(zig(seg), zig(segy))
+        if flips >= 4 and good[i:i + win].mean() > 0.8:
             j = i + win
-            while j < n - 2 and amp[j] >= 0.004 * W0:
+            while j < n - 2 and amp[j] >= 0.003 * W0:
                 j += 1
             shakes.append({"t": round(i * dt, 3), "sec": round((j - i) * dt, 2), "amp": round(float(amp[i:j].max() / W0), 4)})
             i = j
@@ -263,34 +269,74 @@ def measure(a):
     # found from ink that stays put for two frames; its entrance is read inside the settled line's box.
     bh = b1 - b0
     unpack = lambda i: np.unpackbits(INK[i])[: bh * W0].reshape(bh, W0).astype(bool)
-    ST = [None] * n
-    prevm = None
+    # what is never a caption: text that stays for most of the video (HUD, logos, a corner label) and the side
+    # columns (a stream's chat, the avatar); captions sit in --cols (side captions next to a speaker still overlap it)
+    cnt = np.zeros((bh, W0), np.int32)
     for i in range(n):
-        cm = unpack(i)
-        ST[i] = np.packbits(cm & prevm) if prevm is not None else np.packbits(np.zeros_like(cm))
-        prevm = cm
-    sun = lambda i: np.unpackbits(ST[i])[: bh * W0].reshape(bh, W0).astype(bool)
-    area = np.array([int(np.unpackbits(ST[i]).sum()) for i in range(n)])
+        cnt += unpack(i)
+    hud = cv2.dilate(((cnt > 0.85 * n) * 1).astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+    keep = np.zeros((bh, W0), bool)
+    keep[:, int(a.cols[0] * W0):int(a.cols[1] * W0)] = True
+    keep &= ~hud
+    # still ink: inked now, a frame ago and LAG frames ago. A slow game camera moves its own outlines a few pixels in
+    # that time, so they drop out; a caption stays put. The line start is found again by walking back (below).
+    LAG = max(2, int(0.25 * fps))
+    ST = [None] * n
+    hist = []
+    for i in range(n):
+        cm = unpack(i) & keep
+        if len(hist) >= LAG:
+            ST[i] = np.packbits(cm & hist[-1] & hist[-LAG])
+        else:
+            ST[i] = np.packbits(np.zeros_like(cm))
+        hist = (hist + [cm])[-LAG:]
+    sun0 = lambda i: np.unpackbits(ST[i])[: bh * W0].reshape(bh, W0).astype(bool)
+    # the caption row: still ink piles up where the lines sit; background bits spread over the band
+    prof = np.zeros(bh)
+    for i in range(n):
+        prof += sun0(i).sum(1)
+    prof = np.convolve(prof, np.ones(5) / 5, "same")
+    rowm = np.zeros((bh, W0), bool)
+    if prof.max() > 0:
+        pk_ = int(prof.argmax()); r0 = r1 = pk_
+        while r0 > 0 and prof[r0 - 1] > 0.25 * prof[pk_]:
+            r0 -= 1
+        while r1 < bh - 1 and prof[r1 + 1] > 0.25 * prof[pk_]:
+            r1 += 1
+        pad = int(0.5 * (r1 - r0 + 1))
+        rowm[max(0, r0 - pad):min(bh, r1 + pad + 1)] = True
+    sun = lambda i: sun0(i) & rowm
+    area = np.array([int(sun(i).sum()) for i in range(n)])
     amed = float(np.median(area[area > 30])) if (area > 30).any() else 0
     on = area > max(40, 0.2 * amed)
     change = np.zeros(n, bool)
-    for i in range(3, n):
+    dl = lambda m_: cv2.dilate(m_.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
+    def iou(x, y):
+        x, y = dl(x), dl(y)
+        u_ = (x | y).sum()
+        return (x & y).sum() / u_ if u_ else 1.0
+    G = LAG + 3  # still ink blends the old and the new line for LAG frames, so compare across that gap
+    for i in range(G, n):
         if on[i]:
-            a0, a1 = sun(i - 3), sun(i)
-            uni = (a0 | a1).sum()
-            if not on[i - 3] or (uni and (a0 & a1).sum() / uni < 0.45):
+            a0, a1 = sun(i - G), sun(i)
+            if not on[i - G]:
+                change[i] = True
+            elif iou(a0, a1) < 0.45 and (i + 3 >= n or iou(a0, sun(i + 3)) < 0.45):  # a lasting change, not flicker
+                # a line that grows word by word keeps what it had: that is the same line, not a new one
+                if a0.sum() and (a0 & cv2.dilate(a1.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)).sum() / a0.sum() > 0.8:
+                    continue
                 change[i] = True
     starts = []
     for i in np.nonzero(change)[0]:
-        if not starts or i - starts[-1] > int(0.2 * fps):
+        if not starts or i - starts[-1] > int(0.25 * fps):
             starts.append(int(i))
     caps = []
     for k_, s in enumerate(starts):
         e = s
         lim = starts[k_ + 1] if k_ + 1 < len(starts) else n
-        while e < lim and on[e]:
+        while e < lim and (on[e] or (e + 3 < lim and on[e + 1:e + 4].any())):
             e += 1
-        if (e - s) * dt >= 0.2:
+        if (e - s) * dt >= 0.3:
             caps.append({"s": s, "e": e, "c": s, "lo": caps[-1]["e"] if caps else 0})
     lines = []
     for c in caps:
@@ -333,15 +379,18 @@ def measure(a):
         dil = lambda m_: cv2.dilate(m_.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
         raw_ = lambda i: unpack(i)[R0:R1, C0:C1]
         newm = dil(raw_(settle))
-        c0 = c["c"]; oldm = dil(raw_(max(0, c0 - int(0.6 * fps))))
+        # still ink needs LAG frames, so the change is seen about LAG + 3 frames after the line starts: look from
+        # there for the first frame that already holds more of the new line than of the old one
+        c0 = c["c"]; j0 = max(c["lo"], c0 - LAG - 8)
+        oldm = dil(raw_(max(0, j0 - 2)) & keep[R0:R1, C0:C1])
         st = c0
-        for j_ in range(c0 - 1, max(c["lo"], c0 - int(0.6 * fps)), -1):
-            m_ = raw_(j_); a_ = m_.sum()
-            if a_ < 0.1 * a_ref:
+        for j_ in range(j0, c0 + 1):
+            m_ = raw_(j_) & keep[R0:R1, C0:C1]; a_ = m_.sum()
+            if a_ < 0.3 * a_ref:
+                continue
+            if (m_ & newm).sum() / a_ >= (m_ & oldm).sum() / a_:
+                st = j_
                 break
-            if (m_ & oldm).sum() / a_ > (m_ & newm).sum() / a_ + 0.1:
-                break
-            st = j_
         s = c["s"] = st
 
         def rawbox(i):
@@ -447,14 +496,14 @@ def measure(a):
     overlays = [{"t": round(p["i"] * dt, 3), "sec": round((p["end"] - p["i"]) * dt, 2) if "end" in p else None, "x": round(p["x"] / W0, 3), "y": round(p["y"] / h, 3), "w": round(p["w"] / W0, 3), "h": round(p["h"] / h, 3)} for p in pops]
 
     out = {
-        "v": 1, "w": sw, "h": sh, "sec": round(n * dt, 2), "fps": fps, "band": a.band,
+        "v": 1, "w": sw, "h": sh, "sec": round(n * dt, 2), "fps": fps, "band": a.band, "cols": a.cols, "v2": True,
         "tracked": round(float(tracked.mean()), 3),
         "perMin": {k: round(len(v) / mins, 2) for k, v in (("cut", [t for t in trans if t["type"] == "cut"]), ("transition", [t for t in trans if t["type"] != "cut"]),
                                                           ("punchIn", [p for p in punches if p["z"] > 1]), ("punchOut", [p for p in punches if p["z"] < 1]),
                                                           ("push", [d for d in drift if d["z"] > 1]), ("pull", [d for d in drift if d["z"] < 1]),
-                                                          ("pan", pans), ("shake", shakes), ("mono", mono), ("blur", blur),
+                                                          ("pan", pans), ("camZoom", camzoom), ("shake", shakes), ("mono", mono), ("blur", blur),
                                                           ("line", lines), ("overlay", overlays))},
-        "transitions": trans, "punches": punches, "drift": drift, "pans": pans, "shakes": shakes,
+        "transitions": trans, "punches": punches, "drift": drift, "camZoom": camzoom, "pans": pans, "shakes": shakes,
         "mono": mono, "blur": blur, "lines": lines, "overlays": overlays,
     }
     if os.environ.get("RM_DEBUG"):
@@ -477,6 +526,40 @@ def sheet(src, m, d):
                         "-vf", "fps=30,scale=320:-2,tile=6x1", "-update", "1", out])
 
 
+def refilter(src, dst):
+    """Apply the v2 rules, as far as they can be applied without the video, to a v1 measure file (one made before
+    2026-12-20, when the references may already be deleted). Shakes cannot be checked for zig-zag again, so only
+    small ones are dropped; the result is marked `refiltered` and is rougher than a fresh measure."""
+    m = json.load(open(src))
+    if m.get("v2"):
+        json.dump(m, open(dst, "w")); return
+    mins = max(1e-6, m["sec"] / 60)
+    m["punches"] = [p for p in m["punches"] if (p["frames"] == 1 and abs(math.log(p["z"])) >= math.log(1.05))
+                    or (1 < p["frames"] <= 5 and abs(math.log(p["z"])) >= math.log(1.08))]
+    dr = [d for d in m["drift"] if d["sec"] > 0 and abs(math.log(d["z"])) / d["sec"] >= math.log(1.027)]
+    m["camZoom"] = [d for d in dr if d["sec"] > 2.5]
+    m["drift"] = [d for d in dr if d["sec"] <= 2.5]
+    m["shakes"] = [x for x in m["shakes"] if x["amp"] >= 0.008]
+    lines = []
+    for l in m["lines"]:
+        if l["sec"] < 0.3:
+            continue
+        if lines and l["t"] - lines[-1]["t"] < 0.25 + 1e-6:
+            continue
+        lines.append(l)
+    m["lines"] = lines
+    tr = m["transitions"]
+    m["perMin"] = {k: round(len(v) / mins, 2) for k, v in (
+        ("cut", [t for t in tr if t["type"] == "cut"]), ("transition", [t for t in tr if t["type"] != "cut"]),
+        ("punchIn", [p for p in m["punches"] if p["z"] > 1]), ("punchOut", [p for p in m["punches"] if p["z"] < 1]),
+        ("push", [d for d in m["drift"] if d["z"] > 1]), ("pull", [d for d in m["drift"] if d["z"] < 1]),
+        ("pan", m.get("pans", [])), ("camZoom", m["camZoom"]), ("shake", m["shakes"]), ("mono", m.get("mono", [])),
+        ("blur", m.get("blur", [])), ("line", lines), ("overlay", m.get("overlays", [])))}
+    m["refiltered"] = True
+    json.dump(m, open(dst, "w"))
+    print(json.dumps({"perMin": m["perMin"]}))
+
+
 def agg(paths):
     M = [json.load(open(p)) for p in paths]
     n = len(M)
@@ -485,7 +568,7 @@ def agg(paths):
     def pooled(key, field):
         return [x[field] for m in M for x in m[key]]
     out = {"refs": n, "perMin": {}, "share": {}}
-    for k in ("cut", "transition", "punchIn", "punchOut", "push", "pull", "pan", "shake", "mono", "blur", "line", "overlay"):
+    for k in ("cut", "transition", "punchIn", "punchOut", "push", "pull", "pan", "camZoom", "shake", "mono", "blur", "line", "overlay"):
         v = per_ref(k)
         out["perMin"][k] = {"median": med(v), "p25": med(v, 25), "p75": med(v, 75), "refsWith": sum(1 for x in v if x > 0)}
     zin = [p["z"] for m in M for p in m["punches"] if p["z"] > 1]
@@ -506,6 +589,8 @@ def agg(paths):
     out["captionFill"] = {"distinct": len(set(fills)), "whiteShare": round(sum(1 for f in fills if all(int(f[i:i + 2], 16) > 215 for i in (1, 3, 5))) / max(1, len(fills)), 3)}
     out["captionShakeShare"] = round(sum(1 for m in M for l in m["lines"] if l["shake"]) / max(1, len(ent)), 3)
     out["lines"] = len(ent)
+    out["note"] = "pan and camZoom are the source's own camera (a game's), not editing effects - keep them out of effects.auto"
+    out["refiltered"] = sum(1 for m in M if m.get("refiltered"))
     out["tracked"] = med([m["tracked"] for m in M])
     print(json.dumps(out, ensure_ascii=False, indent=1))
 
@@ -516,12 +601,17 @@ if __name__ == "__main__":
     m = sp.add_parser("measure")
     m.add_argument("src"); m.add_argument("out")
     m.add_argument("--band", nargs=2, type=float, default=[0.62, 0.98], help="caption band, fractions of the height")
+    m.add_argument("--cols", nargs=2, type=float, default=[0.12, 0.88], help="caption columns, fractions of the width")
     m.add_argument("--fps", type=float, default=30)
     m.add_argument("--sheet")
+    rf = sp.add_parser("refilter", help="v2 rules on a v1 measure file (video no longer needed)")
+    rf.add_argument("src"); rf.add_argument("dst")
     g = sp.add_parser("agg")
     g.add_argument("paths", nargs="+")
     a = ap.parse_args()
     if a.cmd == "measure":
         measure(a)
+    elif a.cmd == "refilter":
+        refilter(a.src, a.dst)
     else:
         agg(a.paths)
