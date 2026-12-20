@@ -2829,7 +2829,7 @@ function hlScoreBox(it, all) {
   top.append(big, meta); box.append(top);
   if (!c) { box.append(el("span", "small", "이 구간은 상세 점수가 없습니다.")); return box; }
   const cv = x => x.c_base ? x.c_avgv || 0 : x.clipViews || 0, pc = v => `${Math.round(v * 100)}%`, nf = v => Number(v || 0).toLocaleString();
-  const AX = [["채팅 폭발", x => +x.peak || 0, v => `평소의 ${v}배`], ["ㅋ 비율", x => +x.laugh || 0, pc], ["방송인 반응", x => x.f_react ? 1 : 0, v => v ? "있음" : "없음"],
+  const AX = [["채팅 폭발", x => +x.peak || 0, v => `평소의 ${v}배`], ["ㅋ 비율", x => +x.laugh || 0, pc],
     ["후원", x => +x.don || 0, v => `${v}건`], ["놀람 채팅", x => +x.wow || 0, pc], ["참여 인원", x => +x.users || 0, v => `${nf(v)}명`]];
   if (c.clips != null) AX.push(["클립 개수", x => +x.clips || 0, v => `${v}개`], ["클립 조회수", cv, v => `${nf(v)}회`]);
   AX.push(["상황", x => +x.bonus || 0, () => c.situ ? `${String(c.situ).padStart(2, "0")}형` + (c.situTags ? ` · ${c.situTags}` : "") : "맞는 상황 없음"]);
