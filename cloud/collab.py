@@ -56,6 +56,13 @@ def audio(platform, vod, s, e, rate=RATE):
     if key not in _URL:
         _URL[key] = media_url(platform, vod)
     s0 = max(0.0, s)
+    if platform == "chzzk" and "live_rewind" in _URL[key]:
+        import chzzk_clip, tempfile
+        tf = tempfile.mktemp(suffix=".f32")
+        chzzk_clip.hls_cut(vod, s0, max(s0 + 0.1, e), tf, 144, True)
+        x = np.fromfile(tf, np.float32).astype(np.float64); os.remove(tf)
+        pad = int(round((s0 - s) * rate))
+        return np.concatenate([np.zeros(pad), x]) if pad > 0 else x
     r = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{s0:.3f}", "-i", _URL[key], "-t", f"{max(0.1, e - s0):.3f}", "-vn", "-ac", "1",
                         "-ar", str(rate), "-f", "f32le", "-"], capture_output=True, check=True)
     x = np.frombuffer(r.stdout, np.float32).astype(np.float64)
@@ -392,7 +399,10 @@ def find_member(platform, name, main, times, channel=None):
 def cut_member(m, s, e, out, height=1080):
     if m["platform"] == "chzzk":
         import chzzk_clip
-        chzzk_clip.cut(m["vod"], s + m["offset"], e + m["offset"], out, height, copy=False)
+        try:
+            chzzk_clip.hls_cut(m["vod"], s + m["offset"], e + m["offset"], out, height)
+        except Exception:
+            chzzk_clip.cut(m["vod"], s + m["offset"], e + m["offset"], out, height, copy=False)
     else:
         subprocess.run(["yt-dlp", "-q", "-f", f"bv*[height<={height}]+ba/b", "--download-sections", f"*{s + m['offset']:.2f}-{e + m['offset']:.2f}",
                         "--force-keyframes-at-cuts", "-o", out, f"https://vod.sooplive.co.kr/player/{m['vod']}"], check=True)
