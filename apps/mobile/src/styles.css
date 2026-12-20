@@ -275,13 +275,18 @@ header.top h1 small:empty{display:none}
 .ptag[data-plat="soop"]{background:var(--p-soop);color:var(--p-ink-soop)}
 .hl-ov{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px 8px;margin:4px 0 0}.hl-ov[hidden]{display:none}
 .hl-ov .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}.hl-ov .hd b{font-size:14px}.hl-ov .hd span{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
-.hl-ov .rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
-.hl-ov .rows button{width:100%;display:grid;grid-template-columns:22px minmax(0,1fr) 34% 30px;align-items:center;gap:8px;border:0;background:none;padding:6px 4px;border-radius:8px;text-align:left;color:var(--txt);font-size:13px}
-.hl-ov .rows button.on{background:var(--panel-2)}
-.hl-ov .rows .n{font:700 12px var(--mono);color:var(--dim);text-align:center}.hl-ov .rows li:first-child .n{color:var(--on)}
-.hl-ov .rows .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hl-ov .rows .bar{height:8px;border-radius:4px;background:var(--panel-2);overflow:hidden}.hl-ov .rows .bar i{display:block;height:100%;border-radius:4px;background:var(--on)}
-.hl-ov .rows .v{font:700 13px var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.hl-ov .tl{padding:22px 8px 0}
+.hl-ov .lane{position:relative;height:84px;border-bottom:2px solid var(--line)}
+.hl-ov .lane svg{position:absolute;left:0;top:0;height:100%}
+.hl-ov .lane path{fill:color-mix(in srgb,var(--dim) 20%,transparent)}
+.hl-ov .seg{position:absolute;bottom:0;min-width:5px;transform:translateX(-0px);padding:0;border:0;border-radius:3px 3px 0 0;background:var(--on)}
+.hl-ov .seg::before{content:"";position:absolute;left:-6px;right:-6px;top:-8px;bottom:0}
+.hl-ov .seg.on{background:var(--txt);opacity:1}
+.hl-ov .seg span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:3px;font:700 11px/1 var(--mono);color:var(--on);white-space:nowrap}
+.hl-ov .seg.on span{color:var(--txt)}
+.hl-ov .ax{position:relative;height:18px;font:500 11px var(--mono);color:var(--dim)}
+.hl-ov .ax span{position:absolute;top:4px;transform:translateX(-50%);white-space:nowrap}.hl-ov .ax span:first-child{transform:none}
+.hl-ov .cap{margin:6px 0 0;font-size:12px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hl-rk{display:inline-block;margin-right:6px;font-size:12px;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--panel-2);color:var(--dim);vertical-align:1px}
 .hl-card.hot .hl-rk{background:var(--on);color:var(--on-ink)}
 .hl-score .rk{color:var(--dim);font-size:12px;margin-top:-4px}

@@ -2871,19 +2871,32 @@ function hlGoto(id) {
   document.querySelector(`.hl-card[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({block: "start", behavior: "smooth"});
 }
 function hlOverview(d, all) {
-  const box = $("hd-ov");
+  const box = $("hd-ov"), heat = d.heat || [], T = hlTime(d);
   box.hidden = !all.length; if (box.hidden) return;
-  const sig = JSON.stringify([all.map(x => [x.id, x.s, x.title, x.level]), hlOpen]);
+  const sig = JSON.stringify([heat.length, heat[0], all.map(x => [x.id, x.s, x.e, x.level]), d.heatT, d.dur, hlOpen]);
   if (box.dataset.sig === sig) return; box.dataset.sig = sig; box.replaceChildren();
+  const hasH = T && heat.length > 1, hz = hasH ? T.t0 + heat.length * T.bin : 0;
+  const a = hasH ? T.t0 : 0, z = Math.max(hz, ...all.map(x => x.pe ?? x.e)) || 1, X = t => (t - a) / (z - a) * 100;
   const rk = hlRanked(all), head = el("div", "hd");
-  head.append(el("b", null, "전체 하이라이트"), el("span", null, `${all.length}개`)); box.append(head);
-  const ol = el("ol", "rows");
-  rk.forEach((it, j) => { const li = el("li"), b = el("button", hlOpen === it.id ? "on" : null), v = hlFun(it), bar = el("span", "bar"), f = el("i");
-    f.style.width = Math.max(1.5, v * 10) + "%"; bar.append(f);
-    b.append(el("span", "n", String(j + 1)), el("span", "t", it.title || "구간"), bar, el("span", "v", v.toFixed(1)));
-    b.setAttribute("aria-label", `${j + 1}위 · ${it.title || "구간"} · 점수 ${v} · ${hms(it.s)}`);
-    b.onclick = () => hlGoto(it.id); li.append(b); ol.append(li); });
-  box.append(ol);
+  head.append(el("b", null, "전체 하이라이트"), el("span", null, `${all.length}개 · 높이 = 점수`)); box.append(head);
+  const tl = el("div", "tl"), lane = el("div", "lane");
+  if (hasH) { const mx = Math.max(...heat, 1), NS = "http://www.w3.org/2000/svg", sv = document.createElementNS(NS, "svg"), pa = document.createElementNS(NS, "path");
+    sv.setAttribute("viewBox", "0 0 100 40"); sv.setAttribute("preserveAspectRatio", "none"); sv.setAttribute("aria-hidden", "true"); sv.style.width = X(hz) + "%";
+    pa.setAttribute("d", "M0 40 " + heat.map((v, i) => `L${((i + 0.5) / heat.length * 100).toFixed(2)} ${(40 - v / mx * 40).toFixed(2)}`).join(" ") + " L100 40Z"); sv.append(pa); lane.append(sv); }
+  [...rk].reverse().forEach(it => { const j = rk.indexOf(it), v = hlFun(it), on = hlOpen === it.id;
+    const b = el("button", "seg" + (on ? " on" : "") + (j < 3 ? " top" : ""));
+    b.style.left = X(it.s) + "%"; b.style.width = Math.max(0, X(it.e) - X(it.s)) + "%"; b.style.height = Math.max(8, v * 10) + "%";
+    b.style.opacity = String(on ? 1 : 0.45 + 0.55 * v / 10);
+    if (j < 3) b.append(el("span", null, String(j + 1)));
+    b.setAttribute("aria-label", `${j + 1}위 · ${it.title || "구간"} · 점수 ${v.toFixed(1)} · ${hms(it.s)}`); b.title = `${j + 1}위 · ${v.toFixed(1)}점 · ${hms(it.s)} · ${it.title || ""}`;
+    b.onclick = () => hlGoto(it.id); lane.append(b); });
+  tl.append(lane);
+  const ax = el("div", "ax"), hrs = (z - a) / 3600, stp = hrs > 6 ? 2 : 1;
+  for (let h = Math.ceil(a / 3600 / stp) * stp; h * 3600 <= z; h += stp) { const t = el("span", null, h + "시간"); t.style.left = X(h * 3600) + "%"; ax.append(t); }
+  if (hrs < 1) { ax.replaceChildren(); for (const t of [a, z]) { const s2 = el("span", null, hms(t).replace(/^00:/, "")); s2.style.left = X(t) + "%"; ax.append(s2); } }
+  tl.append(ax); box.append(tl);
+  const op = all.find(x => x.id === hlOpen);
+  box.append(el("p", "cap", op ? `${rk.indexOf(op) + 1}위 · ${op.title || "구간"} · ${hms(op.s)} · ${hlFun(op).toFixed(1)}점` : "막대를 누르면 그 구간으로 갑니다"));
 }
 function hlCard(d, it) {
   const rk = hlRanked(d.items || []).findIndex(x => x.id === it.id) + 1;
