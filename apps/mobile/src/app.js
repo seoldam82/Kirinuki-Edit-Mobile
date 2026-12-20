@@ -2820,7 +2820,6 @@ function hlPaint(it) {
 const hlFun = it => it.level ?? 0;
 const hlRanked = all => [...all].sort((a, b) => hlFun(b) - hlFun(a) || a.s - b.s);
 const hlY = v => Math.sqrt(Math.min(10, Math.max(0, v)) / 10);
-const hlGrp = c => ({f: c.wf || 0, i: c.wi || 0, c: c.c ?? (c.c_n || 0) + (c.c_v || 0), b: c.bonus || 0});
 const hlMed = a => { const x = [...a].sort((p, q) => p - q), m = x.length >> 1; return x.length ? (x.length % 2 ? x[m] : (x[m - 1] + x[m]) / 2) : 0; };
 function hlScoreBox(it, all) {
   const box = el("div", "hl-score"), c = it.score, rk = hlRanked(all), k = rk.findIndex(x => x.id === it.id) + 1, n1 = v => (Math.round(v * 10) / 10).toString();
@@ -2829,30 +2828,31 @@ function hlScoreBox(it, all) {
   if (rk.length > 1 && k) meta.append(el("small", null, k === 1 ? `2위보다 ${n1(hlFun(it) - hlFun(rk[1]))}점 높음` : `1위와 ${n1(hlFun(rk[0]) - hlFun(it))}점 차이`));
   top.append(big, meta); box.append(top);
   if (!c) { box.append(el("span", "small", "이 구간은 상세 점수가 없습니다.")); return box; }
-  const G = hlGrp(c), tot = G.f + G.i + G.c + G.b || 1, peers = all.filter(x => x.score).map(x => hlGrp(x.score));
-  const vs = key => { if (!G[key]) return ["없음", "off"]; if (peers.length < 2) return ["", ""]; const m = hlMed(peers.map(p => p[key]));
-    if (!m) return ["이 구간만", "up"]; const r = G[key] / m; return r >= 1.05 ? [`보통의 ${n1(r)}배`, "up"] : r <= 0.95 ? ["보통 이하", ""] : ["보통", ""]; };
-  const clip = c.clips != null ? (c.clips ? `클립 ${c.clips}개 · ${(c.c_base ? c.c_avgv : c.clipViews || 0).toLocaleString()}회` + (it.bigClip ? " · 1,000회 이상" : "") : "클립 없음") : "";
-  const rows = [["f", "재미", `채팅 ${c.peak}배 · ㅋ ${Math.round(c.laugh * 100)}%` + (c.f_react ? " · 반응 있음" : "")],
-    ["i", "중요도", `후원 ${c.don}건 · 놀람 ${Math.round(c.wow * 100)}% · ${c.users}명`], ["c", "클립", clip],
-    ["b", "상황", c.situ ? `${String(c.situ).padStart(2, "0")}형` + (c.situTags ? ` · ${c.situTags}` : "") : "맞는 상황 없음"]];
-  const axes = rows.filter(([key]) => !(key === "c" && c.clips == null));
-  const pr = key => { const v = G[key]; if (!v) return 0; const lo = peers.filter(p => p[key] < v).length, eq = peers.filter(p => p[key] === v).length; return peers.length ? (lo + eq / 2 + 0.5) / peers.length : 1; };
+  const cv = x => x.c_base ? x.c_avgv || 0 : x.clipViews || 0, pc = v => `${Math.round(v * 100)}%`, nf = v => Number(v || 0).toLocaleString();
+  const AX = [["채팅 폭발", x => +x.peak || 0, v => `평소의 ${v}배`], ["ㅋ 비율", x => +x.laugh || 0, pc], ["방송인 반응", x => x.f_react ? 1 : 0, v => v ? "있음" : "없음"],
+    ["후원", x => +x.don || 0, v => `${v}건`], ["놀람 채팅", x => +x.wow || 0, pc], ["참여 인원", x => +x.users || 0, v => `${nf(v)}명`]];
+  if (c.clips != null) AX.push(["클립 개수", x => +x.clips || 0, v => `${v}개`], ["클립 조회수", cv, v => `${nf(v)}회`]);
+  AX.push(["상황", x => +x.bonus || 0, () => c.situ ? `${String(c.situ).padStart(2, "0")}형` + (c.situTags ? ` · ${c.situTags}` : "") : "맞는 상황 없음"]);
+  const P = all.map(x => x.score).filter(Boolean);
+  const pr = f => { const v = f(c); if (!v) return 0; const vs = P.map(f), lo = vs.filter(x => x < v).length, eq = vs.filter(x => x === v).length; return P.length ? (lo + eq / 2 + 0.5) / P.length : 1; };
+  const tag = f => { const v = f(c); if (!v) return ["없음", "off"]; if (P.length < 2) return ["", ""]; const m = hlMed(P.map(f)); if (!m) return ["이 구간만", "up"];
+    const r = v / m; return r >= 1.05 ? [`보통의 ${n1(r)}배`, "up"] : r <= 0.95 ? ["보통 이하", ""] : ["보통", ""]; };
   const NS = "http://www.w3.org/2000/svg", mk = (t, at) => { const e = document.createElementNS(NS, t); for (const k2 in at) e.setAttribute(k2, at[k2]); return e; };
-  const W = 260, H = 200, cx = W / 2, cy = H / 2 + 4, R = 70, ang = j => -Math.PI / 2 + j * 2 * Math.PI / axes.length;
+  const W = 300, H = 236, cx = W / 2, cy = H / 2, R = 78, n = AX.length, ang = j => -Math.PI / 2 + j * 2 * Math.PI / n;
   const pt = (j, v) => [cx + Math.cos(ang(j)) * R * v, cy + Math.sin(ang(j)) * R * v];
-  const poly = vals => vals.map((v, j) => pt(j, Math.max(0.03, Math.min(1, v))).map(n => n.toFixed(1)).join(",")).join(" ");
-  const sv = mk("svg", {viewBox: `0 0 ${W} ${H}`, class: "radar", role: "img", "aria-label": axes.map(([k2, nm]) => `${nm} ${vs(k2)[0]}`).join(", ")});
-  sv.append(mk("polygon", {points: poly(axes.map(() => 1)), class: "ring"}));
-  axes.forEach((_, j) => { const [x, y] = pt(j, 1); sv.append(mk("line", {x1: cx, y1: cy, x2: x, y2: y, class: "spoke"})); });
-  if (peers.length > 1) sv.append(mk("polygon", {points: poly(axes.map(() => 0.5)), class: "med"}));
-  sv.append(mk("polygon", {points: poly(axes.map(([k2]) => pr(k2))), class: "me"}));
-  axes.forEach(([k2, nm], j) => { const [x, y] = pt(j, 1.22), c2 = Math.cos(ang(j)), t = mk("text", {x: x.toFixed(1), y: (y + 4).toFixed(1), "text-anchor": Math.abs(c2) < 0.2 ? "middle" : c2 > 0 ? "start" : "end", class: G[k2] ? "lb" : "lb off"}); t.textContent = nm; sv.append(t); });
+  const poly = vals => vals.map((v, j) => pt(j, Math.max(0.03, Math.min(1, v))).map(q => q.toFixed(1)).join(",")).join(" ");
+  const sv = mk("svg", {viewBox: `0 0 ${W} ${H}`, class: "radar", role: "img", "aria-label": AX.map(([nm, f]) => `${nm} ${tag(f)[0]}`).join(", ")});
+  sv.append(mk("polygon", {points: poly(AX.map(() => 1)), class: "ring"}));
+  AX.forEach((_, j) => { const [x, y] = pt(j, 1); sv.append(mk("line", {x1: cx, y1: cy, x2: x, y2: y, class: "spoke"})); });
+  if (P.length > 1) sv.append(mk("polygon", {points: poly(AX.map(() => 0.5)), class: "med"}));
+  sv.append(mk("polygon", {points: poly(AX.map(([, f]) => pr(f))), class: "me"}));
+  AX.forEach(([nm, f], j) => { const [x, y] = pt(j, 1.16), c2 = Math.cos(ang(j)), s2 = Math.sin(ang(j));
+    const t = mk("text", {x: x.toFixed(1), y: (y + 4 + (s2 > 0.5 ? 6 : s2 < -0.5 ? -4 : 0)).toFixed(1), "text-anchor": Math.abs(c2) < 0.25 ? "middle" : c2 > 0 ? "start" : "end", class: f(c) ? "lb" : "lb off"}); t.textContent = nm; sv.append(t); });
   const lg = el("div", "rlg"); lg.append(el("span", "me", "이 구간"), el("span", "med", "이 방송 보통"), el("span", "out", "바깥 = 이 방송 최고"));
   box.append(sv, lg);
   const list = el("div", "rows");
-  for (const [key, name, det] of axes) { const [txt, cls] = vs(key), r = el("div", "r" + (G[key] ? "" : " off"));
-    r.append(el("b", null, name), el("small", null, G[key] || key === "b" ? det : ""), el("em", cls || null, txt)); list.append(r); }
+  for (const [nm, f, fmt] of AX) { const v = f(c), [txt, cls] = tag(f), r = el("div", "r" + (v ? "" : " off"));
+    r.append(el("b", null, nm), el("small", null, fmt(v)), el("em", cls || null, txt)); list.append(r); }
   box.append(list);
   return box;
 }
