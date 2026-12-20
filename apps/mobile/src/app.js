@@ -2836,11 +2836,23 @@ function hlScoreBox(it, all) {
   const rows = [["f", "재미", `채팅 ${c.peak}배 · ㅋ ${Math.round(c.laugh * 100)}%` + (c.f_react ? " · 반응 있음" : "")],
     ["i", "중요도", `후원 ${c.don}건 · 놀람 ${Math.round(c.wow * 100)}% · ${c.users}명`], ["c", "클립", clip],
     ["b", "상황", c.situ ? `${String(c.situ).padStart(2, "0")}형` + (c.situTags ? ` · ${c.situTags}` : "") : "맞는 상황 없음"]];
+  const axes = rows.filter(([key]) => !(key === "c" && c.clips == null));
+  const pr = key => { const v = G[key]; if (!v) return 0; const lo = peers.filter(p => p[key] < v).length, eq = peers.filter(p => p[key] === v).length; return peers.length ? (lo + eq / 2 + 0.5) / peers.length : 1; };
+  const NS = "http://www.w3.org/2000/svg", mk = (t, at) => { const e = document.createElementNS(NS, t); for (const k2 in at) e.setAttribute(k2, at[k2]); return e; };
+  const W = 260, H = 200, cx = W / 2, cy = H / 2 + 4, R = 70, ang = j => -Math.PI / 2 + j * 2 * Math.PI / axes.length;
+  const pt = (j, v) => [cx + Math.cos(ang(j)) * R * v, cy + Math.sin(ang(j)) * R * v];
+  const poly = vals => vals.map((v, j) => pt(j, Math.max(0.03, Math.min(1, v))).map(n => n.toFixed(1)).join(",")).join(" ");
+  const sv = mk("svg", {viewBox: `0 0 ${W} ${H}`, class: "radar", role: "img", "aria-label": axes.map(([k2, nm]) => `${nm} ${vs(k2)[0]}`).join(", ")});
+  sv.append(mk("polygon", {points: poly(axes.map(() => 1)), class: "ring"}));
+  axes.forEach((_, j) => { const [x, y] = pt(j, 1); sv.append(mk("line", {x1: cx, y1: cy, x2: x, y2: y, class: "spoke"})); });
+  if (peers.length > 1) sv.append(mk("polygon", {points: poly(axes.map(() => 0.5)), class: "med"}));
+  sv.append(mk("polygon", {points: poly(axes.map(([k2]) => pr(k2))), class: "me"}));
+  axes.forEach(([k2, nm], j) => { const [x, y] = pt(j, 1.22), c2 = Math.cos(ang(j)), t = mk("text", {x: x.toFixed(1), y: (y + 4).toFixed(1), "text-anchor": Math.abs(c2) < 0.2 ? "middle" : c2 > 0 ? "start" : "end", class: G[k2] ? "lb" : "lb off"}); t.textContent = nm; sv.append(t); });
+  const lg = el("div", "rlg"); lg.append(el("span", "me", "이 구간"), el("span", "med", "이 방송 보통"), el("span", "out", "바깥 = 이 방송 최고"));
+  box.append(sv, lg);
   const list = el("div", "rows");
-  for (const [key, name, det] of rows) { if (key === "c" && c.clips == null) continue;
-    const [txt, cls] = vs(key), r = el("div", "r" + (G[key] ? "" : " off")), bar = el("span", "bar"), f = el("i");
-    f.style.width = G[key] / tot * 100 + "%"; bar.append(f);
-    r.append(el("b", null, name), bar, el("em", cls || null, txt)); if (G[key] || key === "b") r.append(el("small", null, det)); list.append(r); }
+  for (const [key, name, det] of axes) { const [txt, cls] = vs(key), r = el("div", "r" + (G[key] ? "" : " off"));
+    r.append(el("b", null, name), el("small", null, G[key] || key === "b" ? det : ""), el("em", cls || null, txt)); list.append(r); }
   box.append(list);
   return box;
 }
