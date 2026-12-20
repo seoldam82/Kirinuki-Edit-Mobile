@@ -20,13 +20,7 @@ pieces [{id, size}]}}` (VOD seconds everywhere).
    0-10 and `score.raw` keeps each span's total - when `more` adds spans to a doc, rescale every item's level over the doc's
    `score.raw` the same way the script does. `why` names only the situation type ("상황 자료 47형 · ...") - never a source.
    Scoring details are in the private notes (KE-M/docs/highlight_score.md); do not write them in public files or the page.
-3. Streamer reaction (always, before step 4): run step 2 with `--save-chats <f>`, then
-   **`python3 cloud/highlight_words.py <vod> <find.json> <words.json>`** - it cuts the audio of every candidate span
-   (+-30 s, overlapping windows merged) from the lowest CHZZK rendition and transcribes it once with faster-whisper
-   (`~/models/large-v3-turbo`, fetch with `python3 cloud/get_models.py large-v3-turbo`; no VAD; resumes from the spans
-   already in `<words.json>`). Measured: about 3.5x real time on 4 CPUs (15 spans, 2160 s of audio, about 10 min).
-   Then re-run step 2 with `--chats <saved> --transcript <words.json>`; that output is the one written to the doc
-   (streamer-reaction bonus and the transcript cues count). Log "방송인 반응 분석 · 구간 N개" while it runs.
+3. No audio or transcript step: highlights are scored from chat and clips only (span transcription took about 10 min per VOD and was dropped).
 4. The session reads each item's `samples` (+ transcript) the way CTM's prompt does: rewrite `title` as a 10-15
    character Korean noun phrase (🔥 spans may quote a chat meme), drop plain chatter, move `s, e` onto speech-run
    boundaries (CLAUDE.md cut rules: never mid-sentence, a beat before the setup, end after the reaction), keep `why`,

@@ -115,7 +115,7 @@ Kinds (same rules as the artifact build; shared parts in cloud/README.md, then o
 - search: `python3 cloud/search_vods.py <platform> <q>` -> `searches/<qid>/ch/<cid>` per channel (also empty ones),
   then `searches/<qid>` {channels, state "done", statusText "채널 N개"}. "더 보기" (`channel`): page n = len(vods)/20,
   append, set `more`.
-- highlight find (chzzk): `python3 cloud/highlight_find.py <vod> --from <f> --to <t>` (scored by the web app, no private repo needed; on a Korean error exit set the request to `error` with that text), with `--save-chats`, then `cloud/highlight_words.py` on its output and the finder again with `--chats --transcript` (cloud/kinds/highlight.md step 3) (at most
+- highlight find (chzzk): `python3 cloud/highlight_find.py <vod> --from <f> --to <t>` (scored by the web app, no private repo needed; on a Korean error exit set the request to `error` with that text) (at most
   15 items); drop plain chatter (never an item with `bigClip`), `title` = 10-15 character Korean noun phrase; preview each kept item with
   `cloud/chzzk_clip.py <vod> <ps> <pe>`, upload `--kind pv`, `pv` = id; write items [{id, s, e, title, why, hot, level, score, situ,
   bigClip, ps, pe, pv}], `heat`, `heatT` (from the script output: heat bin 0 start and bin length in seconds, for the page's timeline), status "preview", statusText "후보 N개 · 구간을 확인해 주세요", `thumb` if missing. Items that

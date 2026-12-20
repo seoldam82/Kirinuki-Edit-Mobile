@@ -2830,7 +2830,6 @@ function hlScoreBox(it, all) {
   if (!c) { box.append(el("span", "small", "이 구간은 상세 점수가 없습니다.")); return box; }
   const cv = x => x.c_base ? x.c_avgv || 0 : x.clipViews || 0, pc = v => `${Math.round(v * 100)}%`, nf = v => Number(v || 0).toLocaleString();
   const AX = [["채팅 폭발", x => +x.peak || 0, v => `평소의 ${v}배`], ["ㅋ 비율", x => +x.laugh || 0, pc],
-    ...(all.some(x => x.score?.r_rate != null) ? [["방송인 반응", x => +x.r_rate || 0, () => c.r_rate == null ? "분석 안 됨" : `감탄·외침 ${c.r_n}번 · 1분에 ${n1(c.r_rate)}번`]] : []),
     ["후원", x => +x.don || 0, v => `${v}건`], ["놀람 채팅", x => +x.wow || 0, pc], ["참여 인원", x => +x.users || 0, v => `${nf(v)}명`]];
   if (c.clips != null) AX.push(["클립 개수", x => +x.clips || 0, v => `${v}개`], ["클립 조회수", cv, v => `${nf(v)}회`]);
   AX.push(["상황", x => +x.bonus || 0, () => c.situ ? `${String(c.situ).padStart(2, "0")}형` + (c.situTags ? ` · ${c.situTags}` : "") : "맞는 상황 없음"]);
@@ -2843,7 +2842,7 @@ function hlScoreBox(it, all) {
   const pt = (j, v) => [cx + Math.cos(ang(j)) * R * v, cy + Math.sin(ang(j)) * R * v];
   const poly = vals => vals.map((v, j) => pt(j, Math.max(0.03, Math.min(1, v))).map(q => q.toFixed(1)).join(",")).join(" ");
   const sv = mk("svg", {viewBox: `0 0 ${W} ${H}`, class: "radar", role: "img", "aria-label": AX.map(([nm, f]) => `${nm} ${tag(f)[0]}`).join(", ")});
-  sv.append(mk("polygon", {points: poly(AX.map(() => 1)), class: "ring"}));
+  for (let g = 1; g <= 5; g++) sv.append(mk("polygon", {points: poly(AX.map(() => g / 5)), class: g === 5 ? "ring out" : "ring"}));
   AX.forEach((_, j) => { const [x, y] = pt(j, 1); sv.append(mk("line", {x1: cx, y1: cy, x2: x, y2: y, class: "spoke"})); });
   if (P.length > 1) sv.append(mk("polygon", {points: poly(AX.map(() => 0.5)), class: "med"}));
   sv.append(mk("polygon", {points: poly(AX.map(([, f]) => pr(f))), class: "me"}));
