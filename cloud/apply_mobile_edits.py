@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-import csv, json, os, re, sys
+import csv, difflib, json, os, re, sys
 ep, pj = sys.argv[1], sys.argv[2]
 M = json.load(open(os.path.join(ep, "mobile_words.json"), encoding="utf-8"))
 P = json.load(open(pj, encoding="utf-8"))
@@ -9,7 +9,15 @@ wE = {int(k): v for k, v in (P.get("wEdits") or {}).items()}
 ED0 = json.load(open(os.path.join(ep, "edit.json"), encoding="utf-8"))
 OLDKEEP = [k for k in ED0.get("keep", []) if "s" in k]
 capp = os.path.join(ep, "captions.csv")
-ROWS = list(csv.DictReader(open(capp, encoding="utf-8", newline=""))) if os.path.isfile(capp) else []
+_rd = csv.DictReader(open(capp, encoding="utf-8", newline="")) if os.path.isfile(capp) else None
+ALL = list(_rd) if _rd else []
+FIELDS = [f for f in (_rd.fieldnames if _rd else None) or [] if f] or ["start", "end", "speaker", "text", "kind"]
+NAMES = any(r.get("kind") == "longName" for r in ALL)
+ROWS = [r for r in ALL if r.get("kind") != "longName"]
+NAME_ROW = {}
+for j, r in enumerate(ALL):
+    if r.get("kind") == "longName" and j and ALL[j - 1].get("kind") != "longName" and ALL[j - 1]["start"] == r["start"]:
+        NAME_ROW[id(ALL[j - 1])] = r
 MARK = re.compile(r"«([^«»|]+)\|([A-Za-z]+)»")
 plain = lambda t: " ".join(MARK.sub(r"\1", re.sub(r"^«[^«»|]+\|[A-Za-z]+» \| ", "", str(t))).split())
 eff = lambda i: wE[i] if i in wE else (1 if W[i]["k"] else 0)
@@ -47,6 +55,13 @@ for L in LINES:
     cand = [(abs(float(r["start"]) - t0), j) for j, r in enumerate(ROWS) if j not in used and plain(r["text"]) == " ".join(str(L["text"]).split())]
     cand = [c for c in cand if c[0] < 1.5]
     if cand: j = min(cand)[1]; row_of[f"L{L['id']}"] = j; used.add(j)
+for L in LINES:
+    if f"L{L['id']}" in row_of or not 0 <= L["a"] < len(W): continue
+    t0, lt = W[L["a"]]["s"] - 0.12, " ".join(str(L["text"]).split())
+    cand = [(difflib.SequenceMatcher(None, plain(r["text"]), lt).ratio(), -abs(float(r["start"]) - t0), j) for j, r in enumerate(ROWS)
+            if j not in used and abs(float(r["start"]) - t0) <= 0.4]
+    cand = [c for c in cand if c[0] >= 0.3]
+    if cand: j = max(cand)[2]; row_of[f"L{L['id']}"] = j; used.add(j)
 remade = set()
 for m in P.get("capMerges") or []:
     ids = (m.get("ids") or [])[:2]
@@ -107,6 +122,7 @@ for l in out:
     if r and l["id"] not in remade and l.get("whole"):
         l["s"], l["e"], l["kind"], l["spk"] = float(r["start"]), float(r["end"]), r["kind"] or l["kind"], r["speaker"] or l["spk"]
         l["raw"], l["rs"], l["re"] = r["text"], r["start"], r["end"]
+    if r: l["row"] = r
     elif r and r["kind"]: l["kind"] = r["kind"]
     if "text" in ed:
         new = ed["text"].strip()
@@ -119,6 +135,9 @@ for l in out:
     if t in ("chat", "donation"):
         l["chat"] = (t == "chat" and ed.get("kind")) or True
         if t == "donation": l["donation"] = True
+    elif NAMES:
+        if t in ("speaker", "etc") and ed.get("kind") and ed["kind"] != "speaker": l["kind"] = ed["kind"]
+        if l["kind"] == "speaker": l["kind"] = (r or {}).get("kind") if (r or {}).get("kind") not in (None, "", "speaker") else "longLine"
     elif t in ("speaker", "etc"):
         l["kind"] = ed.get("kind") or l["kind"]
         if l["kind"] == "speaker" and l["spk"] == MAIN: l["kind"] = "line"
@@ -128,7 +147,7 @@ for l in out:
     if r and "raw" not in l: l["text"] = remark(l["text"], r["text"])
 out = [l for l in out if l["text"]]
 for j, r in enumerate(ROWS):
-    if j not in used: out.append({"id": f"R{j}", "s": float(r["start"]), "e": float(r["end"]), "kind": r["kind"], "spk": r["speaker"], "text": r["text"], "raw": r["text"], "rs": r["start"], "re": r["end"]})
+    if j not in used: out.append({"id": f"R{j}", "s": float(r["start"]), "e": float(r["end"]), "kind": r["kind"], "spk": r["speaker"], "text": r["text"], "raw": r["text"], "rs": r["start"], "re": r["end"], "row": r})
 speed = float(json.load(open(os.path.join(ep, "edit.json"), encoding="utf-8")).get("speed") or 1)
 def out_t(x):
     acc = 0.0
@@ -148,9 +167,17 @@ for c in ce:
 out.sort(key=lambda l: l["s"])
 chat_lines = [l for l in out if l.get("chat")]
 out = [l for l in out if not l.get("chat")]
+def csv_rows(l):
+    r = l.get("row") or {}
+    st, en = l["rs"] if "rs" in l else round(l["s"], 2), l["re"] if "re" in l else round(l["e"], 2)
+    txt = l["raw"] if "raw" in l else (f"«{l['spk']}|sky» | " + l["text"]) if l["kind"] == "speaker" and not NAMES else l["text"]
+    main = {**{k: r.get(k, "") for k in FIELDS}, "start": st, "end": en, "speaker": l["spk"], "text": txt, "kind": l["kind"]}
+    if not NAMES: return [main]
+    nr = NAME_ROW.get(id(r)) or {}
+    return [main, {**{k: nr.get(k, "") for k in FIELDS}, "start": st, "end": en, "speaker": l["spk"], "text": l["spk"], "kind": "longName"}]
 with open(os.path.join(ep, "captions.csv"), "w", newline="", encoding="utf-8") as f:
-    c = csv.writer(f); c.writerow(["start", "end", "speaker", "text", "kind"])
-    c.writerows([[l["rs"] if "rs" in l else round(l["s"], 2), l["re"] if "re" in l else round(l["e"], 2), l["spk"], l["raw"] if "raw" in l else (f"«{l['spk']}|sky» | " + l["text"]) if l["kind"] == "speaker" else l["text"], l["kind"]] for l in out])
+    c = csv.DictWriter(f, fieldnames=FIELDS, extrasaction="ignore"); c.writeheader()
+    for l in out: c.writerows(csv_rows(l))
 ed = ED0
 UNI = OLDKEEP[1]["tin"] if len(OLDKEEP) > 1 and OLDKEEP[1].get("tin") and all(k.get("tin") == OLDKEEP[1]["tin"] for k in OLDKEEP[1:]) else None
 def piece(n, a, b):
