@@ -1363,7 +1363,7 @@ const UIL = {
   "Add": ["추가", "追加"], "Model": ["모델", "モデル"], "Setup script": ["설정 스크립트", "セットアップスクリプト"], "Save changes": ["변경 사항 저장", "変更を保存"], "Code": ["Code", "Code", 1],
 };
 const TX = {
-  ko: {edit: "편집", memoLock: "메모 외 구간 고정", memoLockSub: "AI 재편집 전에 구간 메모 밖을 고정", set: "설정", appSess: "Claude 앱 세션", app: "앱", theme: "테마", mode: "모드", palette: "색 조합", p_coral: "차콜 코랄", p_navy: "네이비 골드", p_rose: "그래파이트 로즈", m_system: "시스템", m_dark: "다크", m_light: "라이트", lang: "언어", acct: "계정", sess: "세션", model: "모델", modelSub: "전사 · 정렬", email: "로그인한 계정", use: "저장 공간", out: "로그아웃", in: "Google로 로그인",
+  ko: {hlSet: "하이라이트", hlDel: "자동 삭제", hlDelSub: "마지막 수정 후 기간이 지난 추출과 파일을 지웁니다", hlDays: "기간", dayU: "일", edit: "편집", memoLock: "메모 외 구간 고정", memoLockSub: "AI 재편집 전에 구간 메모 밖을 고정", set: "설정", appSess: "Claude 앱 세션", app: "앱", theme: "테마", mode: "모드", palette: "색 조합", p_coral: "차콜 코랄", p_navy: "네이비 골드", p_rose: "그래파이트 로즈", m_system: "시스템", m_dark: "다크", m_light: "라이트", lang: "언어", acct: "계정", sess: "세션", model: "모델", modelSub: "전사 · 정렬", email: "로그인한 계정", use: "저장 공간", out: "로그아웃", in: "Google로 로그인",
     noAcct: "로그인하지 않았습니다", artAcct: "Claude 계정 (아티팩트)", artSess: "이 페이지는 Claude 앱 안에서 연결된 세션을 씁니다.",
     on: "연결됨", off: "연결 안 됨", app: "앱", chrome: "크롬", here: "이 화면", prev: "이전", next: "다음", close: "닫기", finish: "완료",
     copy: "복사", copied: "복사했습니다", pasteUrl: "크롬 주소창에 붙여넣기", checking: "확인 중", test: "연결 확인", testOk: "예약된 작업에 보냈습니다 · 1~2분 뒤 응답 시각이 바뀌면 정상", testBad: "예약된 작업을 찾지 못했습니다 · 다시 연결해 주세요", brokenTip: "예약된 작업이 없거나 토큰이 맞지 않습니다 · 1단계부터 다시 연결해 주세요", seen: "마지막 응답", notSeen: "아직 응답 없음", openApp: "Claude 앱에서 열기", openChrome: "크롬에서 열기", w1alt: "안 열리면", desk: "그래도 앱으로 넘어가면 링크를 길게 눌러 새 탭에서 열기 · 화면이 깨지면 크롬 ⋮ → 데스크톱 사이트",
@@ -1380,7 +1380,7 @@ const TX = {
     w8: "설정 스크립트", w8tip: "접속 키를 넣은 그 환경에 넣습니다. 처음 한 번(약 4분) 프로그램·모델을 받아 두고, 그 뒤 실행은 준비된 상태로 바로 시작합니다.", w8p: "에 아래 내용 붙여넣기", w8chk: "다음 연결 확인에서 환경 상태가 보입니다",
     envOk: "환경 준비됨", envNo: "환경 준비 안 됨 · 설정 스크립트를 넣어 주세요", envMiss: "빠진 것", envAt: "확인",
     env_npm: "렌더 도구", env_torch: "torch", env_whisper: "전사 도구", env_models: "전사 모델", env_fonts: "자막 폰트", env_u2net: "누끼 모델"},
-  en: {edit: "Editing", memoLock: "Lock outside memos", memoLockSub: "Before an AI re-edit, lock everything outside range memos", set: "Settings", appSess: "Claude app session", app: "App", theme: "Theme", mode: "Mode", palette: "Colours", p_coral: "Charcoal coral", p_navy: "Navy gold", p_rose: "Graphite rose", m_system: "System", m_dark: "Dark", m_light: "Light", lang: "Language", acct: "Account", sess: "Session", model: "Models", modelSub: "Transcribe · align", email: "Signed in as", use: "Storage", out: "Sign out", in: "Sign in with Google",
+  en: {hlSet: "Highlights", hlDel: "Auto delete", hlDelSub: "Delete extractions and their files once the period has passed since the last change", hlDays: "Period", dayU: " days", edit: "Editing", memoLock: "Lock outside memos", memoLockSub: "Before an AI re-edit, lock everything outside range memos", set: "Settings", appSess: "Claude app session", app: "App", theme: "Theme", mode: "Mode", palette: "Colours", p_coral: "Charcoal coral", p_navy: "Navy gold", p_rose: "Graphite rose", m_system: "System", m_dark: "Dark", m_light: "Light", lang: "Language", acct: "Account", sess: "Session", model: "Models", modelSub: "Transcribe · align", email: "Signed in as", use: "Storage", out: "Sign out", in: "Sign in with Google",
     noAcct: "Not signed in", artAcct: "Claude account (artifact)", artSess: "This page uses the session connected inside the Claude app.",
     on: "Connected", off: "Not connected", app: "App", chrome: "Chrome", here: "This page", prev: "Back", next: "Next", close: "Close", finish: "Done",
     copy: "Copy", copied: "Copied", pasteUrl: "Paste into Chrome\u2019s address bar", checking: "Checking", test: "Test connection", testOk: "Sent to the task · if the reply time changes in 1-2 min, it works", testBad: "Task not found · connect again", brokenTip: "The task is gone or the token is wrong · connect again from step 1", seen: "Last reply", notSeen: "No reply yet", openApp: "Open in the Claude app", openChrome: "Open in Chrome", w1alt: "If it does not open:", desk: "Still opens the app? Long-press the link → Open in new tab · Looks broken? Chrome ⋮ → Desktop site",
@@ -1397,7 +1397,7 @@ const TX = {
     w8: "Setup script", w8tip: "Goes in the same environment as the key. The first time (about 4 min) it installs tools and models; later runs start ready.", w8p: ": paste the text below", w8chk: "The next connection check shows the environment status",
     envOk: "Environment ready", envNo: "Environment not ready · add the setup script", envMiss: "Missing", envAt: "checked",
     env_npm: "render tools", env_torch: "torch", env_whisper: "transcription tools", env_models: "transcription models", env_fonts: "caption fonts", env_u2net: "cut-out model"},
-  ja: {edit: "編集", memoLock: "メモ外の区間を固定", memoLockSub: "AI再編集の前に区間メモの外を固定", set: "設定", appSess: "Claudeアプリのセッション", app: "アプリ", theme: "テーマ", mode: "モード", palette: "配色", p_coral: "チャコールコーラル", p_navy: "ネイビーゴールド", p_rose: "グラファイトローズ", m_system: "システム", m_dark: "ダーク", m_light: "ライト", lang: "言語", acct: "アカウント", sess: "セッション", model: "モデル", modelSub: "文字起こし · 整列", email: "ログイン中", use: "ストレージ", out: "ログアウト", in: "Googleでログイン",
+  ja: {hlSet: "ハイライト", hlDel: "自動削除", hlDelSub: "最後の変更から期間が過ぎた抽出とファイルを削除します", hlDays: "期間", dayU: "日", edit: "編集", memoLock: "メモ外の区間を固定", memoLockSub: "AI再編集の前に区間メモの外を固定", set: "設定", appSess: "Claudeアプリのセッション", app: "アプリ", theme: "テーマ", mode: "モード", palette: "配色", p_coral: "チャコールコーラル", p_navy: "ネイビーゴールド", p_rose: "グラファイトローズ", m_system: "システム", m_dark: "ダーク", m_light: "ライト", lang: "言語", acct: "アカウント", sess: "セッション", model: "モデル", modelSub: "文字起こし · 整列", email: "ログイン中", use: "ストレージ", out: "ログアウト", in: "Googleでログイン",
     noAcct: "ログインしていません", artAcct: "Claude アカウント (アーティファクト)", artSess: "このページは Claude アプリ内で接続されたセッションを使います。",
     on: "接続済み", off: "未接続", app: "アプリ", chrome: "Chrome", here: "この画面", prev: "戻る", next: "次へ", close: "閉じる", finish: "完了",
     copy: "コピー", copied: "コピーしました", pasteUrl: "Chrome のアドレスバーに貼り付け", checking: "確認中", test: "接続確認", testOk: "タスクに送信しました · 1〜2分後に応答時刻が変われば正常", testBad: "タスクが見つかりません · 接続し直してください", brokenTip: "タスクがないかトークンが違います · 手順1から接続し直してください", seen: "最終応答", notSeen: "まだ応答なし", openApp: "Claude アプリで開く", openChrome: "Chrome で開く", w1alt: "開かなければ", desk: "それでもアプリに移るならリンクを長押し → 新しいタブで開く · 表示が崩れたら Chrome ⋮ → PC版サイト",
@@ -1438,12 +1438,50 @@ function appLink(url) { return link(url, UIL["Scheduled tasks"][{ko: 0, ja: 1}[l
 function chromeLink(url) { const w = el("span"); w.append(document.createTextNode(tx("pasteUrl") + " "), cpy(url)); return w; }
 function where(w) { const t = el("span", "where", tx(w)); t.dataset.w = w; return t; }
 $("st-ml").onchange = e => { lsSet("ke-memolock", e.target.checked ? "1" : "0"); render(); };
+const HL_DAYS = [3, 7, 14, 30, 60, 90];
+let hlAuto = {on: false, days: 30}, hlAutoLoaded = false;
+function showHlAuto() {
+  $("st-hl-h").textContent = tx("hlSet"); $("st-hd-b").textContent = tx("hlDel"); $("st-hd-s").textContent = tx("hlDelSub"); $("st-hd-pb").textContent = tx("hlDays");
+  $("st-hd").checked = hlAuto.on; $("st-hd-row").hidden = !hlAuto.on;
+  const sel = $("st-hd-days"); sel.replaceChildren(...HL_DAYS.map(n => { const o = el("option", null, n + tx("dayU")); o.value = String(n); return o; })); sel.value = String(hlAuto.days);
+}
+async function loadHlAuto() {
+  if (!db) return;
+  try { const c = (await db.doc("config/main").get()).data()?.hlAutoDel; if (c) hlAuto = {on: !!c.on, days: HL_DAYS.includes(+c.days) ? +c.days : 30}; hlAutoLoaded = true; } catch {}
+  showHlAuto();
+}
+const hlStale = (cfg = hlAuto) => { const cut = Date.now() - cfg.days * DAY;
+  return highlights.filter(h => { const t = h.updatedAt || h.createdAt || 0; return t && t < cut && h.id !== curHl && !["queued", "working", "uploading"].includes(h.status); }); };
+async function setHlAuto(next) {
+  if (!db) { showHlAuto(); return toast("로그인한 뒤 바꿀 수 있습니다"); }
+  const n = next.on ? hlStale(next).length : 0;
+  if (n && !await sheet({title: "하이라이트 자동 삭제", text: `마지막 수정 후 ${next.days}일이 지난 하이라이트 ${n}개와 그 파일이 바로 지워집니다. 되돌릴 수 없습니다.`, ok: "적용"})) return showHlAuto();
+  hlAuto = next; hlAutoLoaded = true; showHlAuto();
+  try { await db.doc("config/main").set({hlAutoDel: hlAuto}, {merge: true}); } catch (e) { return toast("저장 못 함: " + (e.code || e.message)); }
+  autoDelHl();
+}
+$("st-hd").onchange = e => setHlAuto({...hlAuto, on: e.target.checked});
+$("st-hd-days").onchange = e => setHlAuto({...hlAuto, days: +e.target.value});
+let hlDelBusy = false;
+async function autoDelHl() {
+  if (!db || !hlAuto.on || hlDelBusy) return; hlDelBusy = true; let n = 0;
+  try {
+    for (const h of hlStale()) {
+      let ok = true;
+      if (assets) for (const id of assetIds(h)) { try { await assets.delete(id); } catch (e) { if (!goneOk(e)) ok = false; } }
+      if (!ok) continue;
+      try { await db.doc("highlights/" + h.id).delete(); n++; } catch (e) { console.warn("autoDelHl", e?.code || e); }
+    }
+  } finally { hlDelBusy = false; }
+  if (n) toast(`오래된 하이라이트 ${n}개를 지웠습니다`);
+}
 function renderSettings() {
   document.documentElement.lang = lang;
   $("st-acct-h").textContent = tx("acct"); $("st-lang-b").textContent = tx("lang"); $("st-sess-b").textContent = tx("sess");
   $("st-lang-s").textContent = (LANGS.find(x => x[0] === lang) || LANGS[0])[1];
   $("st-sess-s").textContent = !P.session ? tx("appSess") : !P.user ? tx("noAcct") : sessBusy || !sessSt ? tx("checking") : (sessOk() ? tx("on") : tx("off")) + (sessSt.seenAt ? " · " + ago(sessSt.seenAt) : "");
   $("st-model-b").textContent = tx("model"); $("st-model-s").textContent = tx("modelSub");
+  showHlAuto();
   $("st-edit-h").textContent = tx("edit"); $("st-ml-b").textContent = tx("memoLock"); $("st-ml-s").textContent = tx("memoLockSub"); $("st-ml").checked = memoLockOn();
   $("st-app-h").textContent = tx("app"); $("st-theme-b").textContent = tx("theme"); $("st-theme-s").textContent = tx("m_" + themeMode) + " · " + tx("p_" + themePal);
   $("th-mode-h").textContent = tx("mode"); $("th-pal-h").textContent = tx("palette");
@@ -2542,6 +2580,7 @@ async function sweepAssets(quick = false) {
 let hkDone = false;
 async function housekeep() {
   if (hkDone || !db) return; hkDone = true;
+  await loadHlAuto(); await autoDelHl().catch(e => console.warn("autoDelHl", e?.code || e));
   await expireDl().catch(e => console.warn("expireDl", e?.code || e));
   if (Date.now() - (+lsGet("ke-swept", 0) || 0) < SWEEP_EVERY) return;
   lsSet("ke-swept", String(Date.now()));

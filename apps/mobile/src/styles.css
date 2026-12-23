@@ -603,3 +603,4 @@ header.top h1 small:empty{display:none}
 .pvw.pip>.pip-x{display:grid;place-items:center;position:absolute;z-index:3;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgb(0 0 0/.55);color:#fff;padding:0;opacity:0;pointer-events:none;transition:opacity .18s}
 .pvw.pip>.pip-x svg{width:14px;height:14px}
 .pvw.pip.ctl .transport,.pvw.pip.ctl>.pip-x{opacity:1;pointer-events:auto}
+#st-hd-row .swt{flex:1;white-space:nowrap} #st-hd-row select{flex:none;width:auto;min-width:104px}
