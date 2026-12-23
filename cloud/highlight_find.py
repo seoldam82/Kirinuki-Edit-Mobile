@@ -149,6 +149,17 @@ def main():
     situ = own_situations()
     if situ:
         payload["situations"] = situ
+    cid = (info.get("channel") or {}).get("channelId")
+    try:
+        sys.path.insert(0, os.path.join(ROOT, "cloud"))
+        from emotes import load as emo_load, todo as emo_todo
+        emo = emo_load(cid)
+        emo_left = emo_todo(chats, emo)
+    except Exception as e:
+        print(f"emotes not loaded ({e})", file=sys.stderr)
+        emo, emo_left = {}, []
+    if emo:
+        payload["emotes"] = emo
     try:
         out = api_score(payload)
     except Exception as e:
@@ -164,10 +175,17 @@ def main():
                 json.dump(chats, f, ensure_ascii=False)
             args += ["--chats", tmp]
         env = dict(os.environ)
+        if emo:
+            import tempfile
+            fd, etmp = tempfile.mkstemp(suffix=".json")
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(emo, f, ensure_ascii=False)
+            args += ["--emotes", etmp]
         if situ and not env.get("KE_SITU_EXTRA"):
             env["KE_SITU_EXTRA"] = situ_dir(situ)
         sys.exit(subprocess.call([sys.executable, tool] + args, cwd=ROOT, env=env))
-    out.update({"dur": dur, "from": t0, "to": t1, "chats": len(chats), "ownSituations": len(situ)})
+    out.update({"dur": dur, "from": t0, "to": t1, "chats": len(chats), "ownSituations": len(situ),
+                "channelId": cid, "emotes": len(emo), "emotesTodo": emo_left})
     n = int(t1 // 10) + 1 - int(t0 // 10)
     out["heatT"] = [int(t0 // 10) * 10, max(1, n // 300) * 10]
     try:

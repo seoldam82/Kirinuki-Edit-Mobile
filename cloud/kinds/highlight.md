@@ -20,6 +20,7 @@ pieces [{id, size}]}}` (VOD seconds everywhere).
    0-10 and `score.raw` keeps each span's total - when `more` adds spans to a doc, rescale every item's level over the doc's
    `score.raw` the same way the script does. `why` names only the situation type ("상황 자료 47형 · ...") - never a source.
    Scoring details are in the private notes (KE-M/docs/highlight_score.md); do not write them in public files or the page.
+   **Channel emotes:** CHZZK stock emotes are already classified. If the output has `emotesTodo` (channel emotes used 3+ times with no class yet), classify each one yourself from its name (and `with`, the text sent next to it) into `laugh`, `wow` (surprise, awe), `shy` (embarrassed, confused), `cute` or `none`, save them with `python3 cloud/emotes.py save <channelId> '{"<name>": "<class>", ...}'` (`channelId` is in the output), then run step 2 again with `--chats <saved file>` (always pass `--save-chats` on the first run). Unsure names are `none`. Classes are stored per channel in the db (`emotes/<channelId>`) and reused by later runs.
 3. No audio or transcript step: highlights are scored from chat and clips only (span transcription took about 10 min per VOD and was dropped).
 4. The session reads each item's `samples` (+ transcript) the way CTM's prompt does: rewrite `title` as a 10-15
    character Korean noun phrase (🔥 spans may quote a chat meme), drop plain chatter, move `s, e` onto speech-run
