@@ -1438,16 +1438,16 @@ function appLink(url) { return link(url, UIL["Scheduled tasks"][{ko: 0, ja: 1}[l
 function chromeLink(url) { const w = el("span"); w.append(document.createTextNode(tx("pasteUrl") + " "), cpy(url)); return w; }
 function where(w) { const t = el("span", "where", tx(w)); t.dataset.w = w; return t; }
 $("st-ml").onchange = e => { lsSet("ke-memolock", e.target.checked ? "1" : "0"); render(); };
-const HL_DAYS = [3, 7, 14, 30, 60, 90];
+const hlDaysOk = n => Number.isInteger(n) && n >= 1 && n <= 365;
 let hlAuto = {on: false, days: 30}, hlAutoLoaded = false;
 function showHlAuto() {
   $("st-hl-h").textContent = tx("hlSet"); $("st-hd-b").textContent = tx("hlDel"); $("st-hd-s").textContent = tx("hlDelSub"); $("st-hd-pb").textContent = tx("hlDays");
   $("st-hd").checked = hlAuto.on; $("st-hd-row").hidden = !hlAuto.on;
-  const sel = $("st-hd-days"); sel.replaceChildren(...HL_DAYS.map(n => { const o = el("option", null, n + tx("dayU")); o.value = String(n); return o; })); sel.value = String(hlAuto.days);
+  $("st-hd-u").textContent = tx("dayU").trim(); if (document.activeElement !== $("st-hd-days")) $("st-hd-days").value = String(hlAuto.days);
 }
 async function loadHlAuto() {
   if (!db) return;
-  try { const c = (await db.doc("config/main").get()).data()?.hlAutoDel; if (c) hlAuto = {on: !!c.on, days: HL_DAYS.includes(+c.days) ? +c.days : 30}; hlAutoLoaded = true; } catch {}
+  try { const c = (await db.doc("config/main").get()).data()?.hlAutoDel; if (c) hlAuto = {on: !!c.on, days: hlDaysOk(+c.days) ? +c.days : 30}; hlAutoLoaded = true; } catch {}
   showHlAuto();
 }
 const hlStale = (cfg = hlAuto) => { const cut = Date.now() - cfg.days * DAY;
@@ -1455,13 +1455,14 @@ const hlStale = (cfg = hlAuto) => { const cut = Date.now() - cfg.days * DAY;
 async function setHlAuto(next) {
   if (!db) { showHlAuto(); return toast("로그인한 뒤 바꿀 수 있습니다"); }
   const n = next.on ? hlStale(next).length : 0;
-  if (n && !await sheet({title: "하이라이트 자동 삭제", text: `마지막 수정 후 ${next.days}일이 지난 하이라이트 ${n}개와 그 파일이 바로 지워집니다. 되돌릴 수 없습니다.`, ok: "적용"})) return showHlAuto();
+  if (n && !await sheet({title: "하이라이트 자동 삭제", text: `마지막 수정 후 ${next.days}일이 지난 하이라이트 ${n}개와 그 파일이 바로 지워집니다. 되돌릴 수 없습니다.`, ok: "적용"})) { $("st-hd-days").value = String(hlAuto.days); return showHlAuto(); }
   hlAuto = next; hlAutoLoaded = true; showHlAuto();
   try { await db.doc("config/main").set({hlAutoDel: hlAuto}, {merge: true}); } catch (e) { return toast("저장 못 함: " + (e.code || e.message)); }
   autoDelHl();
 }
 $("st-hd").onchange = e => setHlAuto({...hlAuto, on: e.target.checked});
-$("st-hd-days").onchange = e => setHlAuto({...hlAuto, days: +e.target.value});
+$("st-hd-days").onchange = e => { const n = Math.round(+e.target.value); if (!hlDaysOk(n)) { toast("1~365일 사이로 넣어 주세요"); e.target.value = String(hlAuto.days); return; } if (n !== hlAuto.days) setHlAuto({...hlAuto, days: n}); };
+$("st-hd-days").onkeydown = e => { if (e.key === "Enter") e.target.blur(); };
 let hlDelBusy = false;
 async function autoDelHl() {
   if (!db || !hlAuto.on || hlDelBusy) return; hlDelBusy = true; let n = 0;

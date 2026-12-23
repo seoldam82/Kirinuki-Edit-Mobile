@@ -51,7 +51,7 @@ header.top h1 b{color:var(--on);font-weight:400}
 .fab{position:fixed;right:max(18px,calc(env(safe-area-inset-right,0px) + 18px));bottom:calc(env(safe-area-inset-bottom,0px) + 22px);
   border:0;border-radius:18px;background:var(--on);color:var(--on-ink,#ffffff);font-weight:600;padding:16px 22px;box-shadow:0 6px 20px rgb(0 0 0/.25)}
 label.f{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--dim)}
-input[type=text],input[type=url],input[type=search],textarea,select{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--txt);width:100%;box-sizing:border-box}
+input[type=text],input[type=url],input[type=search],input[type=number],textarea,select{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--txt);width:100%;box-sizing:border-box}
 textarea{min-height:110px;resize:vertical}
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--panel-2);border-radius:12px;padding:4px;gap:4px}
 .seg button{border:0;background:none;border-radius:8px;padding:6px;font-size:14px}
@@ -603,4 +603,4 @@ header.top h1 small:empty{display:none}
 .pvw.pip>.pip-x{display:grid;place-items:center;position:absolute;z-index:3;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgb(0 0 0/.55);color:#fff;padding:0;opacity:0;pointer-events:none;transition:opacity .18s}
 .pvw.pip>.pip-x svg{width:14px;height:14px}
 .pvw.pip.ctl .transport,.pvw.pip.ctl>.pip-x{opacity:1;pointer-events:auto}
-#st-hd-row .swt{flex:1;white-space:nowrap} #st-hd-row select{flex:none;width:auto;min-width:104px}
+#st-hd-row .swt{flex:1;white-space:nowrap} #st-hd-row .hdn{display:flex;align-items:center;gap:6px;flex:none} #st-hd-row .hdn input{width:84px;padding:10px 12px;text-align:right} #st-hd-row .hdn i{font-style:normal;color:var(--dim)}
