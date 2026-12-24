@@ -2817,8 +2817,10 @@ let hPastAll = false;
 function renderHlList() {
   const box = $("h-list"), n = highlights.length, list = hPastAll ? highlights : highlights.slice(0, 4);
   $("h-past").hidden = !n; const more = $("h-past-more"); more.hidden = n <= 4; more.textContent = hPastAll ? "접기" : `모두 보기 (${n})`;
-  const sig = JSON.stringify(list.map(d => [d.id, d.title, !!d.thumb, d.status, d.updatedAt, (d.items || []).length]));
-  if (box.dataset.sig === sig) return; box.dataset.sig = sig; box.replaceChildren();
+  if (hSel) for (const id of [...hSel]) if (!highlights.some(d => d.id === id)) hSel.delete(id);
+  hSelPaint();
+  const sig = JSON.stringify([list.map(d => [d.id, d.title, !!d.thumb, d.status, d.updatedAt, (d.items || []).length]), hSel ? [...hSel] : null]);
+  if (box.dataset.sig === sig) return; box.dataset.sig = sig; box.replaceChildren(); box.classList.toggle("selmode", !!hSel);
   for (const d of list) {
     const b = el("button", "pc"), ph = el("div", "ph"), plat = d.platform || "chzzk"; b.dataset.plat = plat;
     if (typeof d.thumb === "string" && d.thumb.startsWith("data:image/")) { const im = el("img"); im.alt = ""; im.src = d.thumb; im.onerror = () => im.remove(); ph.append(im); }
@@ -2827,9 +2829,56 @@ function renderHlList() {
     const t = el("span", "ptag", PLAT[plat]); t.dataset.plat = plat; ph.append(chip, t);
     const n2 = (d.items || []).length;
     b.append(ph, el("b", null, d.title || "이름 없음"), el("span", "when", (n2 ? `구간 ${n2}개 · ` : "") + ago(d.updatedAt)));
-    b.onclick = () => location.hash = "h-" + d.id; box.append(b);
+    if (hSel) { const on = hSel.has(d.id); b.setAttribute("aria-pressed", String(on)); b.classList.toggle("sel", on); ph.append(el("i", "selmark", on ? "✓" : "")); }
+    else b.removeAttribute("aria-pressed");
+    hPress(b, d.id);
+    b.onclick = () => { if (b._lp) { b._lp = false; return; } if (hSel) { hSel.has(d.id) ? hSel.delete(d.id) : hSel.add(d.id); renderHlList(); return; } location.hash = "h-" + d.id; };
+    box.append(b);
   }
 }
+let hSel = null;
+const HL_BUSY = ["queued", "working", "uploading"];
+function hPress(b, id) {
+  let t = null, x0 = 0, y0 = 0;
+  const stop = () => { clearTimeout(t); t = null; };
+  b.onpointerdown = e => { if (e.button) return; x0 = e.clientX; y0 = e.clientY; stop();
+    t = setTimeout(() => { t = null; b._lp = true; if (!hSel) { hSel = new Set(); hPastAll = true; } hSel.add(id); navigator.vibrate?.(20); renderHlList(); }, 500); };
+  b.onpointermove = e => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) stop(); };
+  b.onpointerup = b.onpointercancel = b.onpointerleave = stop;
+  b.oncontextmenu = e => e.preventDefault();
+}
+function hSelPaint() {
+  const bar = $("h-selbar"); bar.hidden = !hSel; $("h-past-more").hidden = !!hSel || highlights.length <= 4;
+  if (!hSel) return;
+  $("h-selc").textContent = `${hSel.size}개 선택`; $("h-seldel").disabled = !hSel.size;
+  $("h-selall").textContent = hSel.size === highlights.length && highlights.length ? "선택 해제" : "전체 선택";
+}
+function hSelExit() { if (!hSel) return; hSel = null; renderHlList(); }
+$("h-selx").onclick = hSelExit;
+$("h-selall").onclick = () => { if (!hSel) return; hSel = hSel.size === highlights.length ? new Set() : new Set(highlights.map(d => d.id)); renderHlList(); };
+addEventListener("keydown", e => { if (e.key === "Escape" && hSel && !$("v-hl").hidden && $("sheet")?.hidden !== false) hSelExit(); });
+addEventListener("hashchange", () => { if (location.hash !== "#hl") hSelExit(); });
+$("h-seldel").onclick = async () => {
+  if (!hSel?.size || !db) return;
+  const docs = highlights.filter(d => hSel.has(d.id)), busy = docs.filter(d => HL_BUSY.includes(d.status)), go = docs.filter(d => !HL_BUSY.includes(d.status));
+  if (!go.length) return toast("작업 중인 추출은 지울 수 없습니다");
+  const ids = go.flatMap(d => assetIds(d));
+  const ok = await sheet({title: "추출 삭제", text: `추출 ${go.length}개와 올린 파일 ${ids.length}개를 지웁니다.` + (busy.length ? ` 작업 중인 ${busy.length}개는 남깁니다.` : "") + " 되돌릴 수 없습니다.", ok: "삭제"});
+  if (!ok) return;
+  const btn = $("h-seldel"); btn.disabled = true; let n = 0, failed = 0, gone = 0;
+  try {
+    for (const d of go) {
+      const a = assetIds(d); let bad = 0;
+      if (assets) for (let i = 0; i < a.length; i += 6) await Promise.all(a.slice(i, i + 6).map(async id => {
+        try { await assets.delete(id); } catch (e) { if (e?.code !== "not_found") bad++; }
+        btn.textContent = `지우는 중 ${++n}/${ids.length}`; }));
+      failed += bad;
+      try { await db.doc("highlights/" + d.id).delete(); gone++; } catch {}
+    }
+    toast(`${gone}개를 삭제했습니다` + (failed ? ` (파일 ${failed}개는 못 지움)` : "") + (busy.length ? ` · 작업 중 ${busy.length}개 남김` : ""));
+  } catch (e) { toast("삭제하지 못했습니다: " + (e.code || e.message)); }
+  finally { btn.textContent = "삭제"; btn.disabled = false; hSel = null; renderHlList(); }
+};
 $("h-past-more").onclick = () => { hPastAll = !hPastAll; renderHlList(); };
 async function hlRequest(hid, extra) {
   const rid = uid();
