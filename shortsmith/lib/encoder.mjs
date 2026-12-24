@@ -42,8 +42,11 @@ function works(name) {
   return r.status === 0;
 }
 
+export const draft = () => !!process.env.SHORTSMITH_DRAFT;
+
 export function encoder() {
   if (cached) return cached;
+  if (draft()) return (cached = { name: 'libx264-draft', args: ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', '-pix_fmt', 'yuv420p', '-g', '60'] });
   const want = process.env.SHORTSMITH_ENCODER;
   const order = want ? [want] : ['h264_nvenc', 'h264_qsv', 'h264_amf', 'h264_videotoolbox', 'libx264'];
   for (const name of order) {

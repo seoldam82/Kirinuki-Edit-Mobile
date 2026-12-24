@@ -187,20 +187,34 @@ streamer's own lines (reactions, questions); the game view stays on the game's l
    it was re-encoded on every body run - all pieces cached took 80 s, now 29 s on the same cut.
    The cache makes reedit renders incremental (measured on a 27 s short, 4 cores: cold build 87 s - body pieces 53 s,
    overlay chunks 30 s; restored pack, nothing changed 8 s; a caption fix re-renders only the chunks under it, a cut
-   change only the pieces after it). **Render once per run:** check the camera and framing on stills
+   change only the pieces after it). new / reedit rounds build with `--draft` (step 5); only a render request builds the
+   1080 final. **Render once per run:** check the camera and framing on stills
    (`shortsmith still`) before `shortsmith build`, never build, look and build again (one dance run spent 13.8 min on a
    second full render for a correction). x264 presets were measured and left alone: veryfast instead of medium saves
    only 24% (25.4 -> 19.4 s) at lower SSIM (0.9968 -> 0.9943).
 4. Edit with the normal flow (CLAUDE.md): one transcription, `edit.json`, `shortsmith preview`.
-5. Preview for the phone: 540 wide, 30 fps, under 20 MiB (`ffmpeg -crf 30`), plus a poster jpg -> upload as
-   assets of the dashboard (`Artifact publish asset: true`) -> `previewAsset`, `posterAsset`, `captions`,
-   `capsAt` = now, `status: preview`.
-   **Also upload the 1080 final of that build as `finalAsset`** (web app: `kedb.py upload <final> --kind out`, **as is** -
-   the agent accepts up to 1 GiB since 2026-12-08; never re-encode it: on a 157.6 s 1080x1920 60 fps dance cut the
-   crf 23 copy took 128 s of the 138 s "미리보기 올리는 중" step, measured. Start the final upload in the background while
-   the 540p preview encodes (46 s on the same cut, decode-bound)) - the page's download button
-   gives it as is. Without it the phone renders its own copy, which draws every caption in one font, without outline
-   styles or the speaker card (user 2026-12-06). Artifact surface: only when under 20 MiB.
+   **Transcription runs in the background (2026-12-24).** As soon as src.mp4 and src_16k.wav exist, start
+   `transcribe_words.py` with `run_in_background` (3-6 min measured) and use the wait for work that does not need the
+   transcript: load the preset and situations, grab the framing stills, read the level map for pause candidates, write
+   the crop and the title idea. Take the transcript when it finishes; never start a second copy while one runs.
+   **Pre-render check (2026-12-24):** after the captions, fx and cuts are final and before any build, run
+   `python3 cloud/precheck.py edit/<ep> [<pid>]` (no video, seconds). It runs speech_snap --check, fit.py, fxcheck,
+   lock_check (with pid) and an empty-stretch check (no voice for 1.2 s or more in the output, guess threshold) and
+   prints `precheck: N problems`. Fix every problem (or say in the done log why one stays) and run it again until 0, then
+   build once. Measured: one new edit built, found a long empty stretch in the final, cut it and built again (11 min lost).
+5. Preview for the phone: **`shortsmith build edit/<ep> --draft --out out/draft.mp4`** (2026-12-24) renders the round's
+   preview directly at half size and 30 fps with a fast encode - same renderer, fonts, cards and effects as the final,
+   only resolution and frame rate differ (measured on a 27 s short, cold cache: full build 86 s, draft 34 s, 1.8 MB;
+   SSIM 0.96 against the full build scaled down). That file is the preview: no second encode. Re-encode with `-crf 30`
+   only if it is over 20 MiB. Poster jpg from it. Upload -> `previewAsset`, `posterAsset`, `captions`, `capsAt` = now,
+   `status: preview`.
+   **new and reedit runs no longer make the 1080 final.** When the project has a `finalAsset` from an earlier round,
+   set it to null in the same update (the old file is then unnamed and swept; it no longer matches the edit). The page's
+   download button sends a `render` request when there is no `finalAsset` (step 7). Draft pieces have their own cache
+   keys, so the later full build does not reuse them.
+   **Parallel ends (2026-12-24):** start the preview upload, the poster and `workpack.py save` together (background
+   jobs, network-bound) instead of one after another (measured 2-10 min in a row), and wait for all of them before
+   `state: done`. The work pack must be saved before done as before.
 6. reedit: request `media` (2026-12-12, edit tab -> 프롬프트 -> 추가 편집 소스) = files the user added for this round; the page
    also appended them to the project `media`, so they are deleted with the project. Fetch only these new ones into
    `<episode>/media/` the same way as first-edit `media` and use them per the prompt. Apply `capEdits` to captions.csv by line index, `notes` (t = preview time in seconds, x / y = 0-1 of
@@ -234,8 +248,11 @@ streamer's own lines (reactions, questions); the game view stays on the game's l
    has stage-2 even-spread times (consecutive words touching, e.g. 26.45 / 26.61 / 26.78 / 26.94) that sit up to 0.9 s
    off the voice; its keep cut "낫겠다" before the last syllable and showed a line 0.9 s early. speech_snap also grows a
    piece to cover the whole of every kept word (`k` 1 in mobile_words.json) so an old keep cannot clip a re-aligned word.
-7. render: `shortsmith build`, send the final to the user with SendUserFile; upload it as `finalAsset` only
-   if it is under 20 MiB. `status: done`.
+7. render (the page's download button when there is no `finalAsset`): restore the work pack, `shortsmith build
+   edit/<ep>` without `--draft` (1080, full frame rate, normal encode; nothing in the edit changes), upload the final as
+   is with `kedb.py upload <final> --kind out` -> `finalAsset`, `finalAt` = now (ms). Keep `previewAsset`. Project `status: preview`,
+   statusText "최종본 준비됨 · 다운로드할 수 있어요". If the final upload fails (507 quota), write the message as the
+   error. A render request for a project whose `finalAsset` is set with `finalAt` later than `capsAt` ends done at once.
 8. preset (analysis tab). **Finished presets (2026-12-19, user: 프리셋 완료 button):** the page's 완료 deletes the reference
    videos (`refs` keep only name and size, with `gone: true`) and sets `locked: true`, `lockedAt`. A locked preset is final:
    never analyse it again (a `more` request for it: error "완료한 프리셋은 바꿀 수 없어요"), never write its preset.json, pack

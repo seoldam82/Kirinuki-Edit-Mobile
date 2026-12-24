@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { encoder } from './encoder.mjs';
+import { encoder, draft } from './encoder.mjs';
 import { curvesVf } from './color.mjs';
 import { XFADE } from './trans.mjs';
 import { duration, log, loudness, md5, run, sig, slash, spawnPromise, writeJson } from './util.mjs';
@@ -288,13 +288,14 @@ export async function buildBody(projectDir, edit, preset, cutsList) {
   const pg = Math.min((preset.audio?.targetLufs ?? -16) - L.I, (preset.audio?.maxTruePeakDb ?? -1.5) - L.TP);
   const pvKey = md5([VERSION, 'wprev', clips.map((c) => path.basename(c)), xf, pg.toFixed(2), mainOnly]);
   const pvCache = path.join(cache, `wprev_${pvKey}.mp4`);
-  if (!fs.existsSync(pvCache)) {
+  if (draft()) log('draft: no window_preview');
+  else if (!fs.existsSync(pvCache)) {
     run('ffmpeg', ['-y', '-v', 'error', '-i', path.join(projectDir, 'window.mkv'), '-vf', 'fps=30,scale=720:-2',
       ...light, '-af', `volume=${pg.toFixed(2)}dB` + (mainOnly ? `:enable='lt(t,${mainOnly.toFixed(3)})'` : ''),
       '-c:a', 'aac', '-b:a', '160k', pvCache + '.tmp.mp4'], 'preview window');
     fs.renameSync(pvCache + '.tmp.mp4', pvCache);
   } else fs.utimesSync(pvCache, new Date(), new Date());
-  fs.copyFileSync(pvCache, path.join(projectDir, 'window_preview.mp4'));
+  if (!draft()) fs.copyFileSync(pvCache, path.join(projectDir, 'window_preview.mp4'));
   const d = duration(path.join(projectDir, 'window.mkv'));
 
   let bgKey = null;

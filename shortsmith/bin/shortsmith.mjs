@@ -62,7 +62,7 @@ const COMMANDS = {
   body [dir]                cut + crop + audio -> window.mkv, bg.mp4 (GPU, cached per piece)
   scene [dir]               captions + fx.json + preset -> scene.json
   render [dir] [--out f]    scene.json -> mp4 (only changed 2s chunks re-render)
-  build [dir] [--recut]     everything that is missing or stale
+  build [dir] [--recut] [--draft]  everything that is missing or stale (--draft: 30 fps half size preview)
   preview [dir]             cuts + scene only (no encoding) - for a dashboard preview from the source copy
   still <dir> <sec> <png>   one full frame for checking a design
   map [dir] <sourceSec>     source time -> output time`);
@@ -128,7 +128,9 @@ const COMMANDS = {
 
   async build() {
     const recut = has('recut');
+    if (has('draft')) process.env.SHORTSMITH_DRAFT = '1';
     const P = project(args[0]);
+    if (process.env.SHORTSMITH_DRAFT) { const c = P.loaded.preset.canvas = { ...P.loaded.preset.canvas }; if (!c.fps || c.fps > 30) c.fps = 30; log('draft: 30 fps, half size, fast encode'); }
     for (const m of P.loaded.missing) console.warn('warning: missing', m.what);
     const pieces = recut || !fs.existsSync(path.join(P.dir, 'cuts.json')) ? await cuts(P) : cutsOf(P);
     const body = await buildBody(P.dir, P.edit, P.loaded.preset, pieces);

@@ -9,14 +9,14 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { encoder, outputEncoder } from './encoder.mjs';
+import { encoder, outputEncoder, draft } from './encoder.mjs';
 import { animLen } from './animlen.mjs';
 
 const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CHUNK_SEC = 2;
 const VERSION = 8;
 
-let scene, dir, body, VENC;
+let scene, dir, body, VENC, FAST = false;
 const t0 = Date.now();
 const log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)}s]`, ...a);
 const md5 = (s) => crypto.createHash('md5').update(s).digest('hex').slice(0, 16);
@@ -50,7 +50,7 @@ export function serve() {
 function chunkKey(i, a, b, bundleKey) {
   const hit = (s, e) => s < b && e > a;
   return md5(JSON.stringify({
-    VERSION, i, a, b, bundleKey, bg: body.bg, pieces: body.pieces.filter(([, s, d]) => hit(s, s + d)),
+    VERSION, ...(draft() ? { draft: 1 } : {}), i, a, b, bundleKey, bg: body.bg, pieces: body.pieces.filter(([, s, d]) => hit(s, s + d)),
     window: scene.window, face: scene.face, title: scene.title, style: scene.style, fps: scene.fps, w: scene.width, h: scene.height,
     captions: scene.captions.filter((c) => hit(c.s, c.e)), hide: (scene.hideCaptions || []).filter(([s, e]) => hit(s, e)),
     overlays: (scene.overlays || []).filter((o) => hit(o.s, o.e)),
@@ -308,6 +308,7 @@ function winPlace(W, wout) {
   return g;
 }
 
+const ev = (v) => Math.round(v / 2) * 2;
 function chunkFfmpegPipe(a, frames, pngs, out) {
   const W = scene.window, fps = scene.fps;
   const { g, out: wout } = fxGraph(a, a + frames / fps);
@@ -316,7 +317,7 @@ function chunkFfmpegPipe(a, frames, pngs, out) {
   const TG = transGraph(a, a + frames / fps, 3 + LG.ins.filter((x) => x === '-i').length);
   const graph = [
     `[0:v]${shift}[bg]`, `[1:v]fps=${fps},${shift}[w0]`, ...TG.g, ...g, `[2:v]${shift}[ov]`,
-    ...winPlace(W, wout), ...LG.g, `[${LG.out}][ov]overlay=0:0,setpts=PTS-STARTPTS,format=nv12[v]`,
+    ...winPlace(W, wout), ...LG.g, `[${LG.out}][ov]overlay=0:0,setpts=PTS-STARTPTS${draft() ? `,scale=${ev(scene.width / 2)}:${ev(scene.height / 2)}:flags=bicubic` : ''},format=nv12[v]`,
   ].join(';');
   return new Promise((ok, no) => {
     const p = spawn('ffmpeg', ['-y', '-v', 'error',
@@ -372,6 +373,7 @@ export async function renderScene(scenePath, outPath) {
         '-f', 'null', '-'], { encoding: 'utf8' });
       if (/YMAX=0(\.0+)?\s/.test(a.stderr + '\n')) {
         log('overlay empty, window fills the frame: picture copied from window.mkv');
+        FAST = true;
         return finish([`file '../${scene.body.window}'`], cache, outPath, ovDir, TARGET_I, TARGET_TP);
       }
     }
@@ -423,6 +425,7 @@ async function capture(need, ovDir, bundleDir) {
 }
 
 function outVideo() {
+  if (draft()) return FAST ? ['-vf', `scale=${ev(scene.width / 2)}:${ev(scene.height / 2)}:flags=bicubic`, ...VENC] : ['-c:v', 'copy'];
   const O = scene.output || {};
   const size = Array.isArray(O.size) && O.size.length === 2 && (O.size[0] !== scene.width || O.size[1] !== scene.height) ? O.size : null;
   const fps = O.fps && +O.fps !== scene.fps ? +O.fps : null;

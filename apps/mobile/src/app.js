@@ -273,7 +273,7 @@ $("p-stat").onclick = () => $("p-stat").classList.toggle("open");
 const RES = [[1080, "FHD 1080p"], [1440, "QHD 1440p"], [2160, "4K 2160p"]], SOFT = [[0, "보정 끔"], [1, "보정 약"], [2, "보정 강"]];
 $("p-dl").onclick = async () => { const p = projects.find(x => x.id === cur); if (!p) return;
   const loc = !!(p.look && p.renderSrc?.length), k4 = k4Of(p)?.asset;
-  if (!p.finalAsset && !loc) { if (!p.previewAsset) return toast("아직 렌더본이 없습니다"); return saveAsset({id: p.previewAsset, name: (p.title || "render") + "_preview.mp4"}); }
+  if (!p.finalAsset && !loc) { if (!p.previewAsset) return toast("아직 렌더본이 없습니다"); return askFinal(p); }
   if (!loc && (!k4 || PLAN !== "pro")) return saveAsset({id: p.finalAsset, name: (p.title || "render") + ".mp4"});
   if (rendering) return toast("렌더 중입니다 · 끝나면 저장됩니다");
   let last = 1080, soft = 1; try { last = +localStorage.getItem("ke-res") || 1080; soft = +(localStorage.getItem("ke-soft") ?? 1); } catch {}
@@ -285,7 +285,16 @@ $("p-dl").onclick = async () => { const p = projects.find(x => x.id === cur); if
   const nm = (p.title || "render") + (r === 1080 ? "" : "_" + r + "p") + ".mp4";
   if (r === 2160 && k4) return saveAsset({id: k4, name: (p.title || "render") + "_4k.mp4"});
   if (r === 1080 && p.finalAsset) return saveAsset({id: p.finalAsset, name: nm});
+  if (r === 1080 && p.previewAsset) return askFinal(p);
   toast(r + "p로 렌더한 뒤 저장합니다"); return renderOut(p, true, r, soft); };
+
+async function askFinal(p) {
+  const busy = ["queued", "working", "rendering"].includes(projS(p));
+  const ch = await sheet({title: "다운로드", text: busy ? "작업이 끝난 뒤 최종본을 만들 수 있습니다" : "최종본(1080p)은 세션이 렌더한 뒤 저장할 수 있습니다", seg: [busy ? [["pv", "미리보기 저장"]] : [["final", "최종본 렌더"], ["pv", "미리보기 저장"]]], val: [busy ? "pv" : "final"], ok: "확인"}); if (!ch) return;
+  if (ch[0] === "pv") return saveAsset({id: p.previewAsset, name: (p.title || "render") + "_preview.mp4"});
+  try { await request(p.id, "render", {}); toast("최종본을 렌더합니다 · 끝나면 다시 눌러 저장하세요"); }
+  catch (e) { toast("보내지 못했습니다: " + errText(e)); }
+}
 
 let lookFor = null;
 function applyLook(p) {
