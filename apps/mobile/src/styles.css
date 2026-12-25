@@ -606,3 +606,6 @@ header.top h1 small:empty{display:none}
 .pvw.pip>.pip-x svg{width:14px;height:14px}
 .pvw.pip.ctl .transport,.pvw.pip.ctl>.pip-x{opacity:1;pointer-events:auto}
 #st-hd-row .swt{flex:1;white-space:nowrap} #st-hd-row .hdn{display:flex;align-items:center;gap:6px;flex:none} #st-hd-row .hdn input{width:84px;padding:10px 12px;text-align:right} #st-hd-row .hdn i{font-style:normal;color:var(--dim)}
+.tobot{position:fixed;right:max(18px,calc(env(safe-area-inset-right,0px) + 18px));bottom:calc(env(safe-area-inset-bottom,0px) + 22px);width:48px;height:48px;padding:0;margin:0;border:0;border-radius:50%;background:var(--on);color:var(--on-ink,#ffffff);box-shadow:0 6px 20px rgb(0 0 0/.25);display:flex;align-items:center;justify-content:center;z-index:30}
+.tobot[hidden]{display:none}
+.tobot svg{width:22px;height:22px}

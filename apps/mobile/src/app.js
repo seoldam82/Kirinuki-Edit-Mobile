@@ -63,7 +63,7 @@ function route() {
   $("back").hidden = view === "home"; $("tabs").hidden = view === "home" || ["model", "theme", "lang", "sess"].includes(view);
   const tab = view === "hl" || view === "hd" ? "hl" : "edit";
   $("tabs").querySelectorAll("button").forEach(b => { if (b.dataset.go === tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }); $("back").dataset.up = UP[view] || "home"; $("crumb").textContent = CRUMB[view] || "";
-  scrollTo(0, 0);
+  scrollTo(0, 0); requestAnimationFrame(toBot);
   $("p-actions").hidden = !pid;
   if (pid !== cur) { cur = pid; draft = newDraft(); vMode = "render"; wFor = null; selNote = null; lookFor = null; $("p-prompt").value = ""; if (tool) setTool(null); lockStart = null; lockUi(); $("p-video").removeAttribute("src"); $("p-proxy").removeAttribute("src"); }
   render();
@@ -890,6 +890,10 @@ $("pvw").addEventListener("click", e => { const w = $("pvw"); if (!w.classList.c
   e.stopPropagation(); pipCtl(!w.classList.contains("ctl")); }, true);
 $("t-seek").addEventListener("input", () => { if ($("pvw").classList.contains("pip")) pipCtl(true); });
 addEventListener("scroll", () => requestAnimationFrame(pipCheck), {capture: true, passive: true});
+const toBot = () => { const b = $("h-tobot"), d = document.documentElement; b.hidden = $("v-hl").hidden || d.scrollHeight - innerHeight - scrollY < 120; };
+addEventListener("scroll", () => requestAnimationFrame(toBot), {passive: true}); addEventListener("resize", () => requestAnimationFrame(toBot));
+new ResizeObserver(() => requestAnimationFrame(toBot)).observe(document.body);
+$("h-tobot").onclick = () => scrollTo({top: document.documentElement.scrollHeight, behavior: "smooth"});
 addEventListener("resize", () => requestAnimationFrame(pipCheck));
 $("pip-x").onclick = e => { e.stopPropagation(); pipShut = true; pipCheck(); };
 $("p-itabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; pTab = b.dataset.t;
@@ -2804,7 +2808,7 @@ function hDraw() {
         if (v.dur != null) th.append(el("i", null, hms(v.dur).replace(/^00:/, "")));
         if (on) th.append(el("i", "ok", hPicks.length > 1 ? String(pi + 1) : "선택"));
         b.append(th, el("b", null, v.title || `다시보기 ${v.no}`), el("span", null, v.date || ""));
-        b.onclick = () => { const k = hPicks.findIndex(x => x.no === String(v.no)); hPick = null; if (k >= 0) { hPicks.splice(k, 1); hDraw(); return; } hPicks.push({platform: S.platform, no: String(v.no), title: v.title || "", dur: v.dur, thumb: typeof v.thumb === "string" && v.thumb.startsWith("data:image/") && v.thumb.length < 30000 ? v.thumb : null}); hDraw(); if (hPicks.length > 1) return; requestAnimationFrame(() => scrollTo({top: document.documentElement.scrollHeight, behavior: "smooth"}));  }; box.append(b); } } }
+        b.onclick = () => { const k = hPicks.findIndex(x => x.no === String(v.no)); hPick = null; if (k >= 0) { hPicks.splice(k, 1); hDraw(); return; } hPicks.push({platform: S.platform, no: String(v.no), title: v.title || "", dur: v.dur, thumb: typeof v.thumb === "string" && v.thumb.startsWith("data:image/") && v.thumb.length < 30000 ? v.thumb : null}); hDraw(); }; box.append(b); } } }
   const pks = hMode === "nick" ? (hPicks.length ? hPicks : hPick ? [hPick] : []) : []; $("h-picked").hidden = !pks.length;
   if (pks.length) $("h-picked-t").textContent = pks.length === 1 ? `${PLAT[pks[0].platform]} · ${pks[0].title || pks[0].no}` : `${pks.length}개 · ` + pks.map(x => x.title || x.no).join(", ");
   $("h-go").textContent = pks.length > 1 ? `${pks.length}개 추출 시작` : "추출 시작";
