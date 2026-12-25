@@ -208,8 +208,7 @@ function renderProj() { paintPCollab();
   $("p-text").textContent = projLive(p)?.text || p.statusText || ""; $("p-time").textContent = ago(p.updatedAt);
   const v = $("p-video"), want = p.previewAsset ? blob(p.previewAsset) : "";
   if (want && v.getAttribute("src") !== want) { v.src = want; if (p.posterAsset) v.poster = blob(p.posterAsset); }
-  $("p-dl").disabled = rendering || !(p.finalAsset || p.previewAsset || (p.look && p.renderSrc?.length));
-  lookFont(p);
+  $("p-dl").disabled = !(p.finalAsset || p.previewAsset);
   showStage(p);
   renderNotes(p); renderWords(p); renderLines(p); renderCapFb(p); renderPresetTab(p);
   const busy = ["working", "rendering", "uploading", "queued"].includes(projSt(p));
@@ -266,50 +265,30 @@ $("p-4k").onclick = async () => { const p = p0(); if (!p || PLAN !== "pro") retu
   } catch (e) { toast("보내지 못했습니다: " + errText(e)); }
 };
 $("p-stat").onclick = () => $("p-stat").classList.toggle("open");
-const RES = [[1080, "FHD 1080p"], [1440, "QHD 1440p"], [2160, "4K 2160p"]], SOFT = [[0, "보정 끔"], [1, "보정 약"], [2, "보정 강"]];
 $("p-dl").onclick = async () => { const p = projects.find(x => x.id === cur); if (!p) return;
-  const loc = !!(p.look && p.renderSrc?.length), k4 = k4Of(p)?.asset;
-  if (!p.finalAsset && !loc) { if (!p.previewAsset) return toast("아직 렌더본이 없습니다"); return askFinal(p); }
-  if (!loc && (!k4 || PLAN !== "pro")) return saveAsset({id: p.finalAsset, name: (p.title || "render") + ".mp4"});
-  if (rendering) return toast("렌더 중입니다 · 끝나면 저장됩니다");
-  let last = 1080, soft = 1; try { last = +localStorage.getItem("ke-res") || 1080; soft = +(localStorage.getItem("ke-soft") ?? 1); } catch {}
-  const opts = (loc ? RES : RES.filter(([r]) => r === 1080 || r === 2160)).filter(([r]) => r < 2160 || PLAN === "pro");
-  if (!opts.some(([r]) => r === last)) last = 1080;
-  const ch = await sheet({title: "다운로드", text: k4 ? "4K는 AI 업스케일본을 저장합니다" : "", seg: loc ? [opts, SOFT] : [opts], val: [last, soft], ok: "저장"}); if (!ch) return;
-  const r = ch[0]; soft = loc ? ch[1] : 0;
-  try { localStorage.setItem("ke-res", r); if (loc) localStorage.setItem("ke-soft", soft); } catch {}
-  const nm = (p.title || "render") + (r === 1080 ? "" : "_" + r + "p") + ".mp4";
-  if (r === 2160 && k4) return saveAsset({id: k4, name: (p.title || "render") + "_4k.mp4"});
-  if (r === 1080 && p.finalAsset) return saveAsset({id: p.finalAsset, name: nm});
-  if (r === 1080 && p.previewAsset) return askFinal(p);
-  toast(r + "p로 렌더한 뒤 저장합니다"); return renderOut(p, true, r, soft); };
+  const k4 = k4Of(p)?.asset, nm = (p.title || "render") + ".mp4";
+  if (!p.finalAsset) { if (!p.previewAsset) return toast("아직 렌더본이 없습니다"); return askFinal(p); }
+  if (!k4 || PLAN !== "pro") return saveAsset({id: p.finalAsset, name: nm});
+  const ch = await sheet({title: "다운로드", text: "4K는 AI 업스케일본을 저장합니다", seg: [[[1080, "FHD 1080p"], [2160, "4K 2160p"]]], val: [1080], ok: "저장"}); if (!ch) return;
+  if (ch[0] === 2160) return saveAsset({id: k4, name: (p.title || "render") + "_4k.mp4"});
+  saveAsset({id: p.finalAsset, name: nm}); };
 
+function hasDraft() {
+  const x = collect();
+  return !!(x.prompt || x.notes.length || x.capEdits.length || x.capSplits || x.capMerges || x.capNotes || x.chatEdits || x.preset || x.collab);
+}
+async function finalReq(p) {
+  if (["queued", "working", "rendering", "uploading"].includes(projS(p))) return toast("작업이 끝난 뒤 최종본을 만들 수 있습니다");
+  if (hasDraft() && !await sheet({title: "보내지 않은 수정", text: "최종본은 마지막 편집본으로 렌더됩니다. 지금 고친 내용을 넣으려면 먼저 AI 재편집을 보내세요.", ok: "그대로 렌더"})) return;
+  try { await request(p.id, "render", {}); toast("최종본을 렌더합니다 · 끝나면 다운로드로 저장하세요"); }
+  catch (e) { toast("보내지 못했습니다: " + errText(e)); }
+}
 async function askFinal(p) {
   const busy = ["queued", "working", "rendering"].includes(projS(p));
   const ch = await sheet({title: "다운로드", text: busy ? "작업이 끝난 뒤 최종본을 만들 수 있습니다" : "최종본(1080p)은 세션이 렌더한 뒤 저장할 수 있습니다", seg: [busy ? [["pv", "미리보기 저장"]] : [["final", "최종본 렌더"], ["pv", "미리보기 저장"]]], val: [busy ? "pv" : "final"], ok: "확인"}); if (!ch) return;
   if (ch[0] === "pv") return saveAsset({id: p.previewAsset, name: (p.title || "render") + "_preview.mp4"});
-  try { await request(p.id, "render", {}); toast("최종본을 렌더합니다 · 끝나면 다시 눌러 저장하세요"); }
-  catch (e) { toast("보내지 못했습니다: " + errText(e)); }
+  return finalReq(p);
 }
-
-function lookFont(p) {
-  const L = p.look;
-  if (L?.font && !document.getElementById("look-font")) {
-    const st = el("style"); st.id = "look-font"; st.textContent = `@font-face{font-family:"LookCap";src:url(${blob(L.font)}) format("woff");font-display:block}`; document.head.append(st);
-  }
-}
-let capMetric = null;
-function fontMetric() {
-  if (capMetric) return capMetric;
-  const c = document.createElement("canvas").getContext("2d"); c.font = '100px "LookCap"';
-  const m = c.measureText("Hg가"), a = m.fontBoundingBoxAscent || 80, d = m.fontBoundingBoxDescent || 20, r = {le: 100 / (a + d), asc: a / (a + d)};
-  if (document.fonts?.check?.('100px "LookCap"')) capMetric = r;
-  return r;
-}
-const mixW = (c, f) => "#" + [1, 3, 5].map(i => { const v = parseInt(c.substr(i, 2), 16); return Math.round(v + (255 - v) * f).toString(16).padStart(2, "0"); }).join("");
-const capColor = (L, k, spk) => L.speakerColors?.[spk] || k.color || "#FFFFFF";
-const stopsOf = (k, base, stops) => stops.map(([o, c]) => [o, c === "$color" ? base : c === "$light" ? mixW(base, k.light ?? 0.55) : c]);
-document.fonts?.addEventListener?.("loadingdone", () => { capMetric = null; });
 
 const LKMARK = /«(.+?)\|([A-Za-z]+)»/g;
 const lkStrip = t => String(t).replace(LKMARK, "$1");
@@ -474,37 +453,6 @@ function lineType(p, ln) {
   if ((sp && main && sp !== main) || kind === "speaker") return {type: "speaker", kind: "speaker"};
   if (sitKinds(L, "etc").some(x => x.kind === kind)) return {type: "etc", kind};
   return {type: "speaker", kind: kind === "speaker" ? L.defaultKind : kind};
-}
-function lkPic(g, L, o, t) {
-  const im = lkImg(o.asset); if (!im) return;
-  const w = o.w * (o.pop === false ? 1 : Math.min(1, 0.7 + 0.3 * Math.max(0, t - o.s) / (L.imagePop || 0.14))), h = w * im.naturalHeight / im.naturalWidth;
-  const tl = o.anchor === "topleft", x = tl ? o.x : o.x - w / 2, y = tl ? o.y : o.y - h / 2, b = o.border || 0;
-  if (b) { g.fillStyle = "#fff"; g.fillRect(x - b, y - b, w + 2 * b, h + 2 * b); }
-  g.drawImage(im, x, y, w, h);
-}
-function lkCapAt(p, t) {
-  const L = p.look, ln = shownLines(p).find(l => t >= l.s && t < l.e); if (!ln) return null;
-  const id = ln.id.startsWith("L") ? ln.id.slice(1) : null, ex = (id && L.lines?.[id]) || {}, ty = lineType(p, ln);
-  if (ty.type === "chat") return null;
-  const main = p.mainSpeaker || "", sp0 = draft.spk[ln.id] ?? ln.spk ?? "", txt = draft.caps[ln.id] ?? ln.text;
-  const don = ty.type === "donation", sp = don ? (sp0 && sp0 !== main ? sp0 : "후원") : sp0;
-  const pre = don ? (sp === (ln.spk ?? "") && ex.pre && !draft.kind[ln.id] ? ex.pre : `«${sp}|sky» | `) : "";
-  const kind = don ? (L.kinds.speaker ? "speaker" : L.defaultKind) : ty.kind;
-  const same = !draft.kind[ln.id];
-  return {text: pre + txt, kind: L.kinds[kind] ? kind : L.defaultKind, s: ln.s, e: ln.e, spk: sp, color: ty.type === "speaker" ? L.speakerColors?.[main] || ex.color : undefined, anim: ln.added || !same ? undefined : ex.anim};
-}
-function lkChatsAt(p, t) {
-  const L = p.look; if (!L.chat) return [];
-  const ls = shownLines(p), by = id => ls.find(l => l.id === "L" + id);
-  const own = ls.filter(l => t >= l.s && t < l.e && CARD(lineType(p, l).type)).map(l => ({lines: [draft.caps[l.id] ?? l.text], s: l.s, e: l.e, look: lineType(p, l).kind || undefined, ...(lineType(p, l).type === "donation" ? {kind: "donation"} : {})}));
-  return [...(L.chats || []).map((c0, i) => { const ck = draft.chatKind?.[i]; if (ck && !CARD(ck.type)) return null; const c = ck ? {...c0, look: ck.kind || undefined, kind: ck.type === "donation" ? "donation" : undefined} : c0; const a = c.from == null ? null : by(c.from), s = a ? a.s : c.s; if (s == null) return null; const b = c.to == null ? null : by(c.to);
-    const e = b && b.s > s ? b.s : c.e != null ? c.e : a ? a.e : s; return t >= s && t < e ? {...c, lines: draft.chats?.[i] ?? c.lines, s, e} : null; }).filter(Boolean), ...own];
-}
-function lkPaint(g, p, t) {
-  const L = p.look; lkFonts(L);
-  for (const o of L.images || []) if (t >= o.s && t < o.e) lkPic(g, L, o, t);
-  for (const o of lkChatsAt(p, t)) lkChat(g, L, o, t);
-  lkCap(g, L, lkCapAt(p, t), t);
 }
 const fromOut = (R, o) => { let acc = 0; for (const [a, b] of R) { if (o <= acc + (b - a)) return a + o - acc; acc += b - a; } return R.length ? R[R.length - 1][1] : 0; };
 const plen = R => R.reduce((t, [a, b]) => t + b - a, 0);
@@ -1618,170 +1566,15 @@ $("p-reedit").onclick = async () => {
   finally { $("p-up").hidden = true; b.disabled = false; render(); }
 };
 $("p-media").onchange = () => showFiles("p-media", "p-media-list");
-const MUXER = "https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.5/build/mp4-muxer.js";
-function loadScript(u) { return new Promise((ok, no) => { if (window.Mp4Muxer) return ok(); const s = el("script"); s.src = u; s.onload = ok; s.onerror = () => no(new Error("라이브러리를 불러오지 못했습니다")); document.head.append(s); }); }
-async function loadImg(u) {
-  const r = await fetch(u).catch(() => null); if (!r || !r.ok) throw new Error("배경 이미지를 불러오지 못했습니다");
-  const o = URL.createObjectURL(await r.blob());
-  return new Promise((ok, no) => { const i = new Image(); i.onload = () => { URL.revokeObjectURL(o); ok(i); }; i.onerror = () => { URL.revokeObjectURL(o); no(new Error("배경 이미지를 불러오지 못했습니다")); }; i.src = o; });
-}
-async function firstSupported(E, list) { for (const c of list) { try { if ((await E.isConfigSupported(c)).supported) return c; } catch {} } return null; }
-function capAt(p, t) {
-  const L = shownLines(p).find(l => t >= l.s && t < l.e); if (!L) return null;
-  const sp = draft.spk[L.id] ?? L.spk ?? "", other = sp && p.mainSpeaker && sp !== p.mainSpeaker && !p.look?.speakerColors;
-  return {spk: sp, text: (other ? sp + " | " : "") + (draft.caps[L.id] ?? L.text), kind: other ? "speaker" : L.added ? null : L.kind === "speaker" ? "line" : L.kind};
-}
-function drawCapCanvas(g, L, W, H, cap) {
-  if (!cap || !cap.text) return;
-  const k = L.kinds?.[cap.kind] || L.kinds?.[L.kindMap?.[cap.kind]] || L.kinds?.[L.defaultKind] || Object.values(L.kinds || {})[0];
-  const {le, asc} = fontMetric(), txt = cap.text;
-  g.font = `${k.size * W * le}px "LookCap"`;
-  const w = g.measureText(txt).width, maxW = (L.maxW || 0.926) * W;
-  const size = (w > maxW ? k.size * maxW / w : k.size) * W, y = L.capY * H + size * (asc - 0.5);
-  g.font = `${size * le}px "LookCap"`; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.lineJoin = "round"; g.lineCap = "round";
-  if (k.box) { const pad = k.box[0] * W, bw = Math.min(w > maxW ? maxW : w, W) + 2 * pad; g.fillStyle = k.box[1]; g.fillRect(W / 2 - bw / 2, L.capY * H - size / 2 - pad * 0.4, bw, size + pad * 0.8); }
-  if (k.layers) {
-    const base = capColor(L, k, cap.spk);
-    for (const l of k.layers) {
-      if (l.stroke) { g.strokeStyle = l.stroke[1]; g.lineWidth = 2 * l.stroke[0] * W; g.strokeText(txt, W / 2, y); continue; }
-      const cy = L.capY * H, gr = g.createLinearGradient(0, cy + l.grad[0] * size, 0, cy + l.grad[1] * size);
-      for (const [o, c] of stopsOf(k, base, l.grad[2])) gr.addColorStop(o, c);
-      g.fillStyle = gr; g.fillText(txt, W / 2, y);
-    }
-    return;
-  }
-  const ow = k.stroke ? k.stroke[0] * W * 2 : 0;
-  if (k.shadow) { const d = k.shadow[0] * W; g.fillStyle = g.strokeStyle = k.shadow[1]; g.fillText(txt, W / 2 + d, y + d); if (ow) { g.lineWidth = ow; g.strokeText(txt, W / 2 + d, y + d); } }
-  if (ow) { g.strokeStyle = k.stroke[1]; g.lineWidth = ow; g.strokeText(txt, W / 2, y); }
-  g.fillStyle = k.fill; g.fillText(txt, W / 2, y);
-}
-function stretch(chs, speed) {
-  if (Math.abs(speed - 1) < 1e-3) return chs;
-  const N = 2048, Hs = 1024, D = 384, n = chs[0].length, outLen = Math.floor(n / speed);
-  const m = new Float32Array(n); for (const ch of chs) for (let i = 0; i < n; i++) m[i] += ch[i];
-  const win = new Float32Array(N); for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
-  const out = chs.map(() => new Float32Array(outLen + N));
-  const corr = (x, y, step) => { let s = 0; for (let i = 0; i < Hs; i += step) s += m[x + i] * m[y + i]; return s; };
-  let prev = 0;
-  for (let k = 0; k * Hs < outLen; k++) {
-    const target = Math.min(Math.round(k * Hs * speed), n - N - D - 1);
-    if (target < 0) break;
-    let best = target;
-    if (k > 0) {
-      const nat = Math.min(prev + Hs, n - Hs - 1); let bc = -Infinity;
-      for (let d = -D; d <= D; d += 4) { const x = target + d; if (x < 0) continue; const c = corr(nat, x, 4); if (c > bc) { bc = c; best = x; } }
-      const c0 = best; for (let d = -3; d <= 3; d++) { const x = c0 + d; if (x < 0) continue; const c = corr(nat, x, 1); if (c > bc) { bc = c; best = x; } }
-    }
-    for (let c = 0; c < chs.length; c++) { const src = chs[c], dst = out[c], o = k * Hs; for (let i = 0; i < N && best + i < n; i++) dst[o + i] += src[best + i] * win[i]; }
-    prev = best;
-  }
-  return out.map(x => x.subarray(0, outLen));
-}
-function fixedGain(chs, sr) {
-  const n = chs[0].length, B = Math.round(sr * 0.4), S = Math.round(sr * 0.1), ms = []; let peak = 1e-9;
-  for (const ch of chs) for (let i = 0; i < n; i++) { const a = Math.abs(ch[i]); if (a > peak) peak = a; }
-  for (let i = 0; i + B <= n; i += S) { let s = 0; for (const ch of chs) for (let j = i; j < i + B; j++) s += ch[j] * ch[j]; ms.push(s / B); }
-  const lk = x => -0.691 + 10 * Math.log10(x + 1e-12);
-  let g = ms.filter(x => lk(x) > -70); if (!g.length) return 1;
-  const rel = lk(g.reduce((a, b) => a + b, 0) / g.length) - 10; g = g.filter(x => lk(x) > rel);
-  const L = lk(g.reduce((a, b) => a + b, 0) / g.length), db = Math.min(-16 - L, -1.5 - 20 * Math.log10(peak));
-  return Math.pow(10, db / 20);
-}
-async function localRender(p, prog, res = 0, soft = 0) {
-  const L = p.look; if (!L || !p.renderSrc?.length) throw new Error("이 프로젝트는 폰 렌더 준비가 안 됐습니다");
-  if (!window.VideoEncoder || !window.AudioEncoder || !HTMLVideoElement.prototype.requestVideoFrameCallback) throw new Error("이 브라우저는 렌더를 지원하지 않습니다. 최신 Chrome에서 열어 주세요");
-  const R = planOf(p); if (!R.length) throw new Error("남은 구간이 없습니다");
-  const speed = p.speed || 1, trans = p.trans || 0, [W0, H0] = L.canvas || [1080, 1920], kz = res ? res / Math.min(W0, H0) : 1;
-  const W = Math.round(W0 * kz / 2) * 2, H = Math.round(H0 * kz / 2) * 2, mb = Math.ceil(W / 16) * Math.ceil(H / 16);
-  const lv = mb > 22080 ? ["33", "34"] : mb > 8192 ? ["32", "33"] : ["28", "32"];
-  prog(0, "준비"); await loadScript(MUXER);
-  try { await document.fonts.load('100px "LookCap"'); } catch {} capMetric = null;
-  if (L.v === 2) { lkFonts(L); await Promise.all(Object.keys(L.fonts || {}).map(k => document.fonts.load(`100px "LK_${k}"`).catch(() => {}))); lkMet = {};
-    if (L.chat?.icon?.asset) { lkImg(L.chat.icon.asset); for (let n = 0; n < 50 && !lkImg(L.chat.icon.asset); n++) await new Promise(ok => setTimeout(ok, 100)); } }
-  const parts = []; for (const id of p.renderSrc) parts.push(await (await fetch(blob(id))).blob());
-  const src = new Blob(parts, {type: "video/mp4"}), url = URL.createObjectURL(src);
-  const fimg = await loadImg(blob(L.frameHi || L.frame));
-  prog(0.02, "소리");
-  const ab = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(await src.arrayBuffer());
-  const sr = ab.sampleRate, ins = [0, 1].map(c => ab.getChannelData(Math.min(c, ab.numberOfChannels - 1)));
-  const segs = R.map(([a, b]) => [Math.round(a * sr), Math.min(Math.round(b * sr), ab.length)]).filter(([a, b]) => b > a);
-  const tot = segs.reduce((t, [a, b]) => t + b - a, 0), F = Math.round(sr * 0.075);
-  let chs = ins.map(() => new Float32Array(tot));
-  segs.forEach(([a, b], i) => { const at = segs.slice(0, i).reduce((t, [x, y]) => t + y - x, 0), len = b - a;
-    ins.forEach((ch, c) => { const d = chs[c]; d.set(ch.subarray(a, b), at);
-      for (let j = 0; j < Math.min(F, len); j++) { const f = j / F; if (i > 0) d[at + j] *= f; if (i < segs.length - 1) d[at + len - 1 - j] *= f; } }); });
-  chs = stretch(chs, speed);
-  const gain = fixedGain(chs, sr); for (const ch of chs) for (let i = 0; i < ch.length; i++) ch[i] *= gain;
-  const ac = await firstSupported(AudioEncoder, [{codec: "mp4a.40.2", sampleRate: sr, numberOfChannels: 2, bitrate: 160000}, {codec: "opus", sampleRate: sr, numberOfChannels: 2, bitrate: 128000}]);
-  if (!ac) throw new Error("소리 인코더가 없습니다");
-  const vc = await firstSupported(VideoEncoder, [...lv.map(l => "avc1.6400" + l), ...lv.map(l => "avc1.4d00" + l), "avc1.4200" + lv[0]].map(codec => ({codec, width: W, height: H, bitrate: Math.round(8e6 * Math.max(1, kz * kz * 0.9)), framerate: 30, avc: {format: "avc"}})));
-  if (!vc) throw new Error("영상 인코더가 없습니다 (H.264 " + W + "x" + H + ")");
-  const muxer = new Mp4Muxer.Muxer({target: new Mp4Muxer.ArrayBufferTarget(), fastStart: "in-memory", firstTimestampBehavior: "offset",
-    video: {codec: "avc", width: W, height: H}, audio: {codec: ac.codec === "opus" ? "opus" : "aac", numberOfChannels: 2, sampleRate: sr}});
-  let err = null;
-  const aenc = new AudioEncoder({output: (c, m) => muxer.addAudioChunk(c, m), error: e => err = e}); aenc.configure(ac);
-  for (let i = 0; i < chs[0].length; i += 1024) { const nf = Math.min(1024, chs[0].length - i), data = new Float32Array(nf * 2);
-    data.set(chs[0].subarray(i, i + nf), 0); data.set(chs[1].subarray(i, i + nf), nf);
-    const ad = new AudioData({format: "f32-planar", sampleRate: sr, numberOfFrames: nf, numberOfChannels: 2, timestamp: Math.round(i / sr * 1e6), data}); aenc.encode(ad); ad.close(); }
-  await aenc.flush(); if (err) throw err;
-  const venc = new VideoEncoder({output: (c, m) => muxer.addVideoChunk(c, m), error: e => err = e}); venc.configure(vc);
-  const v = el("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = url;
-  Object.assign(v.style, {position: "fixed", left: "0", bottom: "0", width: "120px", opacity: "0.01", pointerEvents: "none", zIndex: "-1"}); document.body.append(v);
-  const cv = el("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d"); g.imageSmoothingQuality = "high";
-  const [fx, fy, fw, fh] = L.win, wx = fx * W, wy = fy * H, ww = fw * W, wh = fh * H, pos = [[wx, wy], ...(L.rep || []).map(([a, b]) => [a * W, b * H])];
-  try {
-    await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error("원본 영상을 열지 못했습니다")); });
-    const vw = v.videoWidth, vh = v.videoHeight, sc = Math.max(ww / vw, wh / vh), sw = ww / sc, sh = wh / sc, sx = (vw - sw) / 2, sy = (vh - sh) / 2, bl = soft ? `blur(${((soft === 2 ? 0.8 : 0.45) * sc).toFixed(2)}px)` : "";
-    const total = plen(R) / speed; let acc = 0, lastO = -1, nf = 0, snap = null;
-    for (let i = 0; i < R.length; i++) {
-      const [a, b] = R[i], o0 = acc / speed;
-      v.currentTime = a; await new Promise(ok => v.addEventListener("seeked", ok, {once: true}));
-      const draw = t => {
-        const o = (acc + Math.max(0, t - a)) / speed; if (o - lastO < 1 / 30 - 0.004) return; lastO = o;
-        g.drawImage(fimg, 0, 0, W, H);
-        for (const [px, py] of pos) { if (bl) g.filter = bl; g.drawImage(v, sx, sy, sw, sh, px, py, ww, wh); g.filter = "none";
-          if (snap && o - o0 < trans) { g.globalAlpha = 1 - (o - o0) / trans; g.drawImage(snap, px, py, ww, wh); g.globalAlpha = 1; } }
-        if (L.v === 2) { g.save(); g.scale(W / W0, H / H0); lkPaint(g, p, t); g.restore(); } else drawCapCanvas(g, L, W, H, capAt(p, t));
-        if (venc.encodeQueueSize > 24) return;
-        const f = new VideoFrame(cv, {timestamp: Math.round(o * 1e6), duration: Math.round(1e6 / 30)}); venc.encode(f, {keyFrame: nf % 60 === 0}); f.close(); nf++;
-        prog(0.05 + 0.9 * o / total, "화면");
-      };
-      draw(v.currentTime);
-      await new Promise((ok, no) => {
-        let done = false; const end = () => { if (!done) { done = true; v.pause(); ok(); } };
-        const cb = (now, meta) => { if (done) return; const t = meta.mediaTime; if (t >= b - 0.001) return end(); draw(t); v.requestVideoFrameCallback(cb); };
-        v.onended = end; v.requestVideoFrameCallback(cb); v.play().catch(no);
-      });
-      if (err) throw err;
-      if (trans) { snap?.close?.(); snap = await createImageBitmap(cv, wx, wy, ww, wh); }
-      acc += b - a;
-    }
-    await venc.flush(); if (err) throw err;
-  } finally { v.remove(); URL.revokeObjectURL(url); }
-  prog(0.98, "저장 준비"); muxer.finalize();
-  const out = new Blob([muxer.target.buffer], {type: "video/mp4"});
-  return {blob: out, dur: plen(R) / speed};
-}
 async function saveBlob(data, filename) {
   if (!P.canSave) return toast("이 화면에서는 저장할 수 없습니다. Chrome에서 열어 주세요");
   try { await P.save(filename, data); toast("저장했습니다"); }
   catch (e) { const c = e && e.code; toast(c === "declined" ? "취소했습니다" : "저장하지 못했습니다: " + (c || e.message)); }
 }
-let rendering = false;
-async function renderOut(p, direct, res = 0, soft = 0) {
-  if (!p || rendering) return;
-  if (p.finalAsset && !res) return saveAsset({id: p.finalAsset, name: (p.title || "render") + ".mp4"});
-  const nm = (p.title || "render") + (res && res !== 1080 ? "_" + res + "p" : "") + ".mp4";
-  const btn = $("p-render"), dl = $("p-dl"), lab = btn.textContent; rendering = true; btn.disabled = true; dl.disabled = true;
-  try {
-    const out = await localRender(p, (f, what) => btn.textContent = `${what} ${Math.round(f * 100)}%`, res, soft);
-    btn.textContent = lab;
-    if (direct) await saveBlob(out.blob, nm);
-    else if (await sheet({title: "렌더 완료", text: `${fmt(out.dur)} · ${(out.blob.size / MiB).toFixed(1)} MB`, ok: "저장"})) await saveBlob(out.blob, nm);
-  } catch (e) { console.error(e); toast("렌더하지 못했습니다: " + (e.message || e)); }
-  finally { rendering = false; btn.textContent = lab; btn.disabled = false; dl.disabled = !(p.finalAsset || p.previewAsset || p.renderSrc?.length); }
-}
-$("p-render").onclick = () => renderOut(projects.find(x => x.id === cur), false);
+$("p-render").onclick = () => { const p = projects.find(x => x.id === cur); if (!p) return;
+  if (p.finalAsset) return saveAsset({id: p.finalAsset, name: (p.title || "render") + ".mp4"});
+  if (!p.previewAsset) return toast("아직 렌더본이 없습니다");
+  finalReq(p); };
 
 let hlSrc = null;
 function paintHlSrc() {
@@ -2071,8 +1864,7 @@ async function delOut(x, btn) {
   const p = projects.find(d => d.id === x.pid); if (!p) return toast("프로젝트를 찾지 못했습니다");
   if (!assets) return toast("이 화면에서는 지울 수 없습니다");
   const u = p.up4k, busy = u && ["queued", "working"].includes(u.state);
-  if (x.base === "렌더본" && (rendering && cur === p.id || busy && u.from === p.finalAsset)) return toast("이 렌더본으로 작업 중입니다 · 끝난 뒤 지워 주세요");
-  if (x.base === "미리보기" && rendering && cur === p.id) return toast("렌더 중입니다 · 끝난 뒤 지워 주세요");
+  if (x.base === "렌더본" && (busy && u.from === p.finalAsset)) return toast("이 렌더본으로 작업 중입니다 · 끝난 뒤 지워 주세요");
   const what = x.base === "이전 4K 영상" ? "4K 영상" : x.base;
   const ok = await sheet({title: `${what} 삭제`, text: `'${p.title || "제목 없음"}'의 ${what}을 저장소에서 지웁니다 (${fmtB(x.size)}). 휴대폰에 보관했는지 먼저 확인해 주세요. 되돌릴 수 없습니다.` + (x.base === "렌더본" ? " 렌더본이 없으면 4K를 새로 만들 수 없습니다." : x.base === "미리보기" ? " 앱에서 영상을 틀거나 피드백을 그릴 수 없게 됩니다." : ""), ok: "삭제"});
   if (!ok) return;

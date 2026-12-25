@@ -136,7 +136,7 @@ had 0-0.05 s of room. Order: `tools/force_align.py <ep>` -> **`python tools/spee
 extended to where the voice stops, starts moved to the onset; aligned times kept in `al`) -> the caption script ->
 **`python tools/speech_snap.py <ep>`** (moves every cut edge out of speech: start = onset - 0.12, end = voice end + 0.18,
 or the quietest point of a short gap; clamps captions to their pieces). Edges never walk into a dropped word (a word whose middle is outside every piece), and a removed span of at most 1.5 s that holds at least 0.2 s of voice but no dropped word is put back (untranscribed speech: one project lost 0.45 s of voice between two pieces that way). It must print `cuts still inside voice: 0`;
-otherwise look at those spots before the preview. `--check` only reports. The phone preview and phone render read the
+otherwise look at those spots before the preview. `--check` only reports. The phone word list reads the
 word times, so the word step is what fixes them.
 **Caption times come from speech runs**, not the forced alignment alone, on game / music sources: the alignment put
 words in silence (hl01: 벗겨줘, 했잖아) - snap each line to the full-band runs, end ~0.15 s after the run.
@@ -147,7 +147,7 @@ the user who each group is when the game's own subtitle labels do not settle it.
 streamer's avatar (usually a bottom corner of the capture) gets its own keep pieces with their own `crop` on the
 streamer's own lines (reactions, questions); the game view stays on the game's lines. Switch only at caption starts
 (one line = one scene), keep the avatar crop at the window aspect and above the taskbar. hl01: 4 avatar spans, 10 of
-34 s. The phone render uses one crop and does not show the switches (not built yet).
+34 s.
 
 
 ## Handling a request
@@ -207,9 +207,9 @@ streamer's own lines (reactions, questions); the game view stays on the game's l
    SSIM 0.96 against the full build scaled down). That file is the preview: no second encode. Re-encode with `-crf 30`
    only if it is over 20 MiB. Poster jpg from it. Upload -> `previewAsset`, `posterAsset`, `captions`, `capsAt` = now,
    `status: preview`.
-   **No proxy (2026-12-25):** the page no longer has the 수정본 view, so do not make or upload `proxyAsset` (the 540-wide
-   window crop of the whole source). `look` (mobile_look.py) is still written: the caption type tiles and the phone render
-   read it.
+   **No phone-side video (2026-12-25):** the page no longer has the 수정본 view or the phone render (its 렌더 button and
+   download send a `render` request, step 7), so do not make or upload `proxyAsset`, `renderSrc` or `look.frameHi`.
+   `look` (mobile_look.py) is still written: the caption type tiles in the page read it.
    **new and reedit runs no longer make the 1080 final.** When the project has a `finalAsset` from an earlier round,
    set it to null in the same update (the old file is then unnamed and swept; it no longer matches the edit). The page's
    download button sends a `render` request when there is no `finalAsset` (step 7). Draft pieces have their own cache
@@ -250,7 +250,7 @@ streamer's own lines (reactions, questions); the game view stays on the game's l
    has stage-2 even-spread times (consecutive words touching, e.g. 26.45 / 26.61 / 26.78 / 26.94) that sit up to 0.9 s
    off the voice; its keep cut "낫겠다" before the last syllable and showed a line 0.9 s early. speech_snap also grows a
    piece to cover the whole of every kept word (`k` 1 in mobile_words.json) so an old keep cannot clip a re-aligned word.
-7. render (the page's download button when there is no `finalAsset`): restore the work pack, `shortsmith build
+7. render (the page's 렌더 button, or its download button when there is no `finalAsset`): restore the work pack, `shortsmith build
    edit/<ep>` without `--draft` (1080, full frame rate, normal encode; nothing in the edit changes), upload the final as
    is with `kedb.py upload <final> --kind out` -> `finalAsset`, `finalAt` = now (ms). Keep `previewAsset`. Project `status: preview`,
    statusText "최종본 준비됨 · 다운로드할 수 있어요". If the final upload fails (507 quota), write the message as the
@@ -364,8 +364,7 @@ streamer's own lines (reactions, questions); the game view stays on the game's l
    `layout.window.repeat [{x, y}]` = copies at x 0 and 1280). Crop: 9:16 short -> x 0, y 49, w 1080, h 1822; landscape
    source -> the part to show at w / h 0.5926. The window is rendered once and overlaid at every position (render.mjs
    winPlace; preview Short.tsx draws muted WindowView copies), so effects and transitions show in all three and the sound
-   is one. Layer clips and window inserts cover only the middle panel. mobile_look.py writes `look.rep`; the phone render draws the window at each
-   position. db doc `presets/triptych-1080p` (artifact) lists it in the preset tab.
+   is one. Layer clips and window inserts cover only the middle panel. db doc `presets/triptych-1080p` (artifact) lists it in the preset tab.
 8b. upscale (2026-12-09, user = AI 4K upscaling, pro only): the project's 4K
    button (shown only for plan pro) writes a request `{pid, kind: "upscale", from: <finalAsset id>}` and
    `up4k {state: "queued", from, rid, at}` on the project; it does not touch the project `status`.
