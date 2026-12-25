@@ -358,7 +358,7 @@ streamer's own lines (reactions, questions); the game view stays on the game's l
    videos are used this way. Owner runs also copy each file to the public `situations/참고-NN.md` (next number, one flat
    folder) with a row in `situations/README.md` (inside the table, never below the pattern list) and commit it; the
    built-in set in the score server follows at its next build (private notes).
-   8b. Then update the integrated preset (CLAUDE.md "Integrated preset"): `tools/merge_presets.py` SOURCES / FACTS / WHY,
+   8b. Then update the integrated preset (`docs/integrated_preset_rules.md`): `tools/merge_presets.py` SOURCES / FACTS / WHY,
    rerun, one still, and the db doc `presets/gibon-shorts-all` (summary, previewAsset, updatedAt).
 8c. Triptych preset (2026-12-09, user): `presets/triptych-1080p` (extends gibon-shorts-all, canvas 1920x1080, window 640x1080 at x 640 with
    `layout.window.repeat [{x, y}]` = copies at x 0 and 1280). Crop: 9:16 short -> x 0, y 49, w 1080, h 1822; landscape
