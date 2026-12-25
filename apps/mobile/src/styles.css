@@ -88,14 +88,6 @@ textarea{min-height:110px;resize:vertical}
 .stage{position:relative;background:#000;border-radius:12px;overflow:hidden;align-self:center;height:min(56vh,(100vw - 32px)*16/9);aspect-ratio:9/16;max-width:100%;container-type:size;flex:none}
 .stage>video#p-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 .stage .noimg{position:absolute;inset:0;display:grid;place-items:center;color:#aaa;font-size:13px;padding:16px;text-align:center}
-.comp{position:absolute;inset:0}
-.comp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.comp .win{position:absolute;overflow:hidden;background:#000}
-.comp .win video{width:100%;height:100%;object-fit:cover;display:block}
-.comp .cap{position:absolute;left:3%;right:3%;transform:translateY(-50%);text-align:center;white-space:nowrap;line-height:1.15;paint-order:stroke fill;pointer-events:none}
-.comp .capsvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.comp .cap.hide{visibility:hidden}
-.comp .cap.plain{font:700 7cqw/1.2 var(--body);color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
 #draw{position:absolute;inset:0;touch-action:none;display:none;cursor:crosshair}
 .stage.drawing #draw{display:block}
 #fb-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -467,7 +459,6 @@ header.top h1 small:empty{display:none}
 .phead .iconbtn.k4{font-size:12px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
 .phead .iconbtn.k4.run{color:var(--on);animation:pulse 1s ease-in-out infinite alternate}
 .phead .iconbtn.k4.ok{background:var(--on);color:var(--on-ink)}
-.comp .win.rep canvas{width:100%;height:100%;display:block}
 .stage.wide{aspect-ratio:16/9;height:auto;width:100%}
 .shseg{display:grid;gap:8px}
 

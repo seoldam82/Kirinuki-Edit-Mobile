@@ -286,19 +286,12 @@
     </div>
     <div class="pstat" id="p-stat"><p id="p-text"></p><span id="p-time"></span></div>
     <div class="resume" id="p-resume" hidden><span>업로드가 멈췄습니다</span><button id="p-resume-b">이어 올리기</button><input type="file" id="p-resume-f" multiple hidden></div>
-    <div class="seg" id="p-vtab"><button data-v="render" aria-pressed="true">렌더본</button><button data-v="proxy" aria-pressed="false">수정본</button></div>
     <div class="pvw-ph" id="pvw-ph"></div>
     <div class="pvw" id="pvw">
     <button class="pip-x" id="pip-x" type="button" aria-label="작은 화면 닫기"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
     <div class="stage" id="stage">
       <video id="p-video" playsinline preload="metadata" hidden></video>
-      <div class="comp" id="comp" hidden>
-        <img id="c-frame" alt="">
-        <div class="win" id="c-win"><video id="p-proxy" playsinline preload="metadata"></video></div>
-        <svg id="cap-svg" class="capsvg" preserveAspectRatio="none"></svg><canvas id="cap-cv" class="capsvg" hidden></canvas><div class="cap plain" id="p-ov"></div>
-      </div>
       <div class="noimg" id="p-novideo">미리보기가 생기면 여기서 재생됩니다.</div>
-      <div class="badge" id="p-badge" hidden>수정본 · 렌더 전</div>
       <div class="badge lockb" id="p-lockb" hidden>고정</div>
       <svg id="fb-svg" viewBox="0 0 900 1600" preserveAspectRatio="none">
         <defs><marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#BD7259"/></marker></defs>

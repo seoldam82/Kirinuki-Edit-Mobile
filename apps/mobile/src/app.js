@@ -65,7 +65,7 @@ function route() {
   $("tabs").querySelectorAll("button").forEach(b => { if (b.dataset.go === tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }); $("back").dataset.up = UP[view] || "home"; $("crumb").textContent = CRUMB[view] || "";
   scrollTo(0, 0); requestAnimationFrame(toBot);
   $("p-actions").hidden = !pid;
-  if (pid !== cur) { cur = pid; draft = newDraft(); vMode = "render"; wFor = null; selNote = null; lookFor = null; $("p-prompt").value = ""; if (tool) setTool(null); lockStart = null; lockUi(); $("p-video").removeAttribute("src"); $("p-proxy").removeAttribute("src"); }
+  if (pid !== cur) { cur = pid; draft = newDraft(); wFor = null; selNote = null; $("p-prompt").value = ""; if (tool) setTool(null); lockStart = null; lockUi(); $("p-video").removeAttribute("src"); }
   render();
 }
 addEventListener("hashchange", route);
@@ -209,11 +209,7 @@ function renderProj() { paintPCollab();
   const v = $("p-video"), want = p.previewAsset ? blob(p.previewAsset) : "";
   if (want && v.getAttribute("src") !== want) { v.src = want; if (p.posterAsset) v.poster = blob(p.posterAsset); }
   $("p-dl").disabled = rendering || !(p.finalAsset || p.previewAsset || (p.look && p.renderSrc?.length));
-  const px = $("p-proxy"), pw = p.proxyAsset ? blob(p.proxyAsset) : "";
-  if (pw && px.getAttribute("src") !== pw) px.src = pw;
-  px.defaultPlaybackRate = px.playbackRate = p.speed || 1;
-  applyLook(p);
-  $("p-vtab").querySelector('[data-v="proxy"]').disabled = !p.proxyAsset;
+  lookFont(p);
   showStage(p);
   renderNotes(p); renderWords(p); renderLines(p); renderCapFb(p); renderPresetTab(p);
   const busy = ["working", "rendering", "uploading", "queued"].includes(projSt(p));
@@ -296,45 +292,11 @@ async function askFinal(p) {
   catch (e) { toast("보내지 못했습니다: " + errText(e)); }
 }
 
-let lookFor = null;
-function applyLook(p) {
-  const L = p.look, sig = JSON.stringify(L || null);
-  if (lookFor === sig) return; lookFor = sig;
-  const img = $("c-frame"), win = $("c-win");
-  document.querySelectorAll(".win.rep").forEach(d => d.remove());
-  $("stage").classList.toggle("wide", !!L && (L.canvas || [1080, 1920])[0] > (L.canvas || [1080, 1920])[1]);
-  if (!L) { img.hidden = true; Object.assign(win.style, {left: "0", top: "0", width: "100%", height: "100%"}); win.querySelector("video").style.objectFit = "contain"; return; }
-  img.hidden = !L.frame; if (L.frame) img.src = blob(L.frame);
-  const [x, y, w, h] = L.win; Object.assign(win.style, {left: x * 100 + "%", top: y * 100 + "%", width: w * 100 + "%", height: h * 100 + "%"});
-  win.querySelector("video").style.objectFit = "cover";
-  for (const [rx, ry] of L.rep || []) {
-    const d = el("div", "win rep"), c = el("canvas"); d.append(c);
-    Object.assign(d.style, {left: rx * 100 + "%", top: ry * 100 + "%", width: w * 100 + "%", height: h * 100 + "%"});
-    win.after(d);
-  }
-  if (L.rep?.length) repLoop();
-  if (L.font && !document.getElementById("look-font")) {
+function lookFont(p) {
+  const L = p.look;
+  if (L?.font && !document.getElementById("look-font")) {
     const st = el("style"); st.id = "look-font"; st.textContent = `@font-face{font-family:"LookCap";src:url(${blob(L.font)}) format("woff");font-display:block}`; document.head.append(st);
   }
-}
-let repOn = false;
-function repLoop() {
-  if (repOn) return; repOn = true;
-  const v = $("p-proxy");
-  const tick = () => {
-    const R = document.querySelectorAll(".win.rep canvas");
-    if (!R.length) { repOn = false; return; }
-    const vw = v.videoWidth, vh = v.videoHeight;
-    if (vw) for (const c of R) {
-      const r = c.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1), cw = Math.max(2, Math.round(r.width * k)), ch = Math.max(2, Math.round(r.height * k));
-      if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
-      const sc = Math.max(cw / vw, ch / vh), sw = cw / sc, sh = ch / sc;
-      c.getContext("2d").drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, cw, ch);
-    }
-    v.requestVideoFrameCallback ? v.requestVideoFrameCallback(tick) : requestAnimationFrame(tick);
-  };
-  v.addEventListener("seeked", () => { if (repOn) { const R = document.querySelectorAll(".win.rep canvas"); if (R.length && v.videoWidth) for (const c of R) { const vw = v.videoWidth, vh = v.videoHeight, cw = c.width, ch = c.height, sc = Math.max(cw / vw, ch / vh), sw = cw / sc, sh = ch / sc; c.getContext("2d").drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, cw, ch); } } });
-  if (v.readyState >= 2) tick(); else v.addEventListener("loadeddata", tick, {once: true});
 }
 let capMetric = null;
 function fontMetric() {
@@ -347,40 +309,7 @@ function fontMetric() {
 const mixW = (c, f) => "#" + [1, 3, 5].map(i => { const v = parseInt(c.substr(i, 2), 16); return Math.round(v + (255 - v) * f).toString(16).padStart(2, "0"); }).join("");
 const capColor = (L, k, spk) => L.speakerColors?.[spk] || k.color || "#FFFFFF";
 const stopsOf = (k, base, stops) => stops.map(([o, c]) => [o, c === "$color" ? base : c === "$light" ? mixW(base, k.light ?? 0.55) : c]);
-function styleCap(p, kind, spk) {
-  const ov = $("p-ov"), L = p.look, sv = $("cap-svg"), txt = ov.textContent; sv.replaceChildren();
-  if (!L) { ov.className = "cap plain"; ov.style.top = "88%"; return; }
-  ov.className = "cap hide"; if (!txt) return;
-  const [W, H] = L.canvas || [1080, 1920]; sv.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  const k = L.kinds?.[kind] || L.kinds?.[L.kindMap?.[kind]] || L.kinds?.[L.defaultKind] || Object.values(L.kinds || {})[0];
-  const {le, asc} = fontMetric(), c = document.createElement("canvas").getContext("2d");
-  c.font = `${k.size * W * le}px "LookCap"`;
-  const w = c.measureText(txt).width, maxW = (L.maxW || 0.926) * W;
-  const size = (w > maxW ? k.size * maxW / w : k.size) * W, y = L.capY * H + size * (asc - 0.5);
-  const NS = "http://www.w3.org/2000/svg";
-  const t = (dx, a) => { const e = document.createElementNS(NS, "text"); e.textContent = txt;
-    for (const [n, v] of Object.entries({x: W / 2 + dx, y: y + dx, "text-anchor": "middle", "font-family": '"LookCap"', "font-size": size * le, "stroke-linejoin": "round", "stroke-linecap": "round", ...a})) e.setAttribute(n, v);
-    sv.append(e); };
-  if (k.box) { const pad = k.box[0] * W, h = size; const r = document.createElementNS(NS, "rect");
-    const bw = Math.min(w > maxW ? maxW : w, W) + 2 * pad;
-    for (const [n, v] of Object.entries({x: W / 2 - bw / 2, y: L.capY * H - h / 2 - pad * 0.4, width: bw, height: h + pad * 0.8, fill: k.box[1]})) r.setAttribute(n, v); sv.append(r); }
-  if (k.layers) {
-    const base = capColor(L, k, spk);
-    k.layers.forEach((l, n) => {
-      if (l.stroke) return t(0, {fill: "none", stroke: l.stroke[1], "stroke-width": 2 * l.stroke[0] * W});
-      const g = document.createElementNS(NS, "linearGradient"), cy = L.capY * H;
-      for (const [a, v] of Object.entries({id: "capg" + n, gradientUnits: "userSpaceOnUse", x1: 0, x2: 0, y1: cy + l.grad[0] * size, y2: cy + l.grad[1] * size})) g.setAttribute(a, v);
-      for (const [o, c] of stopsOf(k, base, l.grad[2])) { const s = document.createElementNS(NS, "stop"); s.setAttribute("offset", o); s.setAttribute("stop-color", c); g.append(s); }
-      sv.append(g); t(0, {fill: "url(#capg" + n + ")"});
-    });
-    return;
-  }
-  const ow = k.stroke ? k.stroke[0] * W * 2 : 0;
-  if (k.shadow) t(k.shadow[0] * W, {fill: k.shadow[1], ...(ow ? {stroke: k.shadow[1], "stroke-width": ow} : {})});
-  if (ow) t(0, {fill: "none", stroke: k.stroke[1], "stroke-width": ow});
-  t(0, {fill: k.fill});
-}
-document.fonts?.addEventListener?.("loadingdone", () => { capMetric = null; const ov = $("p-ov"); ov.textContent = ""; });
+document.fonts?.addEventListener?.("loadingdone", () => { capMetric = null; });
 
 const LKMARK = /«(.+?)\|([A-Za-z]+)»/g;
 const lkStrip = t => String(t).replace(LKMARK, "$1");
@@ -577,43 +506,26 @@ function lkPaint(g, p, t) {
   for (const o of lkChatsAt(p, t)) lkChat(g, L, o, t);
   lkCap(g, L, lkCapAt(p, t), t);
 }
-function lkFrame(p) {
-  const cv = $("cap-cv"), L = p.look, on = vMode === "proxy" && L?.v === 2; cv.hidden = !on; if (!on) return;
-  const r = cv.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1), cw = Math.max(2, Math.round(r.width * k)), ch = Math.max(2, Math.round(r.height * k));
-  if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
-  const g = cv.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch); g.setTransform(cw / L.canvas[0], 0, 0, ch / L.canvas[1], 0, 0);
-  lkPaint(g, p, $("p-proxy").currentTime);
-}
-let vMode = "render";
 const fromOut = (R, o) => { let acc = 0; for (const [a, b] of R) { if (o <= acc + (b - a)) return a + o - acc; acc += b - a; } return R.length ? R[R.length - 1][1] : 0; };
 const plen = R => R.reduce((t, [a, b]) => t + b - a, 0);
-function active() { return vMode === "proxy" ? $("p-proxy") : $("p-video"); }
-function nowOut(p) {
-  if (vMode !== "proxy") return $("p-video").currentTime || 0;
-  const R = planOf(p), t = $("p-proxy").currentTime; const o = toOut(R, t);
-  if (o != null) return o; let acc = 0; for (const [a, b] of R) { if (t < a) return acc; acc += b - a; } return acc;
-}
-function durOut(p) { return vMode === "proxy" ? plen(planOf(p)) : ($("p-video").duration || 0); }
-function seekOut(p, o) { if (vMode === "proxy") $("p-proxy").currentTime = fromOut(planOf(p), o); else $("p-video").currentTime = o; }
-function setMode(p, m) { if (m === "proxy" && !p.proxyAsset) return; if (m !== vMode) { $("p-video").pause(); $("p-proxy").pause(); } vMode = m; showStage(p); }
+function active() { return $("p-video"); }
+function nowOut() { return $("p-video").currentTime || 0; }
+function durOut() { return $("p-video").duration || 0; }
+function seekOut(p, o) { $("p-video").currentTime = o; }
+function seekSrc(p, s, play) { const v = $("p-video"); v.pause(); v.currentTime = p.keep ? keepOut(p.keep, s) : s; if (play) v.play().catch(() => {}); }
 function showStage(p) {
-  const proxy = vMode === "proxy" && !!p.proxyAsset;
-  $("p-vtab").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === (proxy ? "proxy" : "render"))));
-  $("comp").hidden = !proxy; $("p-badge").hidden = !proxy;
-  $("p-video").hidden = proxy || !p.previewAsset;
-  $("p-novideo").hidden = proxy || !!p.previewAsset;
+  $("p-video").hidden = !p.previewAsset;
+  $("p-novideo").hidden = !!p.previewAsset;
 }
-$("p-vtab").onclick = e => { const b = e.target.closest("button"); const p = projects.find(x => x.id === cur); if (b && p && !b.disabled) setMode(p, b.dataset.v); };
 function togglePlay() {
   const p = projects.find(x => x.id === cur), v = active(); if (!p) return;
   if (!v.paused) return v.pause();
-  if (vMode === "proxy") { const R = planOf(p); if (!R.length) return; if (nowOut(p) >= plen(R) - 0.05) v.currentTime = R[0][0]; else if (toOut(R, v.currentTime) == null) v.currentTime = fromOut(R, nowOut(p)); }
   v.play().catch(() => {});
 }
 $("t-play").onclick = togglePlay;
 $("stage").addEventListener("click", e => { if (!tool && !e.target.closest("#draw")) togglePlay(); });
 $("t-seek").oninput = () => { const p = projects.find(x => x.id === cur); if (p) seekOut(p, $("t-seek").value / 1000 * durOut(p)); };
-for (const id of ["p-video", "p-proxy"]) {
+for (const id of ["p-video"]) {
   $(id).addEventListener("pause", () => {
     document.querySelectorAll("#p-words .w.now, #p-caps .line.now").forEach(x => x.classList.remove("now"));
     const a = document.activeElement; if (a && a.closest && a.closest("#tp-cap")) a.blur();
@@ -624,27 +536,12 @@ for (const id of ["p-video", "p-proxy"]) {
   if (p && !$("v-proj").hidden) {
     const v = active(), playing = !v.paused;
     $("t-play").innerHTML = ICON(playing ? "pause" : "play");
-    if (vMode === "proxy" && p.words) {
-      const R = planOf(p), t = v.currentTime;
-      if (playing && R.length && !R.some(([a, b], j) => t >= a && (t < b - 0.03 || (R[j + 1] && R[j + 1][0] - b < 0.02)))) { const nx = R.find(([a]) => a > t); if (nx) v.currentTime = nx[0]; else if (t >= R[R.length - 1][1] - 0.03) v.pause(); }
-      const L = shownLines(p).find(l => t >= l.s && t < l.e);
-      const sp = L ? (draft.spk[L.id] ?? L.spk ?? "") : "", other = L && sp && p.mainSpeaker && sp !== p.mainSpeaker && !p.look?.speakerColors;
-      const txt = L ? (other ? sp + " | " : "") + (draft.caps[L.id] ?? L.text) : "";
-      if (p.look?.v === 2) { if ($("p-ov").textContent) { $("p-ov").textContent = ""; $("cap-svg").replaceChildren(); } }
-      else if ($("p-ov").textContent !== txt) { $("p-ov").textContent = txt; styleCap(p, other ? "speaker" : L?.added ? null : L?.kind === "speaker" ? "line" : L?.kind, sp); }
-      document.querySelectorAll("#p-words .w.now, #p-caps .line.now").forEach(x => x.classList.remove("now"));
-      if (playing) {
-        const i = p.words.findIndex(w => t >= w.s && t < w.e); if (i >= 0) document.querySelector(`#p-words .w[data-i="${i}"]`)?.classList.add("now");
-        if (L) document.getElementById("cap-" + L.id)?.closest(".line")?.classList.add("now");
-      }
-    }
     const o = nowOut(p), d = durOut(p);
     if (document.activeElement !== $("t-seek")) $("t-seek").value = d ? Math.round(o / d * 1000) : 0;
     const tt = fmt(o) + " / " + fmt(d); if ($("t-time").textContent !== tt) $("t-time").textContent = tt;
     drawShapes(p, o);
-    lkFrame(p);
     lockBar(p, d);
-    const pt0 = $("p-proxy").currentTime, lk = (p.locks || []).some(l => !l.lost && (vMode === "proxy" ? spansOf(l).some(([a, b]) => pt0 >= a && pt0 <= b) : o >= l.s && o <= l.e));
+    const lk = (p.locks || []).some(l => !l.lost && o >= l.s && o <= l.e);
     if ($("p-lockb").hidden === lk) $("p-lockb").hidden = !lk;
   }
   requestAnimationFrame(loop);
@@ -657,11 +554,11 @@ function setTool(k) {
   tool = tool === k ? null : k;
   $("fb-tools").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === tool)));
   $("stage").classList.toggle("drawing", !!tool);
-  if (tool) { $("p-video").pause(); $("p-proxy").pause(); }
+  if (tool) $("p-video").pause();
 }
 $("fb-tools").onclick = e => { const b = e.target.closest("button"); if (!b) return;
   const p = projects.find(x => x.id === cur); if (!p) return;
-  if (vMode === "render" && !p.previewAsset) return toast("렌더본이 생긴 뒤에 피드백을 남길 수 있습니다");
+  if (!p.previewAsset) return toast("렌더본이 생긴 뒤에 피드백을 남길 수 있습니다");
   setTool(b.dataset.k); };
 let lockStart = null, fbMode = "shape", lockAv = {v: true, a: true};
 function fbModeUi(p) {
@@ -681,7 +578,7 @@ $("fb-rtools").onclick = e => { const b = e.target.closest("button"); if (!b) re
     if (lockAv[t] && !lockAv[o]) return toast("영상과 오디오 중 하나는 골라야 합니다");
     lockAv[t] = !lockAv[t]; return lockUi(); }
   const p = projects.find(x => x.id === cur); if (!p) return;
-  if (vMode === "render" && !p.previewAsset) return toast("렌더본이 생긴 뒤에 피드백을 남길 수 있습니다");
+  if (!p.previewAsset) return toast("렌더본이 생긴 뒤에 피드백을 남길 수 있습니다");
   lockTap(p, b.dataset.k); };
 const avOf = () => lockAv.v && lockAv.a ? "av" : lockAv.v ? "v" : "a";
 const AVN = {v: "영상만", a: "오디오만"};
@@ -693,30 +590,23 @@ function srcOf(keep, a, b) {
 }
 function lockSegs(p, d) {
   if (!d) return [];
-  if (vMode !== "proxy") return (p.locks || []).filter(l => !l.lost).map(l => [l.s, l.e, l.av]);
-  const R = planOf(p), out = [];
-  for (const l of p.locks || []) { if (l.lost) continue;
-    for (const [a, b] of spansOf(l)) { let acc = 0;
-      for (const [x, y] of R) { const u = Math.max(a, x), v = Math.min(b, y); if (v > u) out.push([acc + u - x, acc + v - x, l.av]); acc += y - x; } } }
-  return out;
+  return (p.locks || []).filter(l => !l.lost).map(l => [l.s, l.e, l.av]);
 }
 function lockAt(p, v, d) {
   if (!d) return null;
-  if (vMode !== "proxy") return v;
-  let acc = 0; for (const [x, y] of planOf(p)) { if (v >= x && v <= y) return acc + v - x; acc += y - x; }
-  return null;
+  return v;
 }
 function lockBar(p, d) {
   const S = lockSegs(p, d).map(([a, b, av]) => [Math.max(0, a / d * 100), Math.min(100, b / d * 100), av]).filter(([a, b]) => b > a);
-  const ps = lockStart && lockStart.src === (vMode === "proxy") ? lockAt(p, lockStart.v, d) : null, pp = ps == null ? null : Math.min(100, Math.max(0, ps / d * 100));
-  const on = vMode === "proxy" ? "edit" : "render", pc = x => Math.min(100, Math.max(0, x / d * 100));
+  const ps = lockStart && !lockStart.src ? lockAt(p, lockStart.v, d) : null, pp = ps == null ? null : Math.min(100, Math.max(0, ps / d * 100));
+  const on = "render", pc = x => Math.min(100, Math.max(0, x / d * 100));
   const M = d ? allNotes(p).filter(n => n.type === "range" && (n.on || "render") === on).map(n => [pc(n.t), pc(n.e)]) : [];
   const box = $("t-locks"), key = JSON.stringify([S, M, pp, lockStart?.k, memoLockOn() && memoGaps(p)], (k, x) => typeof x === "number" ? +x.toFixed(2) : x);
   if (box.dataset.k === key) return; box.dataset.k = key; box.replaceChildren();
   const seg = (a, b, c) => { const i = document.createElement("i"); if (c) i.className = c; i.style.left = a + "%"; i.style.width = Math.max(0, b - a) + "%"; box.append(i); };
   for (const [a, b, av] of S) seg(a, b, av === "v" ? "vo" : av === "a" ? "ao" : "");
   for (const [a, b] of M) seg(a, b, "memo");
-  if (vMode !== "proxy" && memoLockOn()) for (const [a, b] of memoGaps(p)) seg(pc(a), pc(b), "plan");
+  if (memoLockOn()) for (const [a, b] of memoGaps(p)) seg(pc(a), pc(b), "plan");
   if (pp != null) { const i = document.createElement("i"); i.className = "pend" + (lockStart.k === "memo" ? " memo" : ""); i.style.left = pp + "%"; box.append(i); }
 }
 const spansOf = l => (l.src || []).map(r => Array.isArray(r) ? r : [r.a, r.b]);
@@ -728,7 +618,7 @@ function keepOut(keep, t, end) {
 }
 async function lockTap(p, k) {
   if (tool) setTool(null);
-  const src = vMode === "proxy", v = +(src ? $("p-proxy").currentTime : nowOut(p)).toFixed(2), o = +nowOut(p).toFixed(2);
+  const src = false, v = +nowOut(p).toFixed(2), o = v;
   if (lockStart && (lockStart.src !== src || lockStart.k !== k)) lockStart = null;
   if (lockStart == null) { lockStart = {src, v, o, k}; lockUi(); return toast("구간 끝으로 옮긴 뒤 끝을 누르세요"); }
   const a = Math.min(lockStart.v, v), b = Math.max(lockStart.v, v), oa = Math.min(lockStart.o, o), ob = Math.max(lockStart.o, o); lockStart = null; lockUi();
@@ -787,7 +677,7 @@ async function saveLocks(p, locks) {
   catch (er) { toast("저장 못 함: " + (er.code || er.message)); return false; }
 }
 async function lockEdge(p, i, edge) {
-  const l = p.locks[i], src = vMode === "proxy", v = src ? $("p-proxy").currentTime : nowOut(p);
+  const l = p.locks[i], src = false, v = nowOut(p);
   const S = spansOf(l), a0 = src ? (S[0]?.[0] ?? fromOut(p.keep || [], l.s)) : l.s, b0 = src ? (S[S.length - 1]?.[1] ?? fromOut(p.keep || [], l.e)) : l.e;
   const a = edge ? a0 : v, b = edge ? v : b0;
   if (b <= a) return toast(edge ? "끝이 시작보다 앞입니다" : "시작이 끝보다 뒤입니다");
@@ -805,7 +695,7 @@ $("draw").onpointerup = async () => {
   if (s.k !== "spot" && (s.pts.length < 3 || len < 0.06)) { drawShapes(null); return toast(s.k === "area" ? "손가락으로 영역을 둘러 그려 주세요" : "손가락으로 선을 그어 주세요"); }
   const p = projects.find(x => x.id === cur); if (!p) return;
   let pts = s.pts; if (pts.length > 60) { const k = pts.length / 60; pts = Array.from({length: 60}, (_, i) => s.pts[Math.floor(i * k)]).concat([s.pts[s.pts.length - 1]]); }
-  const n = {type: s.k, on: vMode === "proxy" ? "edit" : "render", t: +nowOut(p).toFixed(2)};
+  const n = {type: s.k, on: "render", t: +nowOut(p).toFixed(2)};
   if (s.k === "spot") [n.x, n.y] = pts[0]; else n.pts = pts;
   setTool(null); draft.notes.push({...n, text: ""}); selNote = "d" + (draft.notes.length - 1); drawShapes(p, n.t);
   const text = await sheet({title: `${fmt(n.t)} ${KNAME[s.k]} 메모`, text: s.k === "line" ? "이 선으로 보여 주고 싶은 움직임이나 효과를 적어 주세요." : "이 부분에 대해 고칠 점을 적어 주세요.", input: "", ok: "추가"});
@@ -826,7 +716,7 @@ function drawShapes(p, o) {
   const G = $("fb-g"); G.replaceChildren();
   if (stroke) { G.append(shapeEls(stroke.k === "spot" ? {type: "spot", x: stroke.pts[0][0], y: stroke.pts[0][1]} : {type: stroke.k, pts: stroke.pts}, "", true)); return; }
   p = p || projects.find(x => x.id === cur); if (!p) return;
-  const on = vMode === "proxy" ? "edit" : "render";
+  const on = "render";
   allNotes(p).forEach((n, k) => { const id = (n.sent ? "s" : "d") + n.idx;
     if (n.type !== "range" && (n.on || "render") === on && (Math.abs(o - n.t) < 0.6 || id === selNote)) G.append(shapeEls(n, String(k + 1), id === selNote)); });
 }
@@ -846,7 +736,7 @@ function renderNotes(p) {
     tb.onclick = e => { e.stopPropagation(); lockTitle(p, i); };
     const x = el("button"); x.innerHTML = ICON("x"); x.setAttribute("aria-label", "고정 해제");
     x.onclick = e => { e.stopPropagation(); saveLocks(p, lks.filter((_, j) => j !== i)); };
-    r.onclick = () => { active().pause(); if (vMode === "proxy" && spansOf(l).length) $("p-proxy").currentTime = spansOf(l)[0][0]; else seekOut(p, l.s); };
+    r.onclick = () => { active().pause(); seekOut(p, l.s); };
     r.append(ic, tx, tb, bs, be, x); ll.append(r);
   });
   if (!all.length && !lks.length) nl.append(el("div", "small", fbMode === "range" ? "메모나 고정을 구간 시작과 끝에서 한 번씩 누르세요. 고정은 영상·오디오 중 고른 것만 AI가 바꾸지 않습니다." : "스팟·영역·선 중 하나를 고르고 화면을 누르거나 그리세요."));
@@ -864,7 +754,7 @@ function renderNotes(p) {
     r.append(ic, tx, ed);
     if (!n.sent) { const x = el("button"); x.innerHTML = ICON("x"); x.setAttribute("aria-label", "피드백 삭제");
       x.onclick = e => { e.stopPropagation(); draft.notes.splice(n.idx, 1); selNote = null; render(); }; r.append(x); }
-    r.onclick = () => { selNote = selNote === id ? null : id; if (selNote) { const want = n.on === "edit" ? "proxy" : "render"; if (vMode !== want) setMode(p, want); active().pause(); seekOut(p, n.t); } render(); };
+    r.onclick = () => { selNote = selNote === id ? null : id; if (selNote) { active().pause(); seekOut(p, n.t); } render(); };
     nl.append(r);
   });
 }
@@ -885,7 +775,7 @@ function pipCheck() {
 }
 let pipT = null;
 const pipCtl = show => { const w = $("pvw"); clearTimeout(pipT); w.classList.toggle("ctl", show);
-  if (show) pipT = setTimeout(() => { const v = $("p-video").hidden ? $("p-proxy") : $("p-video"); if (!v.paused) w.classList.remove("ctl"); }, 3000); };
+  if (show) pipT = setTimeout(() => { const v = $("p-video"); if (!v.paused) w.classList.remove("ctl"); }, 3000); };
 $("pvw").addEventListener("click", e => { const w = $("pvw"); if (!w.classList.contains("pip") || e.target.closest(".transport, .pip-x")) { if (w.classList.contains("pip")) pipCtl(true); return; }
   e.stopPropagation(); pipCtl(!w.classList.contains("ctl")); }, true);
 $("t-seek").addEventListener("input", () => { if ($("pvw").classList.contains("pip")) pipCtl(true); });
@@ -950,7 +840,7 @@ function linesOf(p) {
   return out;
 }
 function toOut(R, t) { let acc = 0; for (const [a, b] of R) { if (t >= a && t <= b) return acc + t - a; acc += b - a; } return null; }
-function playSrc(p, s) { setMode(p, "proxy"); const v = $("p-proxy"); v.currentTime = s; v.play().catch(() => {}); }
+function playSrc(p, s) { seekSrc(p, s, true); }
 function renderWords(p) {
   const box = $("p-words"); box.hidden = capTab !== "all";
   if (wFor !== cur) { wFor = cur; wEd = {...(p.wEdits || {})}; }
@@ -962,19 +852,19 @@ function renderWords(p) {
   W.forEach((w, i) => { if (!rows.length || rows[rows.length - 1].g !== w.g) rows.push({g: w.g, idx: []}); rows[rows.length - 1].idx.push(i); });
   for (const {idx} of rows) {
     const row = el("div", "wrow"), w0 = W[idx[0]];
-    const tc = el("button", "tc", fmt(w0.s)); tc.setAttribute("aria-label", "원본 " + fmt(w0.s) + "부터 듣기"); tc.onclick = () => playSrc(p, w0.s);
+    const tc = el("button", "tc", fmt(w0.s)); tc.setAttribute("aria-label", fmt(w0.s) + "부터 듣기"); tc.onclick = () => playSrc(p, w0.s);
     const kept = idx.filter(i => effK(p, i)), o = kept.length ? toOut(R, W[kept[0]].s) : null;
     const ot = el("span", "ot" + (o == null ? " none" : ""), o == null ? "--:--:--" : fmt(o)); ot.title = "편집 시간";
     const bx = el("span", "rowbtns"), rm = el("button", null, "줄 빼기"), ad = el("button", null, "줄 넣기");
     rm.disabled = !kept.length; ad.disabled = kept.length === idx.length;
     rm.onclick = () => { idx.forEach(i => setWord(p, i, 0)); saveW(); render(); };
-    ad.onclick = () => { idx.forEach(i => setWord(p, i, 1)); saveW(); setMode(p, "proxy"); render(); };
+    ad.onclick = () => { idx.forEach(i => setWord(p, i, 1)); saveW(); render(); };
     bx.append(rm, ad); row.append(tc, ot, bx);
     const wb = el("div"); wb.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;width:100%";
     for (const i of idx) {
       const w = W[i], k = effK(p, i), b = el("button", "w" + (k ? (w.k ? "" : " add") : " rm"), w.w); b.dataset.i = i;
       b.setAttribute("aria-pressed", k ? "true" : "false");
-      b.onclick = () => { setWord(p, i, effK(p, i) ? 0 : 1); saveW(); setMode(p, "proxy"); render(); };
+      b.onclick = () => { setWord(p, i, effK(p, i) ? 0 : 1); saveW(); render(); };
       wb.append(b);
     }
     row.append(wb); box.append(row);
@@ -1104,7 +994,7 @@ function renderLines(p) {
     const mark = () => r.classList.toggle("changed", !!(c.part || c.merged) || c.id in draft.caps || c.id in draft.spk || c.id in draft.kind);
     inp.oninput = () => { if (c.part) sp0.texts[c.part - 1] = inp.value; else if (c.merged) mg.text = inp.value; else if (inp.value === c.text) delete draft.caps[c.id]; else draft.caps[c.id] = inp.value; mark(); };
     const o = toOut(R, Math.max(c.s, (R.find(([a, b]) => c.s + 0.12 >= a && c.s <= b) || [c.s])[0])) ?? 0;
-    const tc = el("span", "tc"), tt = el("span", null, fmt(o)); tt.onclick = () => { setMode(p, "proxy"); const v = $("p-proxy"); v.pause(); v.currentTime = c.s + 0.12; }; tc.append(tt);
+    const tc = el("span", "tc"), tt = el("span", null, fmt(o)); tt.onclick = () => seekSrc(p, c.s + 0.12); tc.append(tt);
     if (c.part || c.merged) { if (c.part !== 2) tc.append(ibtn("i-undo", "되돌리기", () => { delete draft.split[id0]; delete draft.merge[c.id]; redo(); })); }
     else if (!c.added) {
       tc.append(ibtn("i-split", "나누기", () => splitAt(p, c, inp.value, inp.selectionStart ?? inp.value.length)));
@@ -1144,7 +1034,7 @@ function picRow(p, o, time) {
   const r = el("div", "line"), box = el("div", "lbox"), ctl = el("div", "kctl"), sel = el("select", "ktype"), sb = el("button", "ksit", "이미지");
   r.dataset.type = "chat"; sel.append(el("option", null, "채팅")); sel.disabled = true; sb.type = "button"; sb.disabled = true; ctl.append(sel, sb);
   const im = el("img", "lpic"); im.alt = "채팅 이미지"; im.src = blob(o.asset); box.append(ctl, im);
-  const tc = el("span", "tc"); tc.append(el("span", null, time)); tc.onclick = () => { setMode(p, "proxy"); const v = $("p-proxy"); v.pause(); v.currentTime = o.s + 0.05; };
+  const tc = el("span", "tc"); tc.append(el("span", null, time)); tc.onclick = () => seekSrc(p, o.s + 0.05);
   r.append(tc, box); return r;
 }
 function lineExtras(p, L, R) {

@@ -76,8 +76,7 @@ loudest (>= 3 dB) wins, else the previous speaker. Runs shorter than 1.2 s stay 
 each captions.csv row and capLine to the channel name, mainSpeaker = main. Synthetic test: 16 / 16 lines right. Give a
 member its own `crop` when its layout differs (look at one frame). Sound stays the main channel's (no member audio: it
 would double every voice). shortsmith body.mjs draws each span from its angle file (`angleSpans`, boundaries snapped
-to frames; audio identical to a build without angles). The phone 수정본 plays the main proxy only; the cross-cut shows in
-renders.
+to frames; audio identical to a build without angles). The cross-cut shows in renders.
 
 **Preset combination (2026-12-14).** `preset` on a project or request may be an object `{bp: 2, base, chains: {<channel>:
 {p: [preset ids in order], out: bool}}}` from the 프리셋 조합 graph (project preset tab and new edit). Channels are `main`
@@ -148,7 +147,7 @@ the user who each group is when the game's own subtitle labels do not settle it.
 streamer's avatar (usually a bottom corner of the capture) gets its own keep pieces with their own `crop` on the
 streamer's own lines (reactions, questions); the game view stays on the game's lines. Switch only at caption starts
 (one line = one scene), keep the avatar crop at the window aspect and above the taskbar. hl01: 4 avatar spans, 10 of
-34 s. The phone 수정본 / phone render use one proxy crop and do not show the switches (not built yet).
+34 s. The phone render uses one crop and does not show the switches (not built yet).
 
 
 ## Handling a request
@@ -208,6 +207,9 @@ streamer's own lines (reactions, questions); the game view stays on the game's l
    SSIM 0.96 against the full build scaled down). That file is the preview: no second encode. Re-encode with `-crf 30`
    only if it is over 20 MiB. Poster jpg from it. Upload -> `previewAsset`, `posterAsset`, `captions`, `capsAt` = now,
    `status: preview`.
+   **No proxy (2026-12-25):** the page no longer has the 수정본 view, so do not make or upload `proxyAsset` (the 540-wide
+   window crop of the whole source). `look` (mobile_look.py) is still written: the caption type tiles and the phone render
+   read it.
    **new and reedit runs no longer make the 1080 final.** When the project has a `finalAsset` from an earlier round,
    set it to null in the same update (the old file is then unnamed and swept; it no longer matches the edit). The page's
    download button sends a `render` request when there is no `finalAsset` (step 7). Draft pieces have their own cache
@@ -362,9 +364,8 @@ streamer's own lines (reactions, questions); the game view stays on the game's l
    `layout.window.repeat [{x, y}]` = copies at x 0 and 1280). Crop: 9:16 short -> x 0, y 49, w 1080, h 1822; landscape
    source -> the part to show at w / h 0.5926. The window is rendered once and overlaid at every position (render.mjs
    winPlace; preview Short.tsx draws muted WindowView copies), so effects and transitions show in all three and the sound
-   is one. Layer clips and window inserts cover only the middle panel. mobile_look.py writes `look.rep`; the phone 수정본
-   draws the copies on canvases from the proxy and the phone render draws the window at each position; the stage turns
-   16:9 for a landscape canvas. db doc `presets/triptych-1080p` (artifact) lists it in the preset tab.
+   is one. Layer clips and window inserts cover only the middle panel. mobile_look.py writes `look.rep`; the phone render draws the window at each
+   position. db doc `presets/triptych-1080p` (artifact) lists it in the preset tab.
 8b. upscale (2026-12-09, user = AI 4K upscaling, pro only): the project's 4K
    button (shown only for plan pro) writes a request `{pid, kind: "upscale", from: <finalAsset id>}` and
    `up4k {state: "queued", from, rid, at}` on the project; it does not touch the project `status`.
