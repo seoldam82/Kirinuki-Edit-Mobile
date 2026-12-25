@@ -54,7 +54,7 @@ def version(model=None):
     h = hashlib.sha1()
     import glob
     kinds = sorted(os.path.relpath(f, root) for f in glob.glob(os.path.join(root, "cloud", "kinds", "*.md")))
-    for f in ["cloud/ROUTINE.md", "cloud/README.md", *kinds, "CLAUDE.md"]:
+    for f in ["cloud/ROUTINE.md", "cloud/README.md", *kinds, "CLAUDE.md", "docs/dance_shorts_rules.md", "docs/integrated_preset_rules.md"]:
         try:
             h.update(open(os.path.join(root, f), "rb").read())
         except OSError:
