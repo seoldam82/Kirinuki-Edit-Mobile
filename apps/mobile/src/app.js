@@ -2706,10 +2706,10 @@ const vodUrl = (no, t, plat) => plat === "soop" ? `https://vod.sooplive.co.kr/pl
   : `https://chzzk.naver.com/video/${no}` + (t != null ? `?currentTime=${Math.floor(t)}` : "");
 const dur = t => { t = Math.round(+t || 0); return t >= 3600 ? `${Math.floor(t / 3600)}시간 ${Math.floor(t / 60) % 60}분` : `${Math.floor(t / 60)}분`; };
 let hCh = null, hChUnsub = null;
-let hPlat = "chzzk", hMode = "nick", hQid = null, hUnsub = null, hSearch = null, hChan = null, hPick = null;
+let hPlat = "chzzk", hMode = "nick", hQid = null, hUnsub = null, hSearch = null, hChan = null, hPick = null, hPicks = [];
 function hSeg(box, key, val) { $(box).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset[key] === val))); }
 $("h-plat").onclick = e => { const b = e.target.closest("button"); if (!b) return; hPlat = b.dataset.p; hSeg("h-plat", "p", hPlat); $("v-hl").dataset.plat = hPlat;
-  hSearch = null; hChan = null; hPick = null; if (hUnsub) { hUnsub(); hUnsub = null; } hDraw(); };
+  hSearch = null; hChan = null; hPick = null; hPicks = []; if (hUnsub) { hUnsub(); hUnsub = null; } hDraw(); };
 function hWatch(qid) { if (hUnsub) hUnsub(); hQid = qid;
   hUnsub = db.doc("searches/" + qid).onSnapshot(sn => { hSearch = sn.exists ? sn.data() : null; hDraw(); }, e => console.warn(e)); }
 let hFindQueued = null;
@@ -2720,11 +2720,11 @@ async function hFind() {
   if (!q) { hSay("닉네임이나 링크를 넣어 주세요"); $("h-q").focus(); return; }
   const lk = /^https?:|^\d{4,}$/.test(q) ? vodNo(q, hPlat) : null;
   if (lk) { if (lk.platform !== hPlat) $("h-plat").querySelector(`[data-p="${lk.platform}"]`).click();
-    hSearch = null; hChan = null; hPick = {...lk, title: ""}; $("h-sstat").hidden = true; hDraw(); return; }
+    hSearch = null; hChan = null; hPick = {...lk, title: ""}; hPicks = []; $("h-sstat").hidden = true; hDraw(); return; }
   if (P.hasTools && await hDirect(q, btn)) return;
   if (!db) { hFindQueued = q; hSay("연결되는 대로 찾습니다", true); return; }
   btn.disabled = true; btn.textContent = "찾는 중"; hSay(`${PLAT[hPlat]}에서 찾는 중`, true); hDbg("start", {plat: hPlat});
-  const qid = uid(); hChan = null; hPick = null;
+  const qid = uid(); hChan = null; hPick = null; hPicks = [];
   try { await db.doc("searches/" + qid).set({platform: hPlat, q, state: "pending", statusText: `${PLAT[hPlat]}에서 찾는 중`, createdAt: Date.now(), updatedAt: Date.now()});
     hDbg("doc"); hWatch(qid);
     const rid = uid(); await db.doc("requests/" + rid).set({kind: "search", qid, state: "pending", createdAt: Date.now()}); hDbg("request");
@@ -2756,7 +2756,7 @@ async function kImages(S, cid) {
 async function hDirect(q, btn) {
   btn.disabled = true; btn.textContent = "찾는 중"; hSay(`${PLAT[hPlat]}에서 찾는 중`, true);
   try { const d = await kCall("search", {platform: hPlat, q});
-    if (hUnsub) { hUnsub(); hUnsub = null; } hQid = null; hChan = null; hPick = null;
+    if (hUnsub) { hUnsub(); hUnsub = null; } hQid = null; hChan = null; hPick = null; hPicks = [];
     hSearch = {platform: hPlat, q, state: "done", direct: true, channels: d.channels || []}; hDraw(); kImages(hSearch); return true; }
   catch (e) { console.warn("direct search", e?.code || e); return false; }
   finally { btn.disabled = false; btn.textContent = "찾기"; }
@@ -2792,21 +2792,22 @@ function hDraw() {
       b.append(avatarEl(ch), m, el("span", "chgo", "›")); b.onclick = () => { hChan = ch.id; hChWatch(); hDraw(); if (S.direct) kImages(S, ch.id); }; box.append(b); } } }
   else { const hn = $("h-chan-name"); if (hn.dataset.id !== c.id + !!c.img) { hn.dataset.id = c.id + !!c.img;
  hn.replaceChildren(avatarEl(c), el("b", null, c.name)); } const box = $("h-vods"), own = hCh && hCh.id === c.id, loading = !c.vods && !own && (c.count ?? 1) > 0,
-      vods = (own ? hCh.vods : c.vods) || [], more = own ? hCh.more : c.more, sig = JSON.stringify([c.id, loading, vods.map(v => [v.no, !!v.thumb, !!v.thumbFail]), hPick?.no]);
+      vods = (own ? hCh.vods : c.vods) || [], more = own ? hCh.more : c.more, sig = JSON.stringify([c.id, loading, vods.map(v => [v.no, !!v.thumb, !!v.thumbFail]), hPicks.map(x => x.no)]);
     $("h-more").hidden = !more; $("h-more").disabled = !!busy;
     if (box.dataset.sig !== sig) { box.dataset.sig = sig; box.replaceChildren();
       if (loading) for (let i = 0; i < 4; i++) box.append(el("div", "skel"));
       else if (!vods.length) box.append(el("div", "none", "다시보기가 없습니다."));
-      for (const v of vods) { const b = el("button", "vc"), th = el("div", "th"), on = hPick?.no === String(v.no); b.setAttribute("aria-pressed", String(on));
+      for (const v of vods) { const b = el("button", "vc"), th = el("div", "th"), pi = hPicks.findIndex(x => x.no === String(v.no)), on = pi >= 0; b.setAttribute("aria-pressed", String(on));
         if (typeof v.thumb === "string" && v.thumb.startsWith("data:image/")) { const im = el("img"); im.alt = ""; im.src = v.thumb; im.onerror = () => im.remove(); th.append(im); }
         else if (S.direct && v.thumbUrl && !v.thumbFail) th.classList.add("ld");
         else th.append(el("span", "small", "썸네일 없음"));
         if (v.dur != null) th.append(el("i", null, hms(v.dur).replace(/^00:/, "")));
-        if (on) th.append(el("i", "ok", "선택"));
+        if (on) th.append(el("i", "ok", hPicks.length > 1 ? String(pi + 1) : "선택"));
         b.append(th, el("b", null, v.title || `다시보기 ${v.no}`), el("span", null, v.date || ""));
-        b.onclick = () => { hPick = {platform: S.platform, no: String(v.no), title: v.title || "", dur: v.dur, thumb: typeof v.thumb === "string" && v.thumb.startsWith("data:image/") && v.thumb.length < 30000 ? v.thumb : null}; hDraw(); requestAnimationFrame(() => scrollTo({top: document.documentElement.scrollHeight, behavior: "smooth"}));  }; box.append(b); } } }
-  const pk = hMode === "nick" ? hPick : null; $("h-picked").hidden = !pk;
-  if (pk) $("h-picked-t").textContent = `${PLAT[pk.platform]} · ${pk.title || pk.no}`;
+        b.onclick = () => { const k = hPicks.findIndex(x => x.no === String(v.no)); hPick = null; if (k >= 0) { hPicks.splice(k, 1); hDraw(); return; } hPicks.push({platform: S.platform, no: String(v.no), title: v.title || "", dur: v.dur, thumb: typeof v.thumb === "string" && v.thumb.startsWith("data:image/") && v.thumb.length < 30000 ? v.thumb : null}); hDraw(); if (hPicks.length > 1) return; requestAnimationFrame(() => scrollTo({top: document.documentElement.scrollHeight, behavior: "smooth"}));  }; box.append(b); } } }
+  const pks = hMode === "nick" ? (hPicks.length ? hPicks : hPick ? [hPick] : []) : []; $("h-picked").hidden = !pks.length;
+  if (pks.length) $("h-picked-t").textContent = pks.length === 1 ? `${PLAT[pks[0].platform]} · ${pks[0].title || pks[0].no}` : `${pks.length}개 · ` + pks.map(x => x.title || x.no).join(", ");
+  $("h-go").textContent = pks.length > 1 ? `${pks.length}개 추출 시작` : "추출 시작";
 }
 const hms = t => { t = Math.max(0, Math.floor(+t || 0)); return [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60].map(x => String(x).padStart(2, "0")).join(":"); };
 const hmsd = t => hms(t) + "." + Math.floor(((+t || 0) % 1) * 10);
@@ -2887,24 +2888,29 @@ async function hlRequest(hid, extra) {
 }
 $("h-go").onclick = async () => {
   if (!db) return toast("연결되지 않았습니다");
-  const v = hPick || vodNo($("h-q").value, hPlat);
-  if (!v) return toast("닉네임으로 찾아 다시보기를 고르거나 링크를 넣어 주세요");
-  const no = v.no;
+  const one = hPick || vodNo($("h-q").value, hPlat), list = hPicks.length ? [...hPicks] : one ? [one] : [];
+  if (!list.length) return toast("닉네임으로 찾아 다시보기를 고르거나 링크를 넣어 주세요");
   const from = pct($("h-from").value, 0), to = pct($("h-to").value, 100);
   if (!(from < to)) return toast("범위를 확인해 주세요 (0~100%, 시작 < 끝)");
-  if (highlights.length >= LIM.hl) {
-    if (await sheet({title: "하이라이트 추출 한도", text: `다시보기 하이라이트는 ${LIM.hl}개까지 둘 수 있습니다 (지금 ${highlights.length}개). 다 본 추출을 지우면 새로 뽑을 수 있습니다.`, ok: "목록 보기"})) location.hash = "hl";
+  const room = LIM.hl - highlights.length;
+  if (list.length > room) {
+    if (await sheet({title: "하이라이트 추출 한도", text: `다시보기 하이라이트는 ${LIM.hl}개까지 둘 수 있습니다 (지금 ${highlights.length}개` + (list.length > 1 ? `, 고른 ${list.length}개` : "") + `). ` + (room > 0 ? `${room}개만 더 뽑을 수 있습니다. ` : "") + "다 본 추출을 지우면 새로 뽑을 수 있습니다.", ok: "목록 보기"})) location.hash = "hl";
     return;
   }
-  const btn = $("h-go"); btn.disabled = true;
+  const btn = $("h-go"); btn.disabled = true; const hids = [];
   try {
-    const hid = uid(), prompt = $("h-prompt").value.trim();
-    await db.doc("highlights/" + hid).set({title: (v.title || `${PLAT[v.platform]} 다시보기 ${no}`) + (from > 0 || to < 100 ? ` (${from}~${to}%)` : ""), platform: v.platform, vod: no, from, to, prompt, ...(v.thumb ? {thumb: v.thumb} : {}),
-      status: "queued", statusText: "추출 대기", createdAt: Date.now(), updatedAt: Date.now()});
-    $("h-q").value = $("h-from").value = $("h-to").value = $("h-prompt").value = ""; hPick = null; hDraw();
-    location.hash = "h-" + hid;
-    await hlRequest(hid, {step: "find"});
-  } catch (e) { toast("요청하지 못했습니다: " + (e.code || e.message)); }
+    const prompt = $("h-prompt").value.trim(), t0 = Date.now();
+    for (const [i, v] of list.entries()) {
+      const hid = uid();
+      await db.doc("highlights/" + hid).set({title: (v.title || `${PLAT[v.platform]} 다시보기 ${v.no}`) + (from > 0 || to < 100 ? ` (${from}~${to}%)` : ""), platform: v.platform, vod: v.no, from, to, prompt, ...(v.thumb ? {thumb: v.thumb} : {}),
+        status: "queued", statusText: "추출 대기", createdAt: t0 + i, updatedAt: t0 + i});
+      hids.push(hid);
+    }
+    $("h-q").value = $("h-from").value = $("h-to").value = $("h-prompt").value = ""; hPick = null; hPicks = []; hDraw();
+    location.hash = hids.length === 1 ? "h-" + hids[0] : "hl";
+    for (const hid of hids) await hlRequest(hid, {step: "find"});
+    if (hids.length > 1) toast(`${hids.length}개 추출을 보냈습니다 · 순서대로 처리합니다`);
+  } catch (e) { toast((hids.length ? `${hids.length}개만 보냈습니다: ` : "요청하지 못했습니다: ") + (e.code || e.message)); }
   finally { btn.disabled = false; }
 };
 const hlR = it => { const x = hlEd[it.id] || {}; return {s: x.s ?? it.s, e: x.e ?? it.e}; };
