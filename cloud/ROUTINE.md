@@ -45,7 +45,8 @@ has, and the version record below shows it as "stable 아님"). The routine's re
 1. `cd` into the repository checkout and run `python3 cloud/kedb.py env` **before** setup.sh (it records whether this
    environment started ready; never let its failure stop the run). Then run `python3 cloud/presetpack.py clean-all` (takes request history out of
    the account's stored preset packs once each, keeps a backup, skips packs already done; never let its failure stop the run). If `cloud/.ready` is missing, **or `node shortsmith/bin/shortsmith.mjs doctor --preset
-   gibon-shorts-all` prints any `missing` line** (guess: a reset workspace kept the checkout but lost ~/.local/share/fonts - one
+   gibon-shorts-all` prints any `missing` line, or `kedb.py env` lists `torch` in `missing`** (torchvision from another
+   build than torch stopped the word alignment, 2026-12-25; setup.sh replaces it) (guess: a reset workspace kept the checkout but lost ~/.local/share/fonts - one
    re-edit rendered every caption in the fallback font, 2026-12-06), run `bash cloud/setup.sh` and `touch cloud/.ready`.
    The renderer now stops with "fonts missing" instead of drawing fallback text; after setup, rebuild the scene first
    (a fresh container each run is normal). Since 2026-12-07 the Default environment's setup script runs cloud/setup.sh once and the

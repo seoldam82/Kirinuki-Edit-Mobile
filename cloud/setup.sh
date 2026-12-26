@@ -3,7 +3,9 @@ set -e
 if [ -d shortsmith/node_modules/remotion ] && cmp -s shortsmith/package-lock.json shortsmith/node_modules/.ke-lock; then :; else
   (cd shortsmith && npm ci --no-audit --no-fund && cp package-lock.json node_modules/.ke-lock)
 fi
-python3 -c "import torch, torchaudio" 2>/dev/null || pip install -q "torch>=2.6" torchaudio --index-url https://download.pytorch.org/whl/cpu
+PT=https://download.pytorch.org/whl/cpu
+python3 -c "import torch, torchaudio" 2>/dev/null || pip install -q "torch>=2.6" torchaudio torchvision --index-url $PT
+python3 -c "import torchvision" 2>/dev/null || { pip uninstall -q -y torchvision; pip install -q torchvision --index-url $PT; }
 python3 -c "import faster_whisper, transformers, safetensors" 2>/dev/null || pip install -q faster-whisper transformers safetensors
 pip install -q -U yt-dlp
 python3 -c "import cv2" 2>/dev/null || pip install -q opencv-python-headless  # cloud/ref_motion.py (preset motion analysis)
