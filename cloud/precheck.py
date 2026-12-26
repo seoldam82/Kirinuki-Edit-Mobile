@@ -4,6 +4,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 GAP = 1.2
+LOUD_DB, LOUD_WIN, LOUD_MIN = 6, 0.2, 0.3
 
 
 def run(args):
@@ -11,14 +12,24 @@ def run(args):
     return r.returncode, (r.stdout or "") + (r.stderr or "")
 
 
-def gaps(ep):
-    from speech_snap import voice_map, runs_of, HOP
+def loud_runs(db, v):
+    import numpy as np
+    from speech_snap import runs_of, HOP
+    if not v.any(): return []
+    n = int(round(LOUD_WIN / HOP))
+    lv = 10 * np.log10(np.convolve(10 ** (db / 10), np.ones(n) / n, "same") + 1e-12)
+    return runs_of(lv >= np.median(db[v]) - LOUD_DB, minlen=LOUD_MIN)
+
+
+def gaps(ep, loud=True):
+    from speech_snap import voice_map, runs_of
     wav = next((p for p in (f"{ep}/src_16k.wav", f"{ep}/src_audio.wav") if os.path.exists(p)), None)
     if not wav: return None
     E = json.load(open(f"{ep}/edit.json"))
     if E.get("camera"): return []
     K = E.get("keep") or []
     db, v = voice_map(wav); R = runs_of(v)
+    if loud: R = sorted(R + loud_runs(db, v))
     out, t, bad = 0.0, 0.0, []
     for k in K:
         if "gap" in k:
@@ -58,9 +69,11 @@ def main():
         if m and int(m.group(1)): probs.append(f"locks changed {m.group(1)}: " + " ".join(o.split("locks changed")[1].splitlines()[1:])[:300])
     try:
         G = gaps(ep)
+        L = [x for x in gaps(ep, loud=False) or [] if x not in (G or [])]
     except Exception as e:
-        G = None; notes.append(f"gap check failed: {e}")
+        G, L = None, []; notes.append(f"gap check failed: {e}")
     if G: probs.append(f"empty stretches over {GAP}s in the output {len(G)}: " + ", ".join(f"{a:.1f}-{b:.1f} {k}" for a, b, k in G))
+    if L: notes.append(f"no single voice found but loud, not silence {len(L)} (look only if nothing happens there): " + ", ".join(f"{a:.1f}-{b:.1f}" for a, b, _ in L))
     for n in notes: print("note:", n)
     for p in probs: print("problem:", p)
     print(f"precheck: {len(probs)} problems")

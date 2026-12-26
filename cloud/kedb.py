@@ -17,7 +17,7 @@ def call(op, **kw):
 
 ENV_CHECKS = [
     ("npm", lambda: os.path.isdir("shortsmith/node_modules/remotion")),
-    ("torch", lambda: all(_has(m) for m in ("torch", "torchaudio"))),
+    ("torch", lambda: all(_has(m) for m in ("torch", "torchaudio")) and _imports("torchvision")),
     ("whisper", lambda: all(_has(m) for m in ("faster_whisper", "transformers", "safetensors"))),
     ("models", lambda: all(os.path.isfile(os.path.expanduser(f)) for f in ("~/models/large-v3/model.bin", "~/models/ko-align/model.safetensors"))),
     ("fonts", lambda: all(os.path.isfile(os.path.expanduser("~/.local/share/fonts/" + f)) for f in ("BlackHanSans-Regular.ttf", "Pretendard-ExtraBold.otf", "CookieRun-Regular.woff"))),
@@ -31,6 +31,11 @@ def _has(m):
         return importlib.util.find_spec(m) is not None
     except Exception:
         return False
+
+
+def _imports(m):
+    import subprocess
+    return subprocess.run([sys.executable, "-c", f"import {m}"], capture_output=True, timeout=120).returncode == 0
 
 
 def env_probe():
