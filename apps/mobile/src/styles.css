@@ -129,6 +129,7 @@ h2{font:400 18px/1.2 var(--display);margin:6px 0 0;letter-spacing:.02em}
 .line{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
 .line .tc{font:13px var(--mono);color:var(--dim);padding-top:11px;font-variant-numeric:tabular-nums}
 .line input{border-color:transparent;background:var(--panel-2)}
+.line.title .tc{color:var(--accent);font-weight:700}
 .line.changed input{border-color:var(--on)}
 .note{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
 .note .tc{font:13px var(--mono);color:var(--on);font-variant-numeric:tabular-nums}

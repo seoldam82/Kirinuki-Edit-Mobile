@@ -947,9 +947,16 @@ function renderCapFb(p) {
 function renderLines(p) {
   const cl = $("p-caps"); cl.hidden = capTab !== "cut";
   const L = linesOf(p), R = planOf(p);
-  const key = cur + ":" + (p.wordsAt || 0) + ":" + (p.capsAt || 0) + ":" + JSON.stringify(wEd) + ":" + JSON.stringify([Object.entries(draft.split).map(([k, v]) => k + v.j), Object.keys(draft.merge), Object.keys(draft.fb)]);
+  const key = cur + ":" + (p.title || "") + ":" + (p.wordsAt || 0) + ":" + (p.capsAt || 0) + ":" + JSON.stringify(wEd) + ":" + JSON.stringify([Object.entries(draft.split).map(([k, v]) => k + v.j), Object.keys(draft.merge), Object.keys(draft.fb)]);
   if (cl.dataset.for === key) return; cl.dataset.for = key; cl.replaceChildren();
-  if (!L.length) { cl.append(el("div", "small", "자막이 만들어지면 여기서 줄 단위로 고칠 수 있습니다.")); return; }
+  if (typeof p.title === "string" && p.title.trim()) {
+    const t0 = p.title.replace(/«([^«»|]+)\|[A-Za-z]+»/g, "$1").trim(), r = el("div", "line title"), inp = el("input"); inp.type = "text"; inp.id = "cap-T"; r.dataset.type = "title";
+    inp.value = draft.caps.T ?? t0;
+    const mk = () => r.classList.toggle("changed", "T" in draft.caps);
+    inp.oninput = () => { if (inp.value.trim() === t0) delete draft.caps.T; else draft.caps.T = inp.value; mk(); };
+    r.append(el("span", "tc", "제목"), inp); mk(); cl.append(r);
+  }
+  if (!L.length) { if (!p.title) cl.append(el("div", "small", "자막이 만들어지면 여기서 줄 단위로 고칠 수 있습니다.")); return; }
   const extras = lineExtras(p, L, R), V = capView(p, L);
   const ibtn = (icon, label, fn) => { const b = el("button", "iconbtn lact"); b.type = "button"; b.title = label; b.setAttribute("aria-label", label); b.innerHTML = `<svg aria-hidden="true"><use href="#${icon}"/></svg>`; b.onclick = fn; return b; };
   const redo = () => { cl.dataset.for = ""; render(); };

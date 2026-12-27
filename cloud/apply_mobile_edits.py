@@ -192,4 +192,12 @@ if (ce or chat_lines) and (os.path.isfile(fxp) or chat_lines):
     fx["chats"] = [c for c in ch if c.get("lines")]
     json.dump(fx, open(fxp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"{len(ce)} chat edits, {len(chat_lines)} lines made chat cards")
+tE = (edits.get("T") or {}).get("text")
+if isinstance(tE, str) and tE.strip():
+    fx = json.load(open(fxp, encoding="utf-8")) if os.path.exists(fxp) else {}
+    old = fx.get("title") if isinstance(fx.get("title"), str) else ""
+    if plain(old) != tE.strip():
+        fx["title"] = remark(tE.strip(), old) if old else tE.strip()
+        json.dump(fx, open(fxp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        print("title edited")
 print(f"{len(keep)} pieces, {sum(b - a for a, b in keep):.1f} s, {len(out)} lines, {len(wE)} word edits, {len(edits)} line edits, {len(P.get('capMerges') or [])} merges, {len(split_of)} splits")

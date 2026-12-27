@@ -72,6 +72,23 @@ def build_lines(ep, W, main):
     return L
 
 
+def ep_title(ep):
+    fp = os.path.join(ep, "fx.json")
+    try:
+        t = (json.load(open(fp, encoding="utf-8")).get("title") or "") if os.path.exists(fp) else ""
+    except Exception:
+        t = ""
+    if isinstance(t, str) and t.strip():
+        return t.strip()
+    cp = os.path.join(ep, "captions.csv")
+    if os.path.exists(cp):
+        import csv
+        for r in csv.DictReader(open(cp, encoding="utf-8-sig")):
+            if (r.get("speaker") or "").strip() in ("title", "제목") and (r.get("text") or "").strip():
+                return r["text"].strip()
+    return ""
+
+
 def main():
     if len(sys.argv) < 3:
         print("usage: upload_words.py <episode> <projectId> [--dry]")
@@ -102,6 +119,9 @@ def main():
     W = [{k: w[k] for k in ("s", "e", "w", "g", "k") if k in w} for w in W]
     L = [{k: l[k] for k in ("id", "a", "b", "text", "kind", "spk") if k in l} for l in L]
     data = {"words": W, "capLines": L, "wordsAt": int(time.time() * 1000), "mainSpeaker": mainspk}
+    title = ep_title(ep)
+    if title:
+        data["title"] = title
     if not dry:
         kedb.call("set", path=f"projects/{pid}", data=data, merge=True)
     print(f"upload_words: {len(W)} words, {len(L)} lines" + (" (dry)" if dry else ""))
