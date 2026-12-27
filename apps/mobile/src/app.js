@@ -789,12 +789,24 @@ function linesOf(p) {
 }
 function toOut(R, t) { let acc = 0; for (const [a, b] of R) { if (t >= a && t <= b) return acc + t - a; acc += b - a; } return null; }
 function playSrc(p, s) { seekSrc(p, s, true); }
+function capRows(p, box) {
+  const R = planOf(p);
+  for (const c of p.captions) {
+    const row = el("div", "wrow");
+    const tc = el("button", "tc", fmt(c.s)); tc.setAttribute("aria-label", fmt(c.s) + "부터 듣기"); tc.onclick = () => playSrc(p, c.s);
+    const o = R.length ? toOut(R, c.s) : c.s;
+    const ot = el("span", "ot" + (o == null ? " none" : ""), o == null ? "--:--:--" : fmt(o)); ot.title = "편집 시간";
+    row.append(tc, ot, el("span", "ctext", (c.text || "").replace(LKMARK, "$1").replace(/\s*\|\s*/g, " ")));
+    box.append(row);
+  }
+}
 function renderWords(p) {
   const box = $("p-words"); box.hidden = capTab !== "all";
   if (wFor !== cur) { wFor = cur; wEd = {...(p.wEdits || {})}; }
-  const key = cur + ":" + (p.wordsAt || 0) + ":" + JSON.stringify(wEd);
+  const key = cur + ":" + (p.wordsAt || 0) + ":" + (p.capsAt || 0) + ":" + JSON.stringify(wEd);
   if (box.dataset.for === key) return; box.dataset.for = key; box.replaceChildren();
   const W = p.words || [];
+  if (!W.length && (p.captions || []).length) { capRows(p, box); return; }
   if (!W.length) { box.append(el("div", "small", "전사가 끝나면 여기에 낱말이 나옵니다. 낱말을 누르면 빼고, 빠진 낱말을 누르면 다시 넣습니다.")); return; }
   const R = planOf(p), rows = [];
   W.forEach((w, i) => { if (!rows.length || rows[rows.length - 1].g !== w.g) rows.push({g: w.g, idx: []}); rows[rows.length - 1].idx.push(i); });
@@ -928,8 +940,9 @@ function renderCapFb(p) {
 function renderLines(p) {
   const cl = $("p-caps"); cl.hidden = capTab !== "cut";
   const L = linesOf(p), R = planOf(p);
-  const key = cur + ":" + (p.wordsAt || 0) + ":" + JSON.stringify(wEd) + ":" + JSON.stringify([Object.entries(draft.split).map(([k, v]) => k + v.j), Object.keys(draft.merge), Object.keys(draft.fb)]);
+  const key = cur + ":" + (p.wordsAt || 0) + ":" + (p.capsAt || 0) + ":" + JSON.stringify(wEd) + ":" + JSON.stringify([Object.entries(draft.split).map(([k, v]) => k + v.j), Object.keys(draft.merge), Object.keys(draft.fb)]);
   if (cl.dataset.for === key) return; cl.dataset.for = key; cl.replaceChildren();
+  if (!L.length && (p.captions || []).length) { capRows(p, cl); return; }
   if (!L.length) { cl.append(el("div", "small", "자막이 만들어지면 여기서 줄 단위로 고칠 수 있습니다.")); return; }
   const extras = lineExtras(p, L, R), V = capView(p, L);
   const ibtn = (icon, label, fn) => { const b = el("button", "iconbtn lact"); b.type = "button"; b.title = label; b.setAttribute("aria-label", label); b.innerHTML = `<svg aria-hidden="true"><use href="#${icon}"/></svg>`; b.onclick = fn; return b; };

@@ -207,6 +207,9 @@ streamer's own lines (reactions, questions); the game view stays on the game's l
    SSIM 0.96 against the full build scaled down). That file is the preview: no second encode. Re-encode with `-crf 30`
    only if it is over 20 MiB. Poster jpg from it. Upload -> `previewAsset`, `posterAsset`, `captions`, `capsAt` = now,
    `status: preview`.
+   In the same step run `python3 cloud/upload_words.py edit/<ep> <pid>`: it uploads `words`, `capLines`, `wordsAt`
+   (from mobile_words.json, or built from the word-level transcript, edit.json keep and captions.csv, and then written
+   as mobile_words.json). Without them both caption tabs on the phone stay empty.
    **No phone-side video (2026-12-25):** the page no longer has the 수정본 view or the phone render (its 렌더 button and
    download send a `render` request, step 7), so do not make or upload `proxyAsset`, `renderSrc` or `look.frameHi`.
    `look` (mobile_look.py) is still written: the caption type tiles in the page read it.
