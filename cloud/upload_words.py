@@ -80,6 +80,13 @@ def main():
     dry = "--dry" in sys.argv
     mp = os.path.join(ep, "mobile_words.json")
     M = json.load(open(mp, encoding="utf-8")) if os.path.exists(mp) else {}
+    if not M:
+        try:
+            D = kedb.call("get", path=f"projects/{pid}").get("data") or {}
+        except Exception:
+            D = {}
+        if D.get("words") and (D.get("wEdits") or D.get("capEdits")):
+            M = {"words": D["words"], "capLines": D.get("capLines") or [], "mainSpeaker": D.get("mainSpeaker")}
     W, L = M.get("words") or [], M.get("capLines") or []
     mainspk = M.get("mainSpeaker") or "방송인"
     if not W:
@@ -89,7 +96,7 @@ def main():
     if not W:
         print("upload_words: no words")
         sys.exit(1)
-    if not M:
+    if not os.path.exists(mp):
         json.dump({"words": W, "capLines": L, "mainSpeaker": mainspk}, open(mp, "w", encoding="utf-8"),
                   ensure_ascii=False)
     W = [{k: w[k] for k in ("s", "e", "w", "g", "k") if k in w} for w in W]
