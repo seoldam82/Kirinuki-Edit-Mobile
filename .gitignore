@@ -49,3 +49,5 @@ cloud/.ready
 /mobile/*.png
 /docs/editing-style.md
 /docs/whisper_transcribe.py
+
+graphify-out/
