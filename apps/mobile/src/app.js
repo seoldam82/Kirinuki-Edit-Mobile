@@ -954,7 +954,8 @@ function renderLines(p) {
     inp.value = draft.caps.T ?? t0;
     const mk = () => r.classList.toggle("changed", "T" in draft.caps);
     inp.oninput = () => { if (inp.value.trim() === t0) delete draft.caps.T; else draft.caps.T = inp.value; mk(); };
-    r.append(el("span", "tc", "제목"), inp); mk(); cl.append(r);
+    r.append(el("span", "tc", "제목"), inp); mk(); if ("T" in draft.fb) r.classList.add("hasfb");
+    const w = el("div", "swp"); w.append(r); swipe(r, () => openFb(p, {id: "T", text: "제목: " + (draft.caps.T ?? t0)}, 0)); cl.append(w);
   }
   if (!L.length) { if (!p.title) cl.append(el("div", "small", "자막이 만들어지면 여기서 줄 단위로 고칠 수 있습니다.")); return; }
   const extras = lineExtras(p, L, R), V = capView(p, L);
