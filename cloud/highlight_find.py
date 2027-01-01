@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import base64, gzip, json, os, re, subprocess, sys, urllib.request
+import base64, gzip, json, os, re, subprocess, sys, urllib.error, urllib.request
 
 UA = {"User-Agent": "Mozilla/5.0", "Origin": "https://chzzk.naver.com"}
 API = "https://api.chzzk.naver.com/service"
@@ -21,7 +21,12 @@ def video(no):
 def chats_between(no, t0, t1):
     out, ms, end = [], int(t0 * 1000), int(t1 * 1000)
     while ms < end:
-        c = get(f"{API}/v1/videos/{no}/chats?playerMessageTime={ms}&size=100")["content"]
+        try:
+            c = get(f"{API}/v1/videos/{no}/chats?playerMessageTime={ms}&size=100")["content"]
+        except urllib.error.HTTPError as e:
+            if e.code != 400:
+                raise
+            c = get(f"{API}/v1/videos/{no}/chats?playerMessageTime={ms}")["content"]
         rows = c.get("videoChats") or []
         for x in rows:
             t = int(x.get("playerMessageTime") or 0)
@@ -127,7 +132,10 @@ def main():
     opt = lambda k, d=None: a[a.index(k) + 1] if k in a else d
     info = video(no)
     dur = info.get("duration") or 0
-    t0, t1 = dur * float(opt("--from", 0)) / 100, dur * float(opt("--to", 100)) / 100
+    f, t = float(opt("--from", 0)), float(opt("--to", 100))
+    if not 0 <= f < t <= 100:
+        sys.exit(f"--from / --to는 영상 길이의 퍼센트(0-100)입니다: {f} {t}")
+    t0, t1 = dur * f / 100, dur * t / 100
     if opt("--chats"):
         chats = [tuple(x) for x in json.load(open(opt("--chats"), encoding="utf-8"))]
     else:
