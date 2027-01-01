@@ -1,6 +1,6 @@
 import { fs } from "./admin.js";
 import { ownKey, listAll, remove, prefixes } from "./r2.js";
-const HOUR = 3600e3, GRACE = 24 * HOUR, QUICK = HOUR / 2, EVERY = 12 * HOUR;
+const HOUR = 3600e3, GRACE = 24 * HOUR, QUICK = HOUR / 2, EVERY = 12 * HOUR, LONGEST = 6 * HOUR;
 export async function refsOf(db, uid, where = null, deep = true) {
   const refs = new Set(); let at = "";
   const add = v => {
@@ -33,7 +33,7 @@ export async function sweep(uid, { force = false, dry = false, quick = false } =
   if (quick) {
     cut = now - QUICK;
     const reqs = await db.collection(`users/${uid}/requests`).get();
-    for (const d of reqs.docs) { const r = d.data(); if (["done", "error", "pending"].includes(r.state) || now - (r.updatedAt || r.createdAt || 0) > HOUR) continue; busy++; cut = Math.min(cut, began(r, now) - QUICK); }
+    for (const d of reqs.docs) { const r = d.data(); if (["done", "error", "pending"].includes(r.state) || now - (r.updatedAt || r.createdAt || 0) > HOUR) continue; busy++; cut = Math.min(cut, Math.max(began(r, now), now - LONGEST) - QUICK); }
   }
   const refs = await refsOf(db, uid);
   const objs = (await Promise.all(prefixes(uid).map(listAll))).flat();
