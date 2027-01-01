@@ -7,11 +7,16 @@ import { reserve, removeCounted, full, usedOf } from "../lib/quota.js";
 import { sweep } from "../lib/sweep.js";
 const okPath = p => typeof p === "string" && /^[\w-]+(\/[\w.@-]+)*$/.test(p) && !p.includes("..");
 const snap = d => ({ id: d.id, exists: d.exists, data: d.exists ? d.data() : null });
+const fail = (res, e) => e?.code === 8 || /RESOURCE_EXHAUSTED|quota exceeded/i.test(String(e?.message || e))
+  ? res.status(503).json({ error: "Firestore quota exceeded" })
+  : res.status(500).json({ error: String(e?.message || e).slice(0, 300) });
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).end();
   const key = (req.headers.authorization || "").replace(/^Bearer /, "");
   if (!/^kek_[\w-]{20,}$/.test(key)) return res.status(401).end();
-  const db = fs(), k = await db.doc(`agentKeys/${keyHash(key)}`).get();
+  const db = fs();
+  let k;
+  try { k = await db.doc(`agentKeys/${keyHash(key)}`).get(); } catch (e) { return fail(res, e); }
   if (!k.exists) return res.status(401).end();
   const uid = k.data().uid, root = `users/${uid}/`, b = req.body || {};
   const mine = id => ownKey(uid, id);
@@ -60,5 +65,5 @@ export default async function handler(req, res) {
       }
     }
     return res.status(400).json({ error: "bad op or path" });
-  } catch (e) { return res.status(500).json({ error: String(e.message || e).slice(0, 300) }); }
+  } catch (e) { return fail(res, e); }
 }
