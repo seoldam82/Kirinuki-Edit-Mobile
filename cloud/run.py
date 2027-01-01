@@ -41,6 +41,7 @@ def get(path):
 
 def progress(rid, text, state=None, model=None):
     d = get("requests/" + rid) or {}
+    if d.get("state") == "canceled": sys.exit("canceled")
     t = now(); e = {"at": t, "text": text}
     if state: e["state"] = state
     up = {"progress": text, "log": ((d.get("log") or []) + [e])[-60:], "updatedAt": t}

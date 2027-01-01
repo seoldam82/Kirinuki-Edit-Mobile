@@ -1513,6 +1513,7 @@ function jobSteps(r) {
   for (const v of (r.vers || (r.ver ? [r.ver] : []))) if (v && v.at) st.push([v.at, `처리 버전 ${v.commit || "?"} · 지시문 ${v.docs || "?"}${v.model ? " · 모델 " + v.model : " · 모델 기록 없음"}${v.stable === false ? " · stable 아님" : ""}`]);
   if (r.state === "done" && !log.some(x => x.state === "done")) st.push([r.updatedAt, "완료"]);
   if (r.state === "error" && !log.some(x => x.state === "error")) st.push([r.updatedAt, "오류: " + (r.error || "")]);
+  if (r.state === "canceled") st.push([r.updatedAt, "취소"]);
   return st.sort((a, b) => b[0] - a[0]);
 }
 const stepFor = r => { const l = (r.log || []).filter(x => x && x.at), t = l.length ? l[l.length - 1].at : r.updatedAt, m = Math.floor((Date.now() - (t || Date.now())) / 60e3); return m >= 1 ? ` · ${m}분째` : ""; };
@@ -1531,7 +1532,7 @@ function renderJobs0() {
     const stall = upStalled(r), [name, go] = jobTarget(r), row = el("div", "job"), busy = BUSY.has(r.state) && !stall, bad = stall || String(r.wake || "").startsWith("failed") && r.state === "pending";
     row.dataset.s = bad ? "bad" : r.state || "pending";
     const top = el("div", "jt"); top.append(el("b", null, JOB_KIND(r)), el("span", null, name), el("em", null, ago(r.updatedAt || r.createdAt)));
-    const st = el("p", "js", stall ? "업로드가 멈췄습니다 · 화면이 꺼졌거나 앱을 나갔습니다. 프리셋 화면에서 다시 올려 주세요" : bad ? "세션에 보내지 못했습니다" : r.state === "error" ? (r.error || "오류") : r.state === "done" ? "완료"
+    const st = el("p", "js", stall ? "업로드가 멈췄습니다 · 화면이 꺼졌거나 앱을 나갔습니다. 프리셋 화면에서 다시 올려 주세요" : bad ? "세션에 보내지 못했습니다" : r.state === "error" ? (r.error || "오류") : r.state === "done" ? "완료" : r.state === "canceled" ? "취소"
       : r.progress ? r.progress + (busy ? stepFor(r) : "") : (r.state === "taken" ? "처리 중" : r.wake === "queued" ? "대기열 · 진행 중인 세션이 끝나면 처리" : r.wake === "sent" ? "세션이 받을 때까지 대기" : "보내는 중"));
     row.append(top, st);
     if (openJobs.has(r.id)) { row.classList.add("open");
@@ -1540,6 +1541,7 @@ function renderJobs0() {
     row.onclick = e => { if (e.target.closest("button")) return; openJobs.has(r.id) ? openJobs.delete(r.id) : openJobs.add(r.id); renderJobs(); };
     const acts = el("div", "ja");
     if (go) { const o = el("button", "ghost", "열기"); o.onclick = () => { closeLog(); location.hash = go; }; acts.append(o); }
+    if (r.state === "pending" || r.state === "taken") { const c = el("button", "ghost", "취소"); c.onclick = async () => { if (!await sheet({title: "작업 취소"})) return; c.disabled = true; try { await db.doc("requests/" + r.id).update({state: "canceled", progress: "취소", updatedAt: Date.now()}); r.state = "canceled"; r.progress = "취소"; renderJobs(); } catch (e) { c.disabled = false; toast("취소하지 못했습니다"); } }; acts.append(c); }
     if ((bad && !stall) || (r.state === "pending" && Date.now() - (r.wokeAt || r.createdAt || 0) > 5 * 60e3)) {
       const w = el("button", "primary", "다시 보내기"); w.onclick = async () => { w.disabled = true; await wake(r.id, r.kind); w.disabled = false; }; acts.append(w); }
     if (acts.children.length) row.append(acts);
@@ -2287,7 +2289,7 @@ async function sweepAssets(quick = false) {
   let cut = Date.now() - 2 * DAY;
   if (quick) { cut = Date.now() - DAY / 48;
     for (const d of (await db.collection("requests").get()).docs) { const r = d.data();
-      if (["done", "error", "pending"].includes(r.state) || Date.now() - (r.updatedAt || r.createdAt || 0) > DAY / 24) continue;
+      if (["done", "error", "pending", "canceled"].includes(r.state) || Date.now() - (r.updatedAt || r.createdAt || 0) > DAY / 24) continue;
       cut = Math.min(cut, (r.createdAt || Date.now()) - DAY / 48); } }
   const refs = new Set(), add = v => { if (typeof v === "string") refs.add(v); else if (v && typeof v === "object") Object.values(v).forEach(add); };
   for (const c of SWEEP_COLLS) (await db.collection(c).get()).docs.forEach(d => add(d.data()));

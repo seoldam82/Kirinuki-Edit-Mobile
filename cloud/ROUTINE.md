@@ -82,6 +82,8 @@ has, and the version record below shows it as "stable 아님"). The routine's re
    fired (rate limit, the page shows "대기열") and nothing else will pick it up - the session's end notification then
    arrives while that request still waits. A queued request already `taken` whose `updatedAt` is under 15 min old
    belongs to another running session: skip it; older than that, take it over (`--state taken` again).
+   A request whose state is `canceled` is never taken: if `kedb.py progress` exits with "canceled", stop work on that
+   request and run `kedb.py dequeue <rid>`.
    A ping run counts too: if its queue is not empty, it handles the requests and re-checks the same way.
 
 5. **Interrupted runs (2026-12-14).** A run can stop in the middle (usage limit, container reset) and must be able to go

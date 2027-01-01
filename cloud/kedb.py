@@ -101,6 +101,7 @@ def main():
     elif o.op == "progress":
         import time
         d = call("get", path="requests/" + x[0]).get("data") or {}
+        if d.get("state") == "canceled": sys.exit("canceled")
         now = int(time.time() * 1000); e = {"at": now, "text": x[1]}
         if o.state: e["state"] = o.state
         up = {"progress": x[1], "log": ((d.get("log") or []) + [e])[-60:], "updatedAt": now}
