@@ -1865,8 +1865,8 @@ async function renderUse() {
   pie.append(useDonut(used, Q), mid);
   const sw = el("button", "ghost usesweep", "저장소 정리");
   sw.onclick = async () => { sw.disabled = true; sw.textContent = "정리 중";
-    try { const x = await sweepAssets(true); const n = x?.orphans || 0;
-      toast((n ? `연결 안 된 파일 ${n}개 지움${x.freed ? " · " + fmtB(x.freed) : ""}` : "지울 파일이 없습니다") + (x?.kept ? ` · 진행 중인 작업 파일 ${x.kept}개는 남겨 둠` : "")); }
+    try { const x = await sweepAssets(true); const n = Math.max(0, (x?.orphans || 0) - (P.sweep ? x?.failed || 0 : 0));
+      toast((n ? `연결 안 된 파일 ${n}개 지움${x.freed ? " · " + fmtB(x.freed) : ""}` : "지울 파일이 없습니다") + (x?.kept ? ` · 방금 올렸거나 작업 중인 파일 ${x.kept}개는 남겨 둠` : "") + (x?.failed ? ` · ${x.failed}개는 지우지 못함` : "")); }
     catch (e) { toast("정리하지 못했습니다: " + errText(e)); }
     renderUse(); };
   head.replaceChildren(top, pie, sw);
@@ -2287,18 +2287,19 @@ async function sweepAssets(quick = false) {
   let cut = Date.now() - 2 * DAY;
   if (quick) { cut = Date.now() - DAY / 48;
     for (const d of (await db.collection("requests").get()).docs) { const r = d.data();
-      if (["done", "error"].includes(r.state) || Date.now() - (r.updatedAt || r.createdAt || 0) > DAY / 4) continue;
+      if (["done", "error", "pending"].includes(r.state) || Date.now() - (r.updatedAt || r.createdAt || 0) > DAY / 24) continue;
       cut = Math.min(cut, (r.createdAt || Date.now()) - DAY / 48); } }
   const refs = new Set(), add = v => { if (typeof v === "string") refs.add(v); else if (v && typeof v === "object") Object.values(v).forEach(add); };
   for (const c of SWEEP_COLLS) (await db.collection(c).get()).docs.forEach(d => add(d.data()));
   const {assets: list} = await assets.list();
-  let n = 0;
+  let n = 0, kept = 0, failed = 0;
   for (const a of list || []) {
     const t = Date.parse(a.createdAt || "");
-    if (refs.has(a.id) || refs.has(a.url) || !t || t >= cut) continue;
-    try { await assets.delete(a.id); n++; } catch (e) { if (!goneOk(e)) console.warn("sweep", e?.code); }
+    if (refs.has(a.id) || refs.has(a.url)) continue;
+    if (!t || t >= cut) { kept++; continue; }
+    try { await assets.delete(a.id); n++; } catch (e) { if (goneOk(e)) n++; else { failed++; console.warn("sweep", e?.code); } }
   }
-  return {orphans: n, freed: null};
+  return {orphans: n, freed: null, kept, failed};
 }
 let hkDone = false;
 async function housekeep() {

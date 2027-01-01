@@ -28,7 +28,7 @@ export async function sweep(uid, { force = false, dry = false, quick = false } =
   if (quick) {
     cut = now - QUICK;
     const reqs = await db.collection(`users/${uid}/requests`).get();
-    for (const d of reqs.docs) { const r = d.data(); if (["done", "error"].includes(r.state) || now - (r.updatedAt || r.createdAt || 0) > 6 * HOUR) continue; busy++; cut = Math.min(cut, (r.createdAt || now) - QUICK); }
+    for (const d of reqs.docs) { const r = d.data(); if (["done", "error", "pending"].includes(r.state) || now - (r.updatedAt || r.createdAt || 0) > HOUR) continue; busy++; cut = Math.min(cut, (r.createdAt || now) - QUICK); }
   }
   const refs = await refsOf(db, uid);
   const objs = (await Promise.all(prefixes(uid).map(listAll))).flat();
