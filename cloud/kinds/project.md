@@ -301,7 +301,19 @@ streamer's own lines (reactions, questions); the game view stays on the game's l
    Join each ref and measure **the whole style, not only the caption look** (the old dashboard
    style rules: basis says only what was measured, never which video; the prompt and `more` shape the preset but are
    never copied into it - no "(user <date>)", quotes or prompt text). Two parts, both required:
-   - **Look (frames):** caption box, font size, colours, outline, background and window; caption kinds by role.
+   - **Look (frames): every element on screen, each with numbers.** Take at least 6 frames per reference (start, title
+     visible, ordinary line, emphasised line, every overlay kind, end) and measure on the frame in px, then convert to
+     the canvas (value / frame height x canvas height; x by width). Per element: the box (x, y of the centre, width,
+     height), letter height, font character (serif / gothic / round / brush, weight), fill, outline width and colour,
+     shadow offset and colour, glow, background box (padding, radius, colour, opacity), line count and line gap, the
+     widest line as a share of the canvas width. Elements: the **title block** (every line apart: setup line, key
+     line, group line; which words are larger or coloured, by how much; boxes or bars behind words; the gap to the
+     window), the channel / name / date line, the window (position, size, crop aspect) and the background, every
+     caption kind by role (ordinary, emphasis, shout, whisper, thought, narration, guest, label, sound word), coloured
+     words inside a line, chat and donation cards (height, border, radius, icon, text sizes, position), inserted
+     images, stickers, the end card. Save the numbers per reference with `presetcheck.py save` under `look`
+     (`{element: {x, y, w, h, size, fill, outline, ...}}`); the preset value is the median over the references of the
+     main group. An element seen in one reference only is still recorded.
    - **Motion and effects (every frame):** `python3 cloud/ref_motion.py measure <ref> m_<ref>.json --band <y0> <y1>
      --sheet fr_<ref>` per reference (band = the caption rows found in the look part as fractions of the height, with
      some room, e.g. 0.76 0.97 for a bottom line on 16:9), then `python3 cloud/ref_motion.py agg m_*.json > auto.json`.
@@ -333,6 +345,29 @@ streamer's own lines (reactions, questions); the game view stays on the game's l
      `{type: "shake", amp, scale, hold}`. Typewriter has no renderer type yet: say so in `basis` and use fadeIn.
    - `effects.shake` {amp (px at the canvas), hz, zoom} from the measured shake, and `guidance` lines that say how each
      effect is placed (on which kind of line, how often, how long) in plain rules - the editor reads them.
+   - **The whole look, field by field (the renderer reads only these; a field left out falls back to a default that
+     has nothing to do with the references).** Fill every one from the look measurements:
+     - `canvas` {width, height, fps}; `layout.window` {x, y, w, h}, `layout.captionY`, `layout.maxTextWidth`,
+       `layout.cropAspect`; `brand.background`.
+     - `fonts`: one entry per role that looks different (title setup, title key, ordinary caption, emphasis, label,
+       chat) - the closest available family and weight, never one font for everything when the references use several.
+     - `title`: `font`, `size`, `centerY` (or `top`), `maxWidth`, `fill`, `outline` {width, color}, `shadow`,
+       `lineGap`, `gapToWindow`, `keyScale` (key letter height / setup letter height), `keyColor`, `accentDefault`;
+       `setup` and `key` parts {font, size, fill, outline, tracking} when the two lines differ; `key.box` or `key.bar`
+       when words sit on a box or bar; `group` when there is a group line. `maxWidth` is the widest measured title,
+       so a title never shrinks below the measured size by accident.
+     - `ident`: `centerY`, `gap`, `gapToWindow`, `sep`, `stack`, logo / platform mark, `date`, `group` and `name` looks.
+     - `captions.kinds.<kind>` for every role seen: `font`, `size`, `fill`, `outline` {width, color}, `shadow`, `glow`,
+       `look` layers when the stroke is doubled or has a gradient, `box` {pad, padY, radius, color}, `x`, `y`,
+       `lines` {maxWidth, maxLines, lineGap}, `anim`, `tag`. Also `captions.defaultKind`, `markColors`, `markStyle`,
+       `accent`, speakers / guest palette.
+     - `chat` {height, border, radius, borderColor, fill, icon, textX, padRight, font, size1, size2, textColor, scale,
+       y, maxWidth} and a look per card design (`chatLooks.<name>`); `inserts` {maxW, maxH, bgScale}; `image`.
+     - Next to each block a `basis` line: "measured on N references" or "guess" per value group. A guess is allowed
+       only for what no frame shows; an element the references do not have is named as absent in `guidance`
+       ("no title block", "no chat cards"), never left silent.
+     - `guidance` also carries the rules numbers cannot hold: where the title breaks into lines, which words get the
+       key look, when each caption kind is used, what never overlaps what.
    - **Reference record A (2026-12-19): every reference is recorded once, then the video is deleted.** A preset is built
      from A, never straight from videos, so a later re-analysis re-weighs A instead of measuring videos again; A must
      therefore hold everything a video shows. Per reference (`cloud/refdoc.py`, db `presets/<sid>/refdoc/<NN>`):
@@ -362,6 +397,13 @@ streamer's own lines (reactions, questions); the game view stays on the game's l
      references, how many per video); never write guidance that forbids an element most references use. Letters stay
      live text. After the re-edit, put a table in the done log: the edit's cuts per minute, punch-ins, each overlay kind
      and stroke width next to the references' median; anything off by more than half is fixed before done.
+   **Completeness check before done.** 1) Put a table in the done log: every field group above (canvas, window,
+   fonts, title, title key, ident, each caption kind, marks, chat, inserts, background) as measured / guess / absent
+   with its main numbers. A group that is neither measured nor absent is measured now, not skipped. 2) Render stills
+   of test01 with a title and with an emphasised line, put each beside a reference frame of the same moment, and
+   measure on both: title letter height, title centre y, title width, caption letter height, caption centre y,
+   outline width. Anything off by more than 10 % (position: more than 2 % of the canvas height) is fixed in the
+   preset and rendered again before done.
    Render one still of test01 with it -> `previewAsset`, short Korean `summary` (name the motion too: zooms, entrances,
    transitions per minute), `presetId`, `status: done`. `more` = follow-up instructions, newest last.
    **Measurement checkpoints (2026-12-19, stage 7 of the structure review):** an analysis can stop midway (usage limit,
