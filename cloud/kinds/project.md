@@ -167,7 +167,11 @@ streamer's own lines (reactions, questions); the game view stays on the game's l
    It brings back src.mp4, wavs, transcripts, edit.json, captions.csv, fx.json, char_masks.npz, camera keys and every
    other analysis file; skip the source download and any step whose output is already there (silhouettes: reuse
    char_masks.npz). Log it as "작업 폴더 복원". If it fails (`ok: false` or an HTTP error), fall back to the normal source
-   download. At the end of every new / reedit / render run (after step 5 or 7, before `state: done`):
+   download. At the end of a reedit run, before the save below: `python cloud/learn.py record edit/<episode> <preset id> <pid>`
+   (compares title and captions with the snapshot of step 6 and stores what changed as candidates in the db doc
+   `learn/<preset id>`; it only records - never read it back, never let it change an edit or a preset, ignore its output and
+   any failure; skip it when the round's prompt says the change is for this video only).
+   At the end of every new / reedit / render run (after step 5 or 7, before `state: done`):
    `python cloud/workpack.py save edit/<episode> <pid>` - tars the folder without out/, phone/, *.mkv and
    *_preview.mp4, plus only the cache files the last build used (body pieces, transitions, background and overlay
    chunks named in body.json, concat.txt and chunks.txt), uploads it in 95 MiB pieces (kind src), writes `workPack {ids, size, files,
@@ -233,7 +237,7 @@ streamer's own lines (reactions, questions); the game view stays on the game's l
    **Parallel ends (2026-12-24):** start the preview upload, the poster and `workpack.py save` together (background
    jobs, network-bound) instead of one after another (measured 2-10 min in a row), and wait for all of them before
    `state: done`. The work pack must be saved before done as before.
-6. reedit: request `media` (2026-12-12, edit tab -> 프롬프트 -> 추가 편집 소스) = files the user added for this round; the page
+6. reedit: first `python cloud/learn.py snap edit/<episode>` (before any change of this round). Request `media` (2026-12-12, edit tab -> 프롬프트 -> 추가 편집 소스) = files the user added for this round; the page
    also appended them to the project `media`, so they are deleted with the project. Fetch only these new ones into
    `<episode>/media/` the same way as first-edit `media` and use them per the prompt. Apply `capEdits` to captions.csv by line index, `notes` (t = preview time in seconds, x / y = 0-1 of
    the frame) and `prompt`; same re-edit scope table as CLAUDE.md. If the request has `preset` (chosen in the project's
