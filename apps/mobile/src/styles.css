@@ -177,7 +177,7 @@ header.top h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .job[data-s="pending"] .js::before,.job[data-s="taken"] .js::before,.job[data-s="uploading"] .js::before{content:"";width:.8em;height:.8em;border-radius:50%;border:2px solid var(--accent);border-right-color:transparent;flex:none}
 @media (prefers-reduced-motion:no-preference){.job .js::before{animation:turn .8s linear infinite}}
 .job[data-s="error"] .js,.job[data-s="bad"] .js{color:var(--err)}
-.ja{display:flex;gap:8px;justify-content:flex-end} .ja button{padding:6px 12px;font-size:14px}
+.ja{display:flex;gap:8px;justify-content:flex-end} .ja button{padding:6px 12px;font-size:14px} .ja .jo{border-color:var(--on);color:var(--on)} .ja .jx{border-color:var(--err);color:var(--err)}
 nav.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-bottom:10px}
 nav.tabs[hidden]{display:none}
 nav.tabs button{display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:var(--panel-2);border-radius:10px;padding:8px 4px;font-size:14px;color:var(--dim)}
