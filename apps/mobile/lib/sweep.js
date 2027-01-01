@@ -20,6 +20,11 @@ export async function refsOf(db, uid, where = null, deep = true) {
   await walk(db.doc(`users/${uid}`));
   return refs;
 }
+function began(r, now) {
+  const taken = (Array.isArray(r.log) ? r.log : []).filter(e => e?.state === "taken").map(e => e.at || 0);
+  return Math.max(r.createdAt || 0, r.wokeAt || 0, ...taken) || now;
+}
+
 export async function sweep(uid, { force = false, dry = false, quick = false } = {}) {
   const db = fs(), sec = db.doc(`secrets/${uid}`), now = Date.now();
   const last = (await sec.get()).data()?.sweptAt || 0;
@@ -28,7 +33,7 @@ export async function sweep(uid, { force = false, dry = false, quick = false } =
   if (quick) {
     cut = now - QUICK;
     const reqs = await db.collection(`users/${uid}/requests`).get();
-    for (const d of reqs.docs) { const r = d.data(); if (["done", "error", "pending"].includes(r.state) || now - (r.updatedAt || r.createdAt || 0) > HOUR) continue; busy++; cut = Math.min(cut, (r.createdAt || now) - QUICK); }
+    for (const d of reqs.docs) { const r = d.data(); if (["done", "error", "pending"].includes(r.state) || now - (r.updatedAt || r.createdAt || 0) > HOUR) continue; busy++; cut = Math.min(cut, began(r, now) - QUICK); }
   }
   const refs = await refsOf(db, uid);
   const objs = (await Promise.all(prefixes(uid).map(listAll))).flat();
