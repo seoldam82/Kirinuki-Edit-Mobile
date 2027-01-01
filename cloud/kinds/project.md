@@ -239,6 +239,29 @@ streamer's own lines (reactions, questions); the game view stays on the game's l
    the frame) and `prompt`; same re-edit scope table as CLAUDE.md. If the request has `preset` (chosen in the project's
    프리셋 tab; the page also writes it to the project's `preset`), restyle the whole video with that preset - keep the
    cuts and caption text, redo the look (style row of the scope table). Then step 5 again.
+
+   **Scope: a reedit changes only what the request names.** Every request field is one kind of feedback with its
+   own target, and nothing outside the targets named in this request may change:
+   - `capEdits` `{id, text?, speaker?, kind?}` - that caption row's text / speaker / kind only. id `"T"` is the title
+     text (accent and point words follow the new text; size, font and position stay as the preset has them).
+   - `capNotes` `{id, part?, line, text}` - feedback on one line: change that line only, as the note says. id `"T"` =
+     the title; `part: 2` = the second half of a split line.
+   - `capSplits` / `capMerges` - split or join those lines only; neighbours keep text and times.
+   - `wEdits` - those words (text, drop, restore) and only the cuts they imply.
+   - `chatEdits` - those chat / donation cards only.
+   - `notes` - the time and place each note marks (scope table: waveform +-2 s, that scene).
+   - `prompt` - what it names. It covers the whole video only when it says so (style, length, tone).
+   - `preset` - the look only; cuts and caption text stay.
+   - `media` - used where the prompt says; no other change. `collab` - as in the collab section above.
+   A request with one kind changes only that kind: a title request touches the title and nothing else, a caption text
+   request leaves cuts, times, title, effects, camera and framing as they were. Do not fix, polish or "improve"
+   anything the request did not name, even when it looks wrong - write it in the done log as a suggestion instead.
+   If the named change cannot work without touching something outside it, make the smallest such change and list it
+   in the done log. Before the preview, diff edit.json, captions.csv and fx.json against the restored work pack and
+   check that every changed row belongs to a named target; put back any that does not.
+   Scripts that regenerate files (caption script, speech_snap, camera, effects) run only when the request changes
+   cuts, caption times or what they produce, and rows outside the targets must come out identical or be put back by
+   hand. A request that changes only text, title, speaker, kind, cards or look skips them.
    **Locked spans (2026-12-07, user):** the 피드백 tab's 구간 tab 고정 button stores `locks [{s, e, src: [{a, b}...], at, on?, lost?, title?, av?}]` (objects: Firestore rejects nested arrays from the page) on
    the project (s / e = render output time, src = source ranges the page computed from `keep`; the request carries a
    copy). Locks made in the 수정본 view carry `on: "edit"`: src is the source span the user saw there (it can include
@@ -261,7 +284,7 @@ streamer's own lines (reactions, questions); the game view stays on the game's l
    `words`, set `wordsAligned` (ms) on the project doc. On a reedit, skip force_align and speech_snap --words when
    `wordsAligned` is set **and** the work pack was restored (same src.mp4 and src_16k.wav - a source downloaded again
    once came back 2 s shifted, so a fresh download always redoes the word half). The cut half (caption script ->
-   speech_snap without flags, seconds, no model) still runs on every reedit, and must still print
+   speech_snap without flags, seconds, no model) still runs on every reedit that changes cuts or caption times (see Scope), and must then print
    `cuts still inside voice: 0`. Projects without `wordsAligned` run the full step once - a project made before 2026-12-06
    has stage-2 even-spread times (consecutive words touching, e.g. 26.45 / 26.61 / 26.78 / 26.94) that sit up to 0.9 s
    off the voice; its keep cut "낫겠다" before the last syllable and showed a line 0.9 s early. speech_snap also grows a
