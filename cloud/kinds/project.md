@@ -19,7 +19,7 @@ only after a run reported `caps` with "presetsave", see ROUTINE.md version recor
    바꿀 수 없어요 · 스타일 분석으로 새 프리셋을 만들어 주세요".
    A preset doc with `locked: true` (the page's 완료 on the preset): error "완료한 프리셋은 바꿀 수 없어요 · 스타일 분석으로 새
    프리셋을 만들어 주세요".
-2. Load the preset (`python cloud/presetpack.py load <id>`) and the project's work pack (`python3 cloud/workpack.py load edit/<episode> <pid>`).
+2. Load the preset (`python cloud/presetpack.py load <id>`) and the project's work pack (`python3 cloud/workpack.py load <pid> edit/<episode>`).
 3. Compare the episode's `fx.json` / `edit.json` look fields with the preset and move only design values (caption, card,
    title, window, colours, fonts, layout) into `presets/<id>/preset.json`; never episode content (cuts, caption texts,
    chat lines, images, times). `basis` says only what the value is (measured, or chosen in a project), never who asked, when or why - no user
@@ -171,7 +171,8 @@ streamer's own lines (reactions, questions); the game view stays on the game's l
    `python cloud/workpack.py save edit/<episode> <pid>` - tars the folder without out/, phone/, *.mkv and
    *_preview.mp4, plus only the cache files the last build used (body pieces, transitions, background and overlay
    chunks named in body.json, concat.txt and chunks.txt), uploads it in 95 MiB pieces (kind src), writes `workPack {ids, size, files,
-   at, episode}` to the project and then deletes the previous pack. It counts against the storage quota; if it fails
+   at, episode}` to the project and then deletes the previous pack. Files under 1 MiB go into one bundle that is
+   uploaded again only when their content hash (`sig`) changed (`smallReused: true` in the output otherwise). It counts against the storage quota; if it fails
    (507 quota or anything else) the request still ends done - the next run just downloads the source again. The page
    deletes the pack with the other analysis files when the user presses 완료.
    Files of 1 MiB and more (src.mp4, body pieces - 6 s camera spans are 2-8 MB) are stored one by one in `workPack.big [{p, size, mt, ids}]` and reused
@@ -196,17 +197,29 @@ streamer's own lines (reactions, questions); the game view stays on the game's l
    `transcribe_words.py` with `run_in_background` (3-6 min measured) and use the wait for work that does not need the
    transcript: load the preset and situations, grab the framing stills, read the level map for pause candidates, write
    the crop and the title idea. Take the transcript when it finishes; never start a second copy while one runs.
+   **Start it as `transcribe_words.py edit/<ep> --align`:** the same background job then runs `force_align.py` and
+   `speech_snap.py --words` right after the transcript and prints one line each (seconds, return code, last lines), so
+   the two word commands of the timing step are not run again by hand. Without `--align` (or when the job reports a
+   non-zero code) run them as before.
+   **Fixed prep in one command:** `python3 cloud/prep.py edit/<ep> <pid> [--preset <id>] [--stills N]` runs the work
+   pack load, the preset load, the audio start_time check, the level map and N evenly spaced framing stills at once and
+   prints one line per step. Run it while the transcription runs instead of typing each command.
    **Pre-render check (2026-12-24):** after the captions, fx and cuts are final and before any build, run
    `python3 cloud/precheck.py edit/<ep> [<pid>]` (no video, seconds). It runs speech_snap --check, fit.py, fxcheck,
    lock_check (with pid) and an empty-stretch check (no voice for 1.2 s or more in the output, guess threshold) and
    prints `precheck: N problems`. Fix every problem (or say in the done log why one stays) and run it again until 0, then
-   build once. Measured: one new edit built, found a long empty stretch in the final, cut it and built again (11 min lost).
+   build. Measured: one new edit built, found a long empty stretch in the final, cut it and built again (11 min lost).
 5. Preview for the phone: **`shortsmith build edit/<ep> --draft --out out/draft.mp4`** (2026-12-24) renders the round's
    preview directly at half size and 30 fps with a fast encode - same renderer, fonts, cards and effects as the final,
    only resolution and frame rate differ (measured on a 27 s short, cold cache: full build 86 s, draft 34 s, 1.8 MB;
    SSIM 0.96 against the full build scaled down). That file is the preview: no second encode. Re-encode with `-crf 30`
    only if it is over 20 MiB. Poster jpg from it. Upload -> `previewAsset`, `posterAsset`, `captions`, `capsAt` = now,
    `status: preview`.
+   **Start the draft early:** run this build in the background as soon as `cloud/precheck.py` prints 0 problems and do
+   the last review (stills, caption read-through, fx) while it renders. If the review changes something, run the same
+   command again: the piece cache re-renders only the changed pieces and overlay chunks, so the second pass costs
+   seconds, not a full build. This is not the build-look-build loop "Render once per run" forbids - camera and framing
+   are still settled on stills before the first build. Upload only the last finished file.
    In the same step run `python3 cloud/upload_words.py edit/<ep> <pid>`: it uploads `words`, `capLines`, `wordsAt`
    (from mobile_words.json, or built from the word-level transcript, edit.json keep and captions.csv, and then written
    as mobile_words.json). Without them both caption tabs on the phone stay empty.

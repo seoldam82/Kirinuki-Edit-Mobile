@@ -8,7 +8,9 @@ if not FROM and os.environ.get("ALLOW_AI") != "1":
 import numpy as np
 
 work = os.path.abspath(sys.argv[1])
-rest = [a for a in sys.argv[2:] if a != "--from" and a != FROM]
+ALIGN = "--align" in sys.argv
+TOOLS = os.path.dirname(os.path.abspath(__file__))
+rest = [a for a in sys.argv[2:] if a != "--from" and a != FROM and a != "--align"]
 wav = rest[0] if rest else "src_loud.wav"
 os.chdir(work)
 os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
@@ -173,3 +175,16 @@ io.open("transcript_words.txt", "w", encoding="utf-8").write("\n".join(
     "%7.2f - %7.2f  %s" % (w["start"], w["end"], w["word"].strip()) for s in out for w in s["words"]))
 nw = sum(len(s["words"]) for s in out)
 print("segments %d · words %d · 시각을 옮긴 낱말 %d (옮긴 합 %.2f초) · 말 덩이 %s · 토막 문턱 %.1fdB" % (len(out), nw, moved, total, basis, THR))
+
+if ALIGN:
+    import subprocess, time
+    if not os.path.exists("src_16k.wav"):
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", wav, "-ac", "1", "-ar", "16000", "src_16k.wav"], check=True)
+    for cmd in ([os.path.join(TOOLS, "force_align.py"), work], [os.path.join(TOOLS, "speech_snap.py"), work, "--words"]):
+        t0 = time.time()
+        r = subprocess.run([sys.executable] + cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        tail = (r.stdout or "").strip().splitlines()[-3:]
+        print("%s %.0fs rc=%d · %s" % (os.path.basename(cmd[0]), time.time() - t0, r.returncode, " | ".join(tail)))
+        if r.returncode:
+            print((r.stderr or "").strip()[-600:])
+            sys.exit(r.returncode)

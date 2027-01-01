@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import json, os, re, sys, tarfile, tempfile, threading, time, urllib.request
+import hashlib, json, os, re, shutil, sys, tarfile, tempfile, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kedb import call
@@ -82,6 +82,16 @@ def fetch(i, out):
             o.write(b)
 
 
+def small_sig(small):
+    h = hashlib.sha256()
+    for rel, full in sorted(small):
+        with open(full, "rb") as f:
+            d = f.read()
+        h.update(("%s\0%d\0" % (rel, len(d))).encode("utf-8"))
+        h.update(d)
+    return h.hexdigest()
+
+
 def listing(ep):
     out = []
     for root, dirs, names in os.walk(ep):
@@ -101,32 +111,44 @@ def save(ep, pid):
     prev = {b["p"]: b for b in old.get("big") or []}
     tmp = tempfile.mkdtemp(prefix="wp_")
     tar = os.path.join(tmp, "pack.tar")
-    files, big, todo, reused = 0, [], [], 0
-    with tarfile.open(tar, "w") as t:
-        for rel, full in listing(ep):
-            st = os.stat(full); files += 1
-            if st.st_size < BIG:
-                t.add(full, arcname=rel); continue
-            o = prev.get(rel)
-            if o and o.get("size") == st.st_size and o.get("mt") == str(st.st_mtime_ns) and o.get("ids"):
-                big.append(o); reused += 1
-            else:
-                e = {"p": rel, "size": st.st_size, "mt": str(st.st_mtime_ns)}
-                big.append(e); todo.append((e, full))
+    files, big, todo, reused, small = 0, [], [], 0, []
+    for rel, full in listing(ep):
+        st = os.stat(full)
+        files += 1
+        if st.st_size < BIG:
+            small.append((rel, full))
+            continue
+        o = prev.get(rel)
+        if o and o.get("size") == st.st_size and o.get("mt") == str(st.st_mtime_ns) and o.get("ids"):
+            big.append(o)
+            reused += 1
+        else:
+            e = {"p": rel, "size": st.st_size, "mt": str(st.st_mtime_ns)}
+            big.append(e)
+            todo.append((e, full))
+    sig = small_sig(small)
+    same = bool(small) and sig == old.get("sig") and bool(old.get("ids"))
+    if not same and small:
+        with tarfile.open(tar, "w") as t:
+            for rel, full in small:
+                t.add(full, arcname=rel)
     with ThreadPoolExecutor(4) as X:
         for e, ids in zip([e for e, _ in todo], X.map(lambda x: put_file(x[1], tmp), todo)):
             e["ids"] = ids
-    total = os.path.getsize(tar)
-    tids = put_file(tar, tmp) if total else []
-    os.remove(tar); os.rmdir(tmp)
-    pack = {"ids": tids, "size": total, "big": big, "files": files, "at": int(time.time() * 1000),
+    if same:
+        tids, total = old["ids"], old.get("size", 0)
+    else:
+        total = os.path.getsize(tar) if os.path.exists(tar) else 0
+        tids = put_file(tar, tmp) if total else []
+    shutil.rmtree(tmp, ignore_errors=True)
+    pack = {"ids": tids, "size": total, "big": big, "sig": sig, "files": files, "at": int(time.time() * 1000),
             "episode": os.path.basename(ep)}
     call("update", path="projects/" + pid, data={"workPack": pack})
     keep = set(tids) | {i for b in big for i in b["ids"]}
     for i in (old.get("ids") or []) + [i for b in old.get("big") or [] for i in b.get("ids") or []]:
         if i not in keep:
             call("removeFile", id=i)
-    return {**{k: v for k, v in pack.items() if k != "big"}, "big": len(big), "uploaded": len(todo), "reused": reused}
+    return {**{k: v for k, v in pack.items() if k != "big"}, "big": len(big), "uploaded": len(todo), "reused": reused, "smallReused": same}
 
 
 def load(pid, ep):
