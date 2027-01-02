@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import json, re, sys, time, urllib.parse, urllib.request
+import json, math, re, sys, time, urllib.parse, urllib.request
 
 GQL = "https://gql.twitch.tv/gql"
 CLIENT = "kimne78kx3ncx6brgo4mv6wki5h1ko"
@@ -99,6 +99,35 @@ def chats_between(no, t0, t1, fetch=page, log=None):
         else:
             offset = last + (0 if new else 1)
         time.sleep(0.05)
+    out.sort(key=lambda x: x[0])
+    return out
+
+
+def chats_fast(no, t0, t1, span=300, workers=6, fetch=page, log=None):
+    from concurrent.futures import ThreadPoolExecutor
+    lo, hi = t0, t1
+    t0, t1 = int(t0), int(math.ceil(t1))
+    cuts = list(range(t0, t1, span)) or [t0]
+    if len(cuts) < 3:
+        return chats_between(no, lo, hi, fetch=fetch, log=log)
+    done = [0, 0]
+
+    def part(a):
+        for k in range(3):
+            try:
+                rows_ = chats_between(no, a, min(a + span, t1), fetch=fetch)
+                break
+            except Exception:
+                if k == 2:
+                    raise
+                time.sleep(1 + 2 * k)
+        done[0] += len(rows_); done[1] += 1
+        if log:
+            log(done[0], t0 + (t1 - t0) * done[1] / len(cuts))
+        return rows_
+
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        out = [r for rows_ in ex.map(part, cuts) for r in rows_ if lo <= r[0] < hi]
     out.sort(key=lambda x: x[0])
     return out
 

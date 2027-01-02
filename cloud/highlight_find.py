@@ -150,7 +150,7 @@ def main():
     if opt("--chats"):
         chats = [tuple(x) for x in json.load(open(opt("--chats"), encoding="utf-8"))]
     else:
-        chats = twitch.chats_between(no, t0, t1, log=lambda n, t: print(f"chats {n} · {int(t)} s", file=sys.stderr)) if tw else chats_between(no, t0, t1)
+        chats = twitch.chats_fast(no, t0, t1, log=lambda n, t: print(f"chats {n} · {int(t)} s", file=sys.stderr)) if tw else chats_between(no, t0, t1)
         if opt("--save-chats"):
             json.dump(chats, open(opt("--save-chats"), "w", encoding="utf-8"), ensure_ascii=False)
     no_clips = "--no-clips" in a
