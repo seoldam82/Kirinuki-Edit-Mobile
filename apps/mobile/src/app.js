@@ -2425,9 +2425,8 @@ const dur = t => { t = Math.round(+t || 0); return t >= 3600 ? `${Math.floor(t /
 let hCh = null, hChUnsub = null;
 let hPlat = "chzzk", hMode = "nick", hQid = null, hUnsub = null, hSearch = null, hChan = null, hPick = null, hPicks = [];
 function hSeg(box, key, val) { $(box).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset[key] === val))); }
-const twCap = () => runCaps().includes("twitch");
 const cbPlat = x => x === "soop" ? "soop" : "chzzk";
-function hPlatUi() { const b = $("h-plat").querySelector('[data-p="twitch"]'); if (b) b.hidden = !(hPlat === "twitch" || twCap()); }
+function hPlatUi() { const tw = hPlat === "twitch"; $("h-q-label").textContent = tw ? "트위치 다시보기 링크" : "닉네임 또는 다시보기 링크"; $("h-q").placeholder = tw ? "twitch.tv/videos/… 링크" : "닉네임이나 링크"; }
 $("h-plat").onclick = e => { const b = e.target.closest("button"); if (!b) return; hPlat = b.dataset.p; hSeg("h-plat", "p", hPlat); $("v-hl").dataset.plat = hPlat; hPlatUi();
   hSearch = null; hChan = null; hPick = null; hPicks = []; if (hUnsub) { hUnsub(); hUnsub = null; } hDraw(); };
 function hWatch(qid) { if (hUnsub) hUnsub(); hQid = qid;
@@ -2618,7 +2617,6 @@ $("h-go").onclick = async () => {
     if (await sheet({title: "하이라이트 추출 한도", text: `다시보기 하이라이트는 ${LIM.hl}개까지 둘 수 있습니다 (지금 ${highlights.length}개` + (list.length > 1 ? `, 고른 ${list.length}개` : "") + `). ` + (room > 0 ? `${room}개만 더 뽑을 수 있습니다. ` : "") + "다 본 추출을 지우면 새로 뽑을 수 있습니다.", ok: "목록 보기"})) location.hash = "hl";
     return;
   }
-  if (list.some(v => v.platform === "twitch") && !twCap() && !(await sheet({title: "트위치 추출", text: "세션이 아직 트위치 추출이 들어간 버전으로 실행된 적이 없습니다. 그대로 보내면 오류로 끝날 수 있습니다.", ok: "그래도 보내기"}))) return;
   const btn = $("h-go"); btn.disabled = true; const hids = [];
   try {
     const prompt = $("h-prompt").value.trim(), t0 = Date.now();
@@ -2993,13 +2991,13 @@ route();
   }, e => console.warn(e));
   if (hFindQueued) { hFindQueued = null; hFind(); }
   db.collection("requests").orderBy("createdAt", "desc").limit(30).onSnapshot(s => {
-    jobs = s.docs.map(d => ({id: d.id, ...d.data()})); renderJobs(); autoWake(); hPlatUi(); const pp = p0(); if (pp) uiPsave(pp);
+    jobs = s.docs.map(d => ({id: d.id, ...d.data()})); renderJobs(); autoWake(); const pp = p0(); if (pp) uiPsave(pp);
   }, e => console.warn(e));
   const pull = async () => {
     const sdk = (c, f, n) => { const x = db.collection(c).orderBy(f, "desc").limit(n);
       return Promise.race([x.get({source: "server"}), new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 8000))]).catch(() => x.get()).then(s => s.docs.map(d => ({id: d.id, ...d.data()}))); };
     const rd = (c, f, n) => P.list ? P.list(c, f, n).catch(e => { console.warn(e); return sdk(c, f, n); }) : sdk(c, f, n);
-    try { jobs = await rd("requests", "createdAt", 30); renderJobs(); autoWake(); hPlatUi(); } catch (e) { console.warn(e); }
+    try { jobs = await rd("requests", "createdAt", 30); renderJobs(); autoWake(); } catch (e) { console.warn(e); }
     try { projects = (await rd("projects", "updatedAt", 100)).filter(p => p.source || !(p.sid || p.request || presets.some(x => x.id === p.id))); render(); } catch (e) { console.warn(e); }
   };
   document.addEventListener("visibilitychange", () => { if (!document.hidden) pull(); });
