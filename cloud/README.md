@@ -51,7 +51,7 @@ saved in `edits {id: {s, e}}`) and two buttons, **편집** and **다운로드** 
 
 **편집 (no highlight request)**: the page writes `projects/<pid>` with `preset` (the row's style picker), `prompt: ""`
 and `source: {kind: "vod", platform, vod, s, e, hid, item}` and a normal `{kind: "new", pid}` request. Handle it as a new
-edit whose source is VOD seconds s..e at the best quality: cut it (re-encode around the ends so the first frame is
+edit whose source is VOD seconds s..e at the best quality (`cloud/chzzk_clip.py`; `cloud/twitch_clip.py` when the source platform is twitch): cut it (re-encode around the ends so the first frame is
 exact), keep 2 s of handle on each side only for analysis, then continue with the usual first-edit flow (transcribe
 once, captions, preview_update; no render). Write `"platform"` from the source into edit.json and the
 VOD's broadcast date as fx.json `"date": "YYYY. MM. DD."` (the date is shown only for VOD sources or when the user gives one).

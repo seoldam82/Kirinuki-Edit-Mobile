@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const MiB = 1024 * 1024;
-const LABEL = {queued:"대기", uploading:"업로드 중", working:"처리 중", preview:"미리보기", rendering:"렌더 중", done:"완료", error:"오류"};
+const LABEL = {queued:"대기", uploading:"업로드 중", working:"처리 중", preview:"미리보기", rendering:"렌더 중", done:"완료", error:"오류", canceled:"취소"};
 let db = null, assets = null;
 let PLAN = "standard", LIM = {open: 1, hlMax: 180, hl: 5}, USED = null;
 let projects = [];
@@ -1541,7 +1541,7 @@ function renderJobs0() {
     row.onclick = e => { if (e.target.closest("button")) return; openJobs.has(r.id) ? openJobs.delete(r.id) : openJobs.add(r.id); renderJobs(); };
     const acts = el("div", "ja");
     if (go) { const o = el("button", "ghost jo", "열기"); o.onclick = () => { closeLog(); location.hash = go; }; acts.append(o); }
-    if (r.state === "pending" || r.state === "taken") { const c = el("button", "ghost jx", "취소"); c.onclick = async () => { if (!await sheet({title: "작업 취소"})) return; c.disabled = true; try { await db.doc("requests/" + r.id).update({state: "canceled", progress: "취소", updatedAt: Date.now()}); r.state = "canceled"; r.progress = "취소"; renderJobs(); } catch (e) { c.disabled = false; toast("취소하지 못했습니다"); } }; acts.append(c); }
+    if (r.state === "pending" || r.state === "taken") { const c = el("button", "ghost jx", "취소"); c.onclick = async () => { c.disabled = true; try { await db.doc("requests/" + r.id).update({state: "canceled", progress: "취소", updatedAt: Date.now()}); r.state = "canceled"; r.progress = "취소"; renderJobs(); settleCanceled(); } catch (e) { c.disabled = false; toast("취소하지 못했습니다"); } }; acts.append(c); }
     if ((bad && !stall) || (r.state === "pending" && Date.now() - (r.wokeAt || r.createdAt || 0) > 5 * 60e3)) {
       const w = el("button", "primary", "다시 보내기"); w.onclick = async () => { w.disabled = true; await wake(r.id, r.kind); w.disabled = false; }; acts.append(w); }
     if (acts.children.length) row.append(acts);
@@ -2413,17 +2413,19 @@ document.querySelectorAll('input[type=file]').forEach(inp => {
   inp.addEventListener("change", up); up(); setInterval(up, 1000);
 });
 
-const PLAT = {chzzk: "치지직", soop: "숲"};
+const PLAT = {chzzk: "치지직", soop: "숲", twitch: "트위치"};
 const vodNo = (v, plat) => { v = (v || "").trim();
-  const c = v.match(/chzzk\.naver\.com\/video\/(\d+)/), s = v.match(/(?:sooplive\.co(?:m|\.kr)|afreecatv\.com)\/player\/(\d+)/);
-  if (c) return {platform: "chzzk", no: c[1]}; if (s) return {platform: "soop", no: s[1]};
+  const c = v.match(/chzzk\.naver\.com\/video\/(\d+)/), s = v.match(/(?:sooplive\.co(?:m|\.kr)|afreecatv\.com)\/player\/(\d+)/), t = v.match(/twitch\.tv\/(?:videos|\w+\/v)\/(\d+)/);
+  if (c) return {platform: "chzzk", no: c[1]}; if (s) return {platform: "soop", no: s[1]}; if (t) return {platform: "twitch", no: t[1]};
   const n = v.match(/^(\d{4,})$/); return n ? {platform: plat, no: n[1]} : null; };
 const vodUrl = (no, t, plat) => plat === "soop" ? `https://vod.sooplive.co.kr/player/${no}` + (t != null ? `?change_second=${Math.floor(t)}` : "")
+  : plat === "twitch" ? `https://www.twitch.tv/videos/${no}` + (t != null ? `?t=${Math.floor(t)}s` : "")
   : `https://chzzk.naver.com/video/${no}` + (t != null ? `?currentTime=${Math.floor(t)}` : "");
 const dur = t => { t = Math.round(+t || 0); return t >= 3600 ? `${Math.floor(t / 3600)}시간 ${Math.floor(t / 60) % 60}분` : `${Math.floor(t / 60)}분`; };
 let hCh = null, hChUnsub = null;
 let hPlat = "chzzk", hMode = "nick", hQid = null, hUnsub = null, hSearch = null, hChan = null, hPick = null, hPicks = [];
 function hSeg(box, key, val) { $(box).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset[key] === val))); }
+const cbPlat = x => x === "soop" ? "soop" : "chzzk";
 $("h-plat").onclick = e => { const b = e.target.closest("button"); if (!b) return; hPlat = b.dataset.p; hSeg("h-plat", "p", hPlat); $("v-hl").dataset.plat = hPlat;
   hSearch = null; hChan = null; hPick = null; hPicks = []; if (hUnsub) { hUnsub(); hUnsub = null; } hDraw(); };
 function hWatch(qid) { if (hUnsub) hUnsub(); hQid = qid;
@@ -2438,6 +2440,7 @@ async function hFind() {
   if (lk) { if (lk.platform !== hPlat) $("h-plat").querySelector(`[data-p="${lk.platform}"]`).click();
     hSearch = null; hChan = null; hPick = {...lk, title: ""}; hPicks = []; $("h-sstat").hidden = true; hDraw(); return; }
   if (P.hasTools && await hDirect(q, btn)) return;
+  if (hPlat === "twitch" && !runCaps().includes("twsearch")) { hSay(P.hasTools ? "트위치에서 찾지 못했습니다 · 잠시 뒤 다시 해 주세요" : "트위치는 다시보기 링크를 넣어 주세요"); $("h-q").focus(); return; }
   if (!db) { hFindQueued = q; hSay("연결되는 대로 찾습니다", true); return; }
   btn.disabled = true; btn.textContent = "찾는 중"; hSay(`${PLAT[hPlat]}에서 찾는 중`, true); hDbg("start", {plat: hPlat});
   const qid = uid(); hChan = null; hPick = null; hPicks = [];
@@ -2471,9 +2474,12 @@ async function kImages(S, cid) {
 }
 async function hDirect(q, btn) {
   btn.disabled = true; btn.textContent = "찾는 중"; hSay(`${PLAT[hPlat]}에서 찾는 중`, true);
-  try { const d = await kCall("search", {platform: hPlat, q});
+  const plat = hPlat;
+  try { const d = await kCall("search", {platform: plat, q});
+    if (plat === "twitch" && d.platform !== "twitch") throw new Error("no twitch search");
+    if (hPlat !== plat) return true;
     if (hUnsub) { hUnsub(); hUnsub = null; } hQid = null; hChan = null; hPick = null; hPicks = [];
-    hSearch = {platform: hPlat, q, state: "done", direct: true, channels: d.channels || []}; hDraw(); kImages(hSearch); return true; }
+    hSearch = {platform: plat, q, state: "done", direct: true, channels: d.channels || []}; hDraw(); kImages(hSearch); return true; }
   catch (e) { console.warn("direct search", e?.code || e); return false; }
   finally { btn.disabled = false; btn.textContent = "찾기"; }
 }
@@ -2555,6 +2561,33 @@ function renderHlList() {
 }
 let hSel = null;
 const HL_BUSY = ["queued", "working", "uploading"];
+const HL_SETTLE_WAIT = 15e3;
+let hlSettling = false, hlSettleAgain = false, hlSettleT = 0;
+async function settleCanceled() {
+  if (!db) return; if (hlSettling) { hlSettleAgain = true; return; } hlSettling = true; hlSettleAgain = false; let changed = 0, later = 0;
+  try {
+    for (const d of highlights) {
+      const rs = jobs.filter(r => r.kind === "highlight" && r.hid === d.id).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      const f = rs.find(r => r.step !== "download"), up = {}, now = Date.now();
+      if (f?.state === "canceled" && (d.status === "queued" || d.status === "working")) {
+        if (d.status === "working" || (d.updatedAt || 0) <= (f.updatedAt || 0) || now - (d.updatedAt || 0) > HL_SETTLE_WAIT)
+          Object.assign(up, (d.items || []).length ? {status: "preview", statusText: "다시 추출을 취소했습니다 · 이전 구간 그대로입니다"} : {status: "canceled", statusText: "추출을 취소했습니다"});
+        else later = Math.max(later, HL_SETTLE_WAIT - (now - (d.updatedAt || 0)) + 500);
+      }
+      const dl = {...(d.dl || {})}; let cut = 0;
+      for (const r of rs) if (r.step === "download" && r.state === "canceled") for (const c of r.clips || []) {
+        const q = dl[c.id]; if (!q || (q.at || 0) > (r.createdAt || 0) || (d.files?.[c.id]?.at || 0) >= (q.at || 0)) continue;
+        if (rs.some(x => x !== r && x.step === "download" && BUSY.has(x.state) && (x.clips || []).some(y => y.id === c.id))) continue;
+        delete dl[c.id]; cut++; }
+      if (cut) up.dl = dl;
+      if (!Object.keys(up).length) continue;
+      try { await db.doc("highlights/" + d.id).update({...up, updatedAt: Date.now()}); Object.assign(d, up); changed++; } catch (e) { console.warn(e); }
+    }
+  } finally { hlSettling = false; }
+  if (later) { clearTimeout(hlSettleT); hlSettleT = setTimeout(settleCanceled, later); }
+  if (changed) render();
+  if (hlSettleAgain) settleCanceled();
+}
 function hPress(b, id) {
   let t = null, x0 = 0, y0 = 0;
   const stop = () => { clearTimeout(t); t = null; };
@@ -2836,7 +2869,7 @@ function cbRows(k, M, st) {
 function paintCollab() {
   paintNBp(); const box = $("n-cb"), on = CB.n.on(); box.hidden = !on; if (!on) return;
   const M = CB.n.list(); $("n-cb-n").textContent = M.length ? `${M.length}명` : "";
-  if (!$("n-cb-plat").dataset.touched) $("n-cb-plat").value = hlSrc.source.platform || "chzzk";
+  if (!$("n-cb-plat").dataset.touched) $("n-cb-plat").value = cbPlat(hlSrc.source.platform);
   cbRows("n", M);
 }
 const pCollabChanged = () => { const p = p0(); return !!draft.collab && JSON.stringify(draft.collab) !== JSON.stringify(p?.source?.collab || []); };
@@ -2847,7 +2880,7 @@ function paintPCollab() {
   const on = CB.p.on(); $("p-cb").hidden = !on; $("p-cb-none").hidden = on; if (!on) return;
   const M = draft.collab || p.source.collab || [], st = Object.fromEntries((p.collab || []).map(c => [c.id, c]));
   $("p-cb-n").textContent = M.length ? `${M.length + 1}명` : ""; $("p-cb-chg").hidden = !pCollabChanged();
-  if (!$("p-cb-plat").dataset.touched) $("p-cb-plat").value = p.source.platform || "chzzk";
+  if (!$("p-cb-plat").dataset.touched) $("p-cb-plat").value = cbPlat(p.source.platform);
   if (draft.collab) cbRows("p", draft.collab, st); else cbRows("p", CB.p.list(), st);
 }
 function cbChans(k, plat, chans) {
@@ -2881,7 +2914,7 @@ for (const k of ["n", "p"]) {
   $(k + "-cb-go").onclick = async () => {
     if (!CB[k].on()) return;
     const q = $(k + "-cb-url").value.trim(), plat = $(k + "-cb-plat").value; if (!q) return toast("채널 이름이나 다시보기 링크를 넣어 주세요");
-    if (/^https?:|^\d{4,}$/.test(q)) { const v = vodNo(q, plat); if (!v) return toast("치지직이나 SOOP 다시보기 링크가 아닙니다"); return cbAdd(k, {platform: v.platform, vod: v.no}); }
+    if (/^https?:|^\d{4,}$/.test(q)) { const v = vodNo(q, plat); if (!v || v.platform === "twitch") return toast("치지직이나 SOOP 다시보기 링크가 아닙니다"); return cbAdd(k, {platform: v.platform, vod: v.no}); }
     const btn = $(k + "-cb-go"); btn.disabled = true; cbSay(k, `${PLAT[plat]}에서 채널 찾는 중`); $(k + "-cb-chans").hidden = true;
     try {
       if (P.hasTools) { try { const r = await kCall("search", {platform: plat, q}); cbChans(k, plat, r.channels || []); return; } catch (e) { console.warn("cb search", e?.code || e); } }
@@ -2924,7 +2957,7 @@ function renderHl(force) {
   const sig = JSON.stringify([items, d.vod, hlOpen, hlSort, hlN, hlPage]);
   if (force || box.dataset.sig !== sig) { box.dataset.sig = sig; box.replaceChildren();
     for (const it of items) box.append(hlCard(d, it));
-    if (!items.length) box.append(el("div", "small", d.status === "done" || d.status === "preview" ? "뽑힌 구간이 없습니다." : "추출이 끝나면 여기에 구간 목록이 나옵니다.")); }
+    if (!items.length) box.append(el("div", "small", d.status === "done" || d.status === "preview" ? "뽑힌 구간이 없습니다." : d.status === "canceled" ? "추출을 취소했습니다. 다시 추출을 누르면 새로 뽑습니다." : "추출이 끝나면 여기에 구간 목록이 나옵니다.")); }
   for (const it of items) hlPaint(it);
 }
 var hlSort = "time", hlN = 10, hlPage = 1;
@@ -2987,20 +3020,20 @@ route();
   }, e => console.warn(e));
   if (hFindQueued) { hFindQueued = null; hFind(); }
   db.collection("requests").orderBy("createdAt", "desc").limit(30).onSnapshot(s => {
-    jobs = s.docs.map(d => ({id: d.id, ...d.data()})); renderJobs(); autoWake(); const pp = p0(); if (pp) uiPsave(pp);
+    jobs = s.docs.map(d => ({id: d.id, ...d.data()})); renderJobs(); autoWake(); settleCanceled(); const pp = p0(); if (pp) uiPsave(pp);
   }, e => console.warn(e));
   const pull = async () => {
     const sdk = (c, f, n) => { const x = db.collection(c).orderBy(f, "desc").limit(n);
       return Promise.race([x.get({source: "server"}), new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 8000))]).catch(() => x.get()).then(s => s.docs.map(d => ({id: d.id, ...d.data()}))); };
     const rd = (c, f, n) => P.list ? P.list(c, f, n).catch(e => { console.warn(e); return sdk(c, f, n); }) : sdk(c, f, n);
-    try { jobs = await rd("requests", "createdAt", 30); renderJobs(); autoWake(); } catch (e) { console.warn(e); }
+    try { jobs = await rd("requests", "createdAt", 30); renderJobs(); autoWake(); settleCanceled(); } catch (e) { console.warn(e); }
     try { projects = (await rd("projects", "updatedAt", 100)).filter(p => p.source || !(p.sid || p.request || presets.some(x => x.id === p.id))); render(); } catch (e) { console.warn(e); }
   };
   document.addEventListener("visibilitychange", () => { if (!document.hidden) pull(); });
   addEventListener("online", pull); addEventListener("focus", pull);
   setInterval(() => { if (!document.hidden && (jobs.some(r => BUSY.has(r.state)) || !$("joblog").hidden)) pull(); }, 10000);
   db.collection("highlights").orderBy("updatedAt", "desc").limit(100).onSnapshot(s => {
-    highlights = s.docs.map(d => ({id: d.id, ...d.data()})); render(); freeDropped(); housekeep();
+    highlights = s.docs.map(d => ({id: d.id, ...d.data()})); render(); freeDropped(); housekeep(); settleCanceled();
   }, e => console.warn(e));
   freeAllTaken();
   loadModelCfg();

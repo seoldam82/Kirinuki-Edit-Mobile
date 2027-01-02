@@ -4,7 +4,7 @@ Moved out of cloud/README.md on 2026-12-19 (word for word). Shared parts (databa
 cloud/README.md; read it first.
 
 **Platforms and nickname search (2026-12-04, user).**
-Highlights docs carry `platform: chzzk | soop` (missing = chzzk); 편집 projects get `source {kind: "vod", platform, vod,
+Highlights docs carry `platform: chzzk | soop | twitch` (missing = chzzk; twitch VODs - cloud/kinds/highlight.md "Twitch VODs"; twitch search below); 편집 projects get `source {kind: "vod", platform, vod,
 s, e}`. The page cannot reach the platforms, so search goes through the session:
 `searches/<qid> {platform, q, state pending | done | error, statusText, channels [{id, name, followers, verified,
 vods [{no, title, date (YYYY-MM-DD), dur (s)}], more}]}`, request `{kind: "search", qid, channel?}`. On a plain search
@@ -32,3 +32,19 @@ Script: `python cloud/search_vods.py <platform> <q>` prints the channels array (
 "더 보기" = `--channel <id> --page <n>` with n = len(vods) / 20 (the request has no page), append and set `more`.
 The page wakes the session through the trigger on every search (fire_trigger worked on 2026-12-04; the run then
 failed only because the repository folder was gone after a container restart - the trigger prompt now clones it).
+
+**Twitch search (2027-01-02, user: "트위치도 검색 기능 넣어줘").**
+`searches/<qid>` with `platform: "twitch"` is handled by the same script: `python3 cloud/search_vods.py twitch <q>`
+(also `--channel <login> --page <n>`); `cloud/run.py` needs no change. Channel `id` is the Twitch login; a channel whose
+display name differs from the login is shown as `name (login)`; `verified` = partner; dates are KST. `<q>` may be a
+nickname, a login or a channel link. Source (gql.twitch.tv, no login, unofficial, measured 2027-01-02):
+- channels: the site's search box suggestions (persisted operation `SearchTray_SearchSuggestions`), plus the query
+  itself when it is a valid login; then one `users(logins: [...])` request for name, followers, partner, picture and
+  the latest 20 archives of each. Sorted by followers, 8 channels, an exact login match always kept.
+  The full search (`searchFor`) answers "failed integrity check" without a browser; do not work around it.
+- replays: `videos(first: 20 * (page + 1), type: ARCHIVE, sort: TIME)`, last 20 kept. Cursor paging (`after`) fails the
+  same integrity check, so a channel lists 100 replays at most (`more` false from there).
+- pictures are on static-cdn.jtvnw.net (192x108 thumbnails, 70 px avatars); a replay still being recorded has none.
+The web page asks the web app first (`/api/tools`, answered by the app itself for twitch, result carries
+`platform: "twitch"`); a session only gets a twitch search request when that failed and a run has reported the cap
+`twsearch` (cloud/caps.json), because a run without this version would search SOOP for it.

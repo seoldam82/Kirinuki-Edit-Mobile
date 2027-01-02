@@ -1,5 +1,5 @@
-import base64, io, json, sys, urllib.parse, urllib.request
-from datetime import datetime
+import base64, io, json, re, sys, urllib.parse, urllib.request
+from datetime import datetime, timedelta
 
 UA = {"User-Agent": "Mozilla/5.0"}
 N_CH, N_VOD = 8, 20
@@ -74,15 +74,97 @@ def soop(q):
     return out
 
 
+TW_GQL, TW_CID, TW_MAX = "https://gql.twitch.tv/gql", "kimne78kx3ncx6brgo4mv6wki5h1ko", 100
+TW_SUGGEST = "2749d8bc89a2ddd37518e23742a4287becd3064c40465d8b57317cabd0efe096"
+TW_USERS = """query($logins: [String!]!, $n: Int!) { users(logins: $logins) { id login displayName followers { totalCount } profileImageURL(width: 70) roles { isPartner } videos(first: $n, type: ARCHIVE, sort: TIME) { edges { node { id title publishedAt lengthSeconds previewThumbnailURL(width: 192, height: 108) } } pageInfo { hasNextPage } } } }"""
+TW_LOGIN = re.compile(r"[A-Za-z0-9_]{2,25}")
+
+
+def tw_gql(body):
+    req = urllib.request.Request(TW_GQL, data=json.dumps(body).encode("utf-8"), headers={**UA, "Client-ID": TW_CID, "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        d = json.loads(r.read().decode("utf-8"))
+    if d.get("errors"):
+        raise RuntimeError(d["errors"][0].get("message") or "upstream")
+    return d.get("data") or {}
+
+
+def tw_date(s):
+    try:
+        return (datetime.fromisoformat((s or "").replace("Z", "+00:00")) + timedelta(hours=9)).strftime("%Y-%m-%d")
+    except ValueError:
+        return ""
+
+
+def tw_vod(v):
+    u = v.get("previewThumbnailURL")
+    return {"no": v["id"], "title": v.get("title") or "", "date": tw_date(v.get("publishedAt")), "dur": v.get("lengthSeconds"),
+            "thumb": thumb(u) if u and "404_processing" not in u else None}
+
+
+def tw_users(logins, n):
+    return [u for u in tw_gql({"query": TW_USERS, "variables": {"logins": logins, "n": n}}).get("users") or [] if u]
+
+
+def tw_edges(u):
+    v = u.get("videos") or {}
+    return [e["node"] for e in v.get("edges") or []], bool((v.get("pageInfo") or {}).get("hasNextPage"))
+
+
+def twitch_vods(login, page=0):
+    page = max(0, page)
+    if not TW_LOGIN.fullmatch(str(login)) or N_VOD * page >= TW_MAX:
+        return [], False
+    n = min(TW_MAX, N_VOD * (page + 1))
+    us = tw_users([str(login)], n)
+    if not us:
+        return [], False
+    nodes, more = tw_edges(us[0])
+    return [tw_vod(v) for v in nodes[N_VOD * page:]], more and n < TW_MAX
+
+
+def twitch(q):
+    q = (q or "").strip()
+    m = re.search(r"twitch\.tv/([A-Za-z0-9_]{2,25})/?(?:[?#]|$)", q, re.I)
+    if m:
+        q = m.group(1)
+    exact = q.lower() if TW_LOGIN.fullmatch(q) else None
+    try:
+        sug = tw_gql({"operationName": "SearchTray_SearchSuggestions", "variables": {"queryFragment": q, "requestID": "ke", "withOfflineChannelContent": True, "includeIsDJ": False},
+                      "extensions": {"persistedQuery": {"version": 1, "sha256Hash": TW_SUGGEST}}})
+    except Exception:
+        if not exact:
+            raise
+        sug = {}
+    logins = []
+    for x in [exact] + [((e.get("node") or {}).get("content") or {}).get("login") for e in (sug.get("searchSuggestions") or {}).get("edges") or []]:
+        if x and TW_LOGIN.fullmatch(x) and x not in logins:
+            logins.append(x)
+    if not logins:
+        return []
+    us = tw_users(logins[:N_CH + 4], N_VOD)
+    us.sort(key=lambda u: -((u.get("followers") or {}).get("totalCount") or 0))
+    top, own = us[:N_CH], next((u for u in us if u["login"] == exact), None)
+    if own and own not in top:
+        top[-1] = own
+    out = []
+    for u in top:
+        nodes, more = tw_edges(u)
+        nm = u.get("displayName") or u["login"]
+        out.append({"id": u["login"], "name": nm if nm.lower() == u["login"] else f"{nm} ({u['login']})", "followers": (u.get("followers") or {}).get("totalCount"),
+                    "verified": bool((u.get("roles") or {}).get("isPartner")), "img": avatar(u.get("profileImageURL")), "vods": [tw_vod(v) for v in nodes], "more": more})
+    return out
+
+
 if __name__ == "__main__":
     plat, q = sys.argv[1], sys.argv[2]
     if "--channel" in sys.argv:
         cid = sys.argv[sys.argv.index("--channel") + 1]
         page = int(sys.argv[sys.argv.index("--page") + 1]) if "--page" in sys.argv else 1
-        vods, more = chzzk_vods(cid, page) if plat == "chzzk" else soop_vods(cid, page + 1)
+        vods, more = chzzk_vods(cid, page) if plat == "chzzk" else twitch_vods(cid, page) if plat == "twitch" else soop_vods(cid, page + 1)
         print(json.dumps({"vods": vods, "more": more}, ensure_ascii=False))
     else:
-        chans = chzzk(q) if plat == "chzzk" else soop(q)
+        chans = chzzk(q) if plat == "chzzk" else twitch(q) if plat == "twitch" else soop(q)
         out = {"channels": [], "vods": {}}
         for c in chans:
             v = c.pop("vods")

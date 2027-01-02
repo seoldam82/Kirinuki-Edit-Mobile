@@ -123,7 +123,10 @@ Kinds (same rules as the artifact build; shared parts in cloud/README.md, then o
   `cloud/chzzk_clip.py <vod> <ps> <pe>`, upload `--kind pv`, `pv` = id; write items [{id, s, e, title, why, hot, level, score, situ,
   bigClip, ps, pe, pv}], `heat`, `heatT` (from the script output: heat bin 0 start and bin length in seconds, for the page's timeline), status "preview", statusText "후보 N개 · 구간을 확인해 주세요", `thumb` if missing. Items that
   leave the doc: append their `pv` to `dropPv`.
-- highlight download: `chzzk_clip.py ... --copy` (or `--height <q>`), split into 15 MiB pieces, upload each `--kind dl`,
+- highlight find (twitch, the doc has `platform: "twitch"`): the same steps with `python3 cloud/highlight_find.py <vod>
+  --platform twitch --from <f> --to <t>` and previews from `cloud/twitch_clip.py <vod> <ps> <pe>`; classify the listed
+  emotes and words first. Details: cloud/kinds/highlight.md "Twitch VODs".
+- highlight download: `chzzk_clip.py ... --copy` (or `--height <q>`; `twitch_clip.py` with the same arguments for a twitch doc), split into 15 MiB pieces, upload each `--kind dl`,
   `files.<id> = {name, size, s, e, at, pieces [{id, size}]}`. The page deletes the pieces 3 days after `at` and writes
   `expired` (pieces empty); a new download request for that row is handled as usual.
 - upscale (pro only, check `kedb.py whoami`): cloud/kinds/project.md step 8b; run `cloud/upscale.py` in the background.
