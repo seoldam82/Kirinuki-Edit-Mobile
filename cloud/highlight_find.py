@@ -127,17 +127,35 @@ def main():
     a = sys.argv
     no = a[1]
     opt = lambda k, d=None: a[a.index(k) + 1] if k in a else d
-    info = video(no)
+    tw = opt("--platform", "chzzk") == "twitch"
+    if tw:
+        sys.path.insert(0, os.path.join(ROOT, "cloud"))
+        import twitch
+        try:
+            info = twitch.video(no)
+        except LookupError as e:
+            sys.exit(str(e))
+    else:
+        info = video(no)
     dur = info.get("duration") or 0
     t0, t1 = dur * float(opt("--from", 0)) / 100, dur * float(opt("--to", 100)) / 100
     if opt("--chats"):
         chats = [tuple(x) for x in json.load(open(opt("--chats"), encoding="utf-8"))]
     else:
-        chats = chats_between(no, t0, t1)
+        chats = twitch.chats_between(no, t0, t1, log=lambda n, t: print(f"chats {n} · {int(t)} s", file=sys.stderr)) if tw else chats_between(no, t0, t1)
         if opt("--save-chats"):
             json.dump(chats, open(opt("--save-chats"), "w", encoding="utf-8"), ensure_ascii=False)
     no_clips = "--no-clips" in a
-    older, clips = ([], []) if no_clips else clip_data(info)
+    placed = []
+    if tw:
+        older, clips = [], []
+        if not no_clips:
+            try:
+                placed = twitch.clips(no)[0]
+            except Exception as e:
+                print(f"clips not loaded ({e})", file=sys.stderr)
+    else:
+        older, clips = ([], []) if no_clips else clip_data(info)
     words = []
     if opt("--transcript"):
         for w in json.load(open(opt("--transcript"), encoding="utf-8")).get("words", []):
@@ -148,6 +166,9 @@ def main():
                "info": {"videoNo": info.get("videoNo"), "duration": dur, "liveOpenDate": info.get("liveOpenDate"),
                         "channel": {"channelId": (info.get("channel") or {}).get("channelId")}},
                "older": older, "clips": clips}
+    if tw:
+        payload["platform"] = "twitch"
+        payload["placed"] = placed
     situ = own_situations()
     if situ:
         payload["situations"] = situ
@@ -156,7 +177,7 @@ def main():
         sys.path.insert(0, os.path.join(ROOT, "cloud"))
         from emotes import load as emo_load, todo as emo_todo
         emo = emo_load(cid)
-        emo_left = emo_todo(chats, emo)
+        emo_left = emo_todo(chats, emo, words=tw)
     except Exception as e:
         print(f"emotes not loaded ({e})", file=sys.stderr)
         emo, emo_left = {}, []
@@ -177,6 +198,12 @@ def main():
                 json.dump(chats, f, ensure_ascii=False)
             args += ["--chats", tmp]
         env = dict(os.environ)
+        if tw:
+            import tempfile
+            fd, itmp = tempfile.mkstemp(suffix=".json")
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump({"info": info, "placed": placed}, f, ensure_ascii=False)
+            args += ["--info", itmp]
         if emo:
             import tempfile
             fd, etmp = tempfile.mkstemp(suffix=".json")
@@ -188,6 +215,8 @@ def main():
         sys.exit(subprocess.call([sys.executable, tool] + args, cwd=ROOT, env=env))
     out.update({"dur": dur, "from": t0, "to": t1, "chats": len(chats), "ownSituations": len(situ),
                 "channelId": cid, "emotes": len(emo), "emotesTodo": emo_left})
+    if tw:
+        out["platform"] = "twitch"
     n = int(t1 // 10) + 1 - int(t0 // 10)
     out["heatT"] = [int(t0 // 10) * 10, max(1, n // 300) * 10]
     try:

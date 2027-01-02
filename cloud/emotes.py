@@ -5,9 +5,11 @@ from collections import Counter, defaultdict
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kedb
 
-KINDS = ("laugh", "wow", "shy", "cute", "none")
+KINDS = ("laugh", "wow", "shy", "cute", "hi", "none")
 STOCK = re.compile(r"(d|lck|mlb)_\d+")
 TOKEN = re.compile(r"\{:([A-Za-z0-9_]{1,60}):\}")
+WORD = re.compile(r"[A-Za-z0-9_]{1,60}", re.A)
+SOLO_MIN = 5
 
 
 def path(cid):
@@ -25,8 +27,8 @@ def load(cid):
     return {k: v for k, v in m.items() if v in KINDS}
 
 
-def todo(chats, known, min_n=3, cap=60):
-    n, near = Counter(), defaultdict(list)
+def todo(chats, known, min_n=3, cap=60, words=False):
+    n, near, solo = Counter(), defaultdict(list), Counter()
     for row in chats:
         text = str(row[1])
         names = set(TOKEN.findall(text))
@@ -35,9 +37,17 @@ def todo(chats, known, min_n=3, cap=60):
             n[e] += 1
             if rest and len(near[e]) < 3 and rest not in near[e]:
                 near[e].append(rest[:40])
+        if words:
+            t = set(TOKEN.sub(" ", text).split())
+            if len(t) == 1:
+                solo.update(w for w in t if WORD.fullmatch(w))
     out = [{"name": e, "n": c, "with": near[e]} for e, c in n.most_common()
            if c >= min_n and e not in known and not STOCK.fullmatch(e)]
-    return out[:cap]
+    out = out[:cap]
+    if words:
+        out += [{"name": w, "n": c, "word": True} for w, c in solo.most_common()
+                if c >= max(min_n, SOLO_MIN) and w not in known and w not in n][:cap]
+    return out
 
 
 def save(cid, new):

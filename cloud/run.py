@@ -6,6 +6,7 @@ sys.path.insert(0, HERE)
 import kedb
 
 PIECE = 15 * 1024 * 1024 - 1024
+CLIPPERS = {"chzzk": "chzzk_clip.py", "twitch": "twitch_clip.py"}
 DAY = 86400 * 1000
 
 
@@ -135,7 +136,8 @@ def do_download(rid, r):
     h = get("highlights/" + hid) if re.fullmatch(r"[\w-]{1,64}", hid) else None
     if not h:
         raise Fail("하이라이트 기록이 없습니다 · 목록을 새로고침해 주세요")
-    if (h.get("platform") or "chzzk") != "chzzk":
+    plat = h.get("platform") or "chzzk"
+    if plat not in CLIPPERS:
         raise Fail("SOOP 다운로드는 아직 지원하지 않습니다")
     titles = {str(i.get("id")): i.get("title") for i in h.get("items") or []}
     q = str(r.get("quality") or "best")
@@ -146,7 +148,7 @@ def do_download(rid, r):
             progress(rid, f"구간 자르는 중 · {name}")
             with tempfile.TemporaryDirectory() as tmp, Beat(rid, f"구간 자르는 중 · {name}"):
                 out = os.path.join(tmp, "clip.mp4")
-                args = [os.path.join(HERE, "chzzk_clip.py"), str(h["vod"]), f"{s:.2f}", f"{e:.2f}", out]
+                args = [os.path.join(HERE, CLIPPERS[plat]), str(h["vod"]), f"{s:.2f}", f"{e:.2f}", out]
                 script(*(args + (["--copy"] if q == "best" else ["--height", q if q.isdigit() else "1080"])))
                 size = os.path.getsize(out); pieces = []
                 progress(rid, f"올리는 중 · {name} ({size / 1048576:.0f} MB)")
