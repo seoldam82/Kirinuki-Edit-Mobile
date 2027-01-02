@@ -19,15 +19,17 @@ def video(no):
 
 
 def chats_between(no, t0, t1):
-    out, ms, end = [], int(t0 * 1000), int(t1 * 1000)
+    out, seen, ms, end = [], set(), int(t0 * 1000), int(t1 * 1000)
     while ms < end:
         c = get(f"{API}/v1/videos/{no}/chats?playerMessageTime={ms}&size=100")["content"]
         rows = c.get("videoChats") or []
         for x in rows:
             t = int(x.get("playerMessageTime") or 0)
             text = (x.get("content") or "").strip()
-            if ms <= t < end and text:
-                out.append((t / 1000, text, str(x.get("messageTypeCode")), x.get("userIdHash")))
+            row = (t / 1000, text, str(x.get("messageTypeCode")), x.get("userIdHash"))
+            if ms <= t < end and text and row not in seen:
+                seen.add(row)
+                out.append(row)
         nxt = c.get("nextPlayerMessageTime")
         ms = ms + 60_000 if not rows or not nxt or int(nxt) <= ms else int(nxt)
     return out
