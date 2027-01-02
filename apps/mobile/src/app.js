@@ -2426,8 +2426,7 @@ let hCh = null, hChUnsub = null;
 let hPlat = "chzzk", hMode = "nick", hQid = null, hUnsub = null, hSearch = null, hChan = null, hPick = null, hPicks = [];
 function hSeg(box, key, val) { $(box).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset[key] === val))); }
 const cbPlat = x => x === "soop" ? "soop" : "chzzk";
-function hPlatUi() { const tw = hPlat === "twitch"; $("h-q-label").textContent = tw ? "트위치 다시보기 링크" : "닉네임 또는 다시보기 링크"; $("h-q").placeholder = tw ? "twitch.tv/videos/… 링크" : "닉네임이나 링크"; }
-$("h-plat").onclick = e => { const b = e.target.closest("button"); if (!b) return; hPlat = b.dataset.p; hSeg("h-plat", "p", hPlat); $("v-hl").dataset.plat = hPlat; hPlatUi();
+$("h-plat").onclick = e => { const b = e.target.closest("button"); if (!b) return; hPlat = b.dataset.p; hSeg("h-plat", "p", hPlat); $("v-hl").dataset.plat = hPlat;
   hSearch = null; hChan = null; hPick = null; hPicks = []; if (hUnsub) { hUnsub(); hUnsub = null; } hDraw(); };
 function hWatch(qid) { if (hUnsub) hUnsub(); hQid = qid;
   hUnsub = db.doc("searches/" + qid).onSnapshot(sn => { hSearch = sn.exists ? sn.data() : null; hDraw(); }, e => console.warn(e)); }
@@ -2440,8 +2439,8 @@ async function hFind() {
   const lk = /^https?:|^\d{4,}$/.test(q) ? vodNo(q, hPlat) : null;
   if (lk) { if (lk.platform !== hPlat) $("h-plat").querySelector(`[data-p="${lk.platform}"]`).click();
     hSearch = null; hChan = null; hPick = {...lk, title: ""}; hPicks = []; $("h-sstat").hidden = true; hDraw(); return; }
-  if (hPlat === "twitch") { hSay("트위치는 다시보기 링크를 넣어 주세요"); $("h-q").focus(); return; }
   if (P.hasTools && await hDirect(q, btn)) return;
+  if (hPlat === "twitch" && !runCaps().includes("twsearch")) { hSay(P.hasTools ? "트위치에서 찾지 못했습니다 · 잠시 뒤 다시 해 주세요" : "트위치는 다시보기 링크를 넣어 주세요"); $("h-q").focus(); return; }
   if (!db) { hFindQueued = q; hSay("연결되는 대로 찾습니다", true); return; }
   btn.disabled = true; btn.textContent = "찾는 중"; hSay(`${PLAT[hPlat]}에서 찾는 중`, true); hDbg("start", {plat: hPlat});
   const qid = uid(); hChan = null; hPick = null; hPicks = [];
@@ -2475,9 +2474,12 @@ async function kImages(S, cid) {
 }
 async function hDirect(q, btn) {
   btn.disabled = true; btn.textContent = "찾는 중"; hSay(`${PLAT[hPlat]}에서 찾는 중`, true);
-  try { const d = await kCall("search", {platform: hPlat, q});
+  const plat = hPlat;
+  try { const d = await kCall("search", {platform: plat, q});
+    if (plat === "twitch" && d.platform !== "twitch") throw new Error("no twitch search");
+    if (hPlat !== plat) return true;
     if (hUnsub) { hUnsub(); hUnsub = null; } hQid = null; hChan = null; hPick = null; hPicks = [];
-    hSearch = {platform: hPlat, q, state: "done", direct: true, channels: d.channels || []}; hDraw(); kImages(hSearch); return true; }
+    hSearch = {platform: plat, q, state: "done", direct: true, channels: d.channels || []}; hDraw(); kImages(hSearch); return true; }
   catch (e) { console.warn("direct search", e?.code || e); return false; }
   finally { btn.disabled = false; btn.textContent = "찾기"; }
 }
