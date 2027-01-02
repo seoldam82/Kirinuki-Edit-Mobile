@@ -62,6 +62,28 @@ class Chat(unittest.TestCase):
 
 
 class Clips(unittest.TestCase):
+    def test_parallel_ranges_match_one_pass(self):
+        import random
+        random.seed(3)
+        every = sorted((random.randint(0, 1999), i) for i in range(900))
+        bad = {"n": 0}
+
+        def fetch(no, offset=None, cursor=None):
+            if offset == 700 and not cursor and bad["n"] < 1:
+                bad["n"] += 1
+                raise RuntimeError("once")
+            i = int(cursor) + 1 if cursor else next((k for k, e in enumerate(every) if e[0] >= offset), len(every))
+            part = every[i:i + 40]
+            return {"edges": [edge(str(c), s, [text("m%d" % c)], cursor=str(i + k)) for k, (s, c) in enumerate(part)],
+                    "pageInfo": {"hasNextPage": i + 40 < len(every)}}
+
+        with mock.patch.object(twitch.time, "sleep"):
+            one = twitch.chats_between("1", 100.5, 1800.5, fetch=fetch)
+            many = twitch.chats_fast("1", 100.5, 1800.5, fetch=fetch)
+        self.assertEqual(sorted(one), sorted(many))
+        self.assertEqual([r[0] for r in many], sorted(r[0] for r in many))
+        self.assertEqual(bad["n"], 1)
+
     def test_places_clips_on_the_vod_clock(self):
         data = {"video": {"clips": {"pageInfo": {"hasNextPage": False}, "edges": [
             {"node": {"title": "b", "viewCount": 1200, "durationSeconds": 30, "videoOffsetSeconds": 300}},

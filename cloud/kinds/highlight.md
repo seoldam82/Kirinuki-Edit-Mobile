@@ -54,9 +54,12 @@ video id. Every step above applies with these differences:
   (always pass `--platform twitch`; without it the number is read as a CHZZK video). It reads the chat replay and the
   VOD's clips, each with its place in the VOD, from Twitch's web GraphQL endpoint (`gql.twitch.tv`, no login; unofficial,
   it can change without notice) and sends them to the same score op. Measured 2027-01-02 on one VOD: about 26,000
-  messages in 4 min (about 60 a page), 54 clips in one call (at most 100 are listed). Write a progress line before it
-  on a long VOD. A wrong or removed id exits with a Korean error - write it as the request's error.
-- **Output**: the same shape, scored against the chat around each burst (`why` says "주변 채팅의 N배"), plus
+  messages in 4 min (about 60 a page), 54 clips in one call (at most 100 are listed). Since 2027-01-02 it reads six
+  5-minute ranges at a time (72,000 messages of a 3-hour VOD in about 3 min), so let the command finish instead of
+  writing your own download. Write a progress line before it on a long VOD. A wrong or removed id exits with a Korean error - write it as the request's error.
+- **Output**: the same shape, scored against the chat around each burst (`why` says "주변 채팅의 N배", or
+  "웃음·놀람 반응이 주변의 N배" where the reactions jumped but the total did not - usual on a chat that is busy all the
+  time), plus
   `dropped [{s, e, peak, why: "greet" | "spam"}]` - bursts left out because chat was greeting or saying goodbye, or was
   emote spam. Do not add them back unless the prompt asks for such moments. Scoring details stay in the private notes.
 - **Emotes and words**: Twitch emotes arrive as `{:Name:}` like CHZZK ones. Third-party emote names and reaction words
@@ -69,8 +72,7 @@ video id. Every step above applies with these differences:
 - **Titles**: still a 10-15 character Korean noun phrase, also when chat is in another language.
 - **Range cutting** (previews, downloads, a 편집 source): `python3 cloud/twitch_clip.py <vod> <s> <e> <out> [--height 360 | --copy]`,
   same arguments as `chzzk_clip.py` (`cloud/run.py` picks it for the download step). It asks Twitch for a playback
-  token and cuts from the HLS playlist with ffmpeg. Written 2027-01-02 where the playlist host could not be reached:
-  the token call and the ffmpeg cut (on a local HLS playlist) were checked, a cut from a real VOD was not. A
+  token and cuts from the HLS playlist with ffmpeg. A real run cut a preview this way on 2027-01-02. A
   subscriber-only or removed VOD exits with a Korean error - write it as the step's error.
 
 **Records:** the VOD number lives only in the highlights doc (record rules: private notes). Never post comments to CHZZK or Twitch.
