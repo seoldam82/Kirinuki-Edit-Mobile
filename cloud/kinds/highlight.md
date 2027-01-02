@@ -8,7 +8,7 @@ cloud/README.md; read it first.
 A highlight extraction tab separate from the edit tab: unlike a summary timeline, it only picks highlights, sets each
 one's range and lets the user check the range before downloading. So there is no summary timeline: the result is a list of clip candidates the user checks, adjusts and downloads.
 Own collection `highlights/<hid>`, own request kind `{kind: "highlight", hid, step}`; never touches `projects`.
-Fields: `title, vod (CHZZK video number), from, to (percent of the VOD), prompt, status, statusText, heat [chat count
+Fields: `title, platform (chzzk | soop | twitch, missing = chzzk), vod (CHZZK video number; for twitch the Twitch video id, see "Twitch VODs" below), from, to (percent of the VOD), prompt, status, statusText, heat [chat count
 per bin], items [{id, s, e, title, why, hot, pv, ps, pe}], edits {id: {s, e}}, dl {id: {s, e, q, at}} (page), files {id: {name, size, s, e, at,
 pieces [{id, size}]}}` (VOD seconds everywhere).
 
@@ -45,4 +45,32 @@ button turns into 저장 when `files[id]` has the same s, e as the row's current
 if a clip would not fit, write the error saying how much to free (delete old highlight docs or projects).
 
 
-**Records:** the VOD number lives only in the highlights doc (record rules: private notes). Never post comments to CHZZK.
+## Twitch VODs (2027-01-02)
+
+A highlights doc with `platform: "twitch"` comes from a pasted VOD link (no nickname search yet); `vod` is the Twitch
+video id. Every step above applies with these differences:
+
+- **find**: `python3 cloud/highlight_find.py <vod> --platform twitch --from <from> --to <to> [--save-chats <f> | --chats <f>]`
+  (always pass `--platform twitch`; without it the number is read as a CHZZK video). It reads the chat replay and the
+  VOD's clips, each with its place in the VOD, from Twitch's web GraphQL endpoint (`gql.twitch.tv`, no login; unofficial,
+  it can change without notice) and sends them to the same score op. Measured 2027-01-02 on one VOD: about 26,000
+  messages in 4 min (about 60 a page), 54 clips in one call (at most 100 are listed). Write a progress line before it
+  on a long VOD. A wrong or removed id exits with a Korean error - write it as the request's error.
+- **Output**: the same shape, scored against the chat around each burst (`why` says "주변 채팅의 N배"), plus
+  `dropped [{s, e, peak, why: "greet" | "spam"}]` - bursts left out because chat was greeting or saying goodbye, or was
+  emote spam. Do not add them back unless the prompt asks for such moments. Scoring details stay in the private notes.
+- **Emotes and words**: Twitch emotes arrive as `{:Name:}` like CHZZK ones. Third-party emote names and reaction words
+  arrive as plain text, so `emotesTodo` also lists words chat sent alone many times (`word: true`). Classify both kinds
+  from the name (and `with`) into `laugh`, `wow`, `shy`, `cute`, `hi` (greeting or goodbye; Twitch only) or `none`
+  (decoration, cheering, dancing, a plain word - anything that is not one of the others), save them with
+  `python3 cloud/emotes.py save <channelId> '{...}'` (`channelId` from the output, `twitch-<id>`) and run the find again
+  with `--chats <saved file>`. The greeting and emote-spam filter only knows what was classified, so do this before
+  trusting the list; two rounds at most per find (a busy channel lists more names than matter).
+- **Titles**: still a 10-15 character Korean noun phrase, also when chat is in another language.
+- **Range cutting** (previews, downloads, a 편집 source): `python3 cloud/twitch_clip.py <vod> <s> <e> <out> [--height 360 | --copy]`,
+  same arguments as `chzzk_clip.py` (`cloud/run.py` picks it for the download step). It asks Twitch for a playback
+  token and cuts from the HLS playlist with ffmpeg. Written 2027-01-02 where the playlist host could not be reached:
+  the token call and the ffmpeg cut (on a local HLS playlist) were checked, a cut from a real VOD was not. A
+  subscriber-only or removed VOD exits with a Korean error - write it as the step's error.
+
+**Records:** the VOD number lives only in the highlights doc (record rules: private notes). Never post comments to CHZZK or Twitch.

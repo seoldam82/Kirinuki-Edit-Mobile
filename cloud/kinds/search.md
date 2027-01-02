@@ -4,7 +4,7 @@ Moved out of cloud/README.md on 2026-12-19 (word for word). Shared parts (databa
 cloud/README.md; read it first.
 
 **Platforms and nickname search (2026-12-04, user).**
-Highlights docs carry `platform: chzzk | soop` (missing = chzzk); 편집 projects get `source {kind: "vod", platform, vod,
+Highlights docs carry `platform: chzzk | soop | twitch` (missing = chzzk; twitch is link only, there is no twitch search - cloud/kinds/highlight.md "Twitch VODs"); 편집 projects get `source {kind: "vod", platform, vod,
 s, e}`. The page cannot reach the platforms, so search goes through the session:
 `searches/<qid> {platform, q, state pending | done | error, statusText, channels [{id, name, followers, verified,
 vods [{no, title, date (YYYY-MM-DD), dur (s)}], more}]}`, request `{kind: "search", qid, channel?}`. On a plain search

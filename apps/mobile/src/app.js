@@ -2413,18 +2413,21 @@ document.querySelectorAll('input[type=file]').forEach(inp => {
   inp.addEventListener("change", up); up(); setInterval(up, 1000);
 });
 
-const PLAT = {chzzk: "치지직", soop: "숲"};
+const PLAT = {chzzk: "치지직", soop: "숲", twitch: "트위치"};
 const vodNo = (v, plat) => { v = (v || "").trim();
-  const c = v.match(/chzzk\.naver\.com\/video\/(\d+)/), s = v.match(/(?:sooplive\.co(?:m|\.kr)|afreecatv\.com)\/player\/(\d+)/);
-  if (c) return {platform: "chzzk", no: c[1]}; if (s) return {platform: "soop", no: s[1]};
+  const c = v.match(/chzzk\.naver\.com\/video\/(\d+)/), s = v.match(/(?:sooplive\.co(?:m|\.kr)|afreecatv\.com)\/player\/(\d+)/), t = v.match(/twitch\.tv\/(?:videos|\w+\/v)\/(\d+)/);
+  if (c) return {platform: "chzzk", no: c[1]}; if (s) return {platform: "soop", no: s[1]}; if (t) return {platform: "twitch", no: t[1]};
   const n = v.match(/^(\d{4,})$/); return n ? {platform: plat, no: n[1]} : null; };
 const vodUrl = (no, t, plat) => plat === "soop" ? `https://vod.sooplive.co.kr/player/${no}` + (t != null ? `?change_second=${Math.floor(t)}` : "")
+  : plat === "twitch" ? `https://www.twitch.tv/videos/${no}` + (t != null ? `?t=${Math.floor(t)}s` : "")
   : `https://chzzk.naver.com/video/${no}` + (t != null ? `?currentTime=${Math.floor(t)}` : "");
 const dur = t => { t = Math.round(+t || 0); return t >= 3600 ? `${Math.floor(t / 3600)}시간 ${Math.floor(t / 60) % 60}분` : `${Math.floor(t / 60)}분`; };
 let hCh = null, hChUnsub = null;
 let hPlat = "chzzk", hMode = "nick", hQid = null, hUnsub = null, hSearch = null, hChan = null, hPick = null, hPicks = [];
 function hSeg(box, key, val) { $(box).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset[key] === val))); }
-$("h-plat").onclick = e => { const b = e.target.closest("button"); if (!b) return; hPlat = b.dataset.p; hSeg("h-plat", "p", hPlat); $("v-hl").dataset.plat = hPlat;
+const twCap = () => runCaps().includes("twitch");
+function hPlatUi() { const b = $("h-plat").querySelector('[data-p="twitch"]'); if (b) b.hidden = !(hPlat === "twitch" || twCap()); }
+$("h-plat").onclick = e => { const b = e.target.closest("button"); if (!b) return; hPlat = b.dataset.p; hSeg("h-plat", "p", hPlat); $("v-hl").dataset.plat = hPlat; hPlatUi();
   hSearch = null; hChan = null; hPick = null; hPicks = []; if (hUnsub) { hUnsub(); hUnsub = null; } hDraw(); };
 function hWatch(qid) { if (hUnsub) hUnsub(); hQid = qid;
   hUnsub = db.doc("searches/" + qid).onSnapshot(sn => { hSearch = sn.exists ? sn.data() : null; hDraw(); }, e => console.warn(e)); }
@@ -2437,6 +2440,7 @@ async function hFind() {
   const lk = /^https?:|^\d{4,}$/.test(q) ? vodNo(q, hPlat) : null;
   if (lk) { if (lk.platform !== hPlat) $("h-plat").querySelector(`[data-p="${lk.platform}"]`).click();
     hSearch = null; hChan = null; hPick = {...lk, title: ""}; hPicks = []; $("h-sstat").hidden = true; hDraw(); return; }
+  if (hPlat === "twitch") { hSay("트위치는 다시보기 링크를 넣어 주세요"); $("h-q").focus(); return; }
   if (P.hasTools && await hDirect(q, btn)) return;
   if (!db) { hFindQueued = q; hSay("연결되는 대로 찾습니다", true); return; }
   btn.disabled = true; btn.textContent = "찾는 중"; hSay(`${PLAT[hPlat]}에서 찾는 중`, true); hDbg("start", {plat: hPlat});
@@ -2613,6 +2617,7 @@ $("h-go").onclick = async () => {
     if (await sheet({title: "하이라이트 추출 한도", text: `다시보기 하이라이트는 ${LIM.hl}개까지 둘 수 있습니다 (지금 ${highlights.length}개` + (list.length > 1 ? `, 고른 ${list.length}개` : "") + `). ` + (room > 0 ? `${room}개만 더 뽑을 수 있습니다. ` : "") + "다 본 추출을 지우면 새로 뽑을 수 있습니다.", ok: "목록 보기"})) location.hash = "hl";
     return;
   }
+  if (list.some(v => v.platform === "twitch") && !twCap() && !(await sheet({title: "트위치 추출", text: "세션이 아직 트위치 추출이 들어간 버전으로 실행된 적이 없습니다. 그대로 보내면 오류로 끝날 수 있습니다.", ok: "그래도 보내기"}))) return;
   const btn = $("h-go"); btn.disabled = true; const hids = [];
   try {
     const prompt = $("h-prompt").value.trim(), t0 = Date.now();
@@ -2881,7 +2886,7 @@ for (const k of ["n", "p"]) {
   $(k + "-cb-go").onclick = async () => {
     if (!CB[k].on()) return;
     const q = $(k + "-cb-url").value.trim(), plat = $(k + "-cb-plat").value; if (!q) return toast("채널 이름이나 다시보기 링크를 넣어 주세요");
-    if (/^https?:|^\d{4,}$/.test(q)) { const v = vodNo(q, plat); if (!v) return toast("치지직이나 SOOP 다시보기 링크가 아닙니다"); return cbAdd(k, {platform: v.platform, vod: v.no}); }
+    if (/^https?:|^\d{4,}$/.test(q)) { const v = vodNo(q, plat); if (!v || v.platform === "twitch") return toast("치지직이나 SOOP 다시보기 링크가 아닙니다"); return cbAdd(k, {platform: v.platform, vod: v.no}); }
     const btn = $(k + "-cb-go"); btn.disabled = true; cbSay(k, `${PLAT[plat]}에서 채널 찾는 중`); $(k + "-cb-chans").hidden = true;
     try {
       if (P.hasTools) { try { const r = await kCall("search", {platform: plat, q}); cbChans(k, plat, r.channels || []); return; } catch (e) { console.warn("cb search", e?.code || e); } }
@@ -2987,13 +2992,13 @@ route();
   }, e => console.warn(e));
   if (hFindQueued) { hFindQueued = null; hFind(); }
   db.collection("requests").orderBy("createdAt", "desc").limit(30).onSnapshot(s => {
-    jobs = s.docs.map(d => ({id: d.id, ...d.data()})); renderJobs(); autoWake(); const pp = p0(); if (pp) uiPsave(pp);
+    jobs = s.docs.map(d => ({id: d.id, ...d.data()})); renderJobs(); autoWake(); hPlatUi(); const pp = p0(); if (pp) uiPsave(pp);
   }, e => console.warn(e));
   const pull = async () => {
     const sdk = (c, f, n) => { const x = db.collection(c).orderBy(f, "desc").limit(n);
       return Promise.race([x.get({source: "server"}), new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 8000))]).catch(() => x.get()).then(s => s.docs.map(d => ({id: d.id, ...d.data()}))); };
     const rd = (c, f, n) => P.list ? P.list(c, f, n).catch(e => { console.warn(e); return sdk(c, f, n); }) : sdk(c, f, n);
-    try { jobs = await rd("requests", "createdAt", 30); renderJobs(); autoWake(); } catch (e) { console.warn(e); }
+    try { jobs = await rd("requests", "createdAt", 30); renderJobs(); autoWake(); hPlatUi(); } catch (e) { console.warn(e); }
     try { projects = (await rd("projects", "updatedAt", 100)).filter(p => p.source || !(p.sid || p.request || presets.some(x => x.id === p.id))); render(); } catch (e) { console.warn(e); }
   };
   document.addEventListener("visibilitychange", () => { if (!document.hidden) pull(); });
