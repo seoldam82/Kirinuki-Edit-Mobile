@@ -2426,6 +2426,7 @@ let hCh = null, hChUnsub = null;
 let hPlat = "chzzk", hMode = "nick", hQid = null, hUnsub = null, hSearch = null, hChan = null, hPick = null, hPicks = [];
 function hSeg(box, key, val) { $(box).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset[key] === val))); }
 const twCap = () => runCaps().includes("twitch");
+const cbPlat = x => x === "soop" ? "soop" : "chzzk";
 function hPlatUi() { const b = $("h-plat").querySelector('[data-p="twitch"]'); if (b) b.hidden = !(hPlat === "twitch" || twCap()); }
 $("h-plat").onclick = e => { const b = e.target.closest("button"); if (!b) return; hPlat = b.dataset.p; hSeg("h-plat", "p", hPlat); $("v-hl").dataset.plat = hPlat; hPlatUi();
   hSearch = null; hChan = null; hPick = null; hPicks = []; if (hUnsub) { hUnsub(); hUnsub = null; } hDraw(); };
@@ -2841,7 +2842,7 @@ function cbRows(k, M, st) {
 function paintCollab() {
   paintNBp(); const box = $("n-cb"), on = CB.n.on(); box.hidden = !on; if (!on) return;
   const M = CB.n.list(); $("n-cb-n").textContent = M.length ? `${M.length}명` : "";
-  if (!$("n-cb-plat").dataset.touched) $("n-cb-plat").value = hlSrc.source.platform || "chzzk";
+  if (!$("n-cb-plat").dataset.touched) $("n-cb-plat").value = cbPlat(hlSrc.source.platform);
   cbRows("n", M);
 }
 const pCollabChanged = () => { const p = p0(); return !!draft.collab && JSON.stringify(draft.collab) !== JSON.stringify(p?.source?.collab || []); };
@@ -2852,7 +2853,7 @@ function paintPCollab() {
   const on = CB.p.on(); $("p-cb").hidden = !on; $("p-cb-none").hidden = on; if (!on) return;
   const M = draft.collab || p.source.collab || [], st = Object.fromEntries((p.collab || []).map(c => [c.id, c]));
   $("p-cb-n").textContent = M.length ? `${M.length + 1}명` : ""; $("p-cb-chg").hidden = !pCollabChanged();
-  if (!$("p-cb-plat").dataset.touched) $("p-cb-plat").value = p.source.platform || "chzzk";
+  if (!$("p-cb-plat").dataset.touched) $("p-cb-plat").value = cbPlat(p.source.platform);
   if (draft.collab) cbRows("p", draft.collab, st); else cbRows("p", CB.p.list(), st);
 }
 function cbChans(k, plat, chans) {
