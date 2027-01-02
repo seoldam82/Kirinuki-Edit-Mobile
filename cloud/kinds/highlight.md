@@ -21,9 +21,14 @@ pieces [{id, size}]}}` (VOD seconds everywhere).
    `score.raw` the same way the script does. `why` names only the situation type ("상황 자료 47형 · ...") - never a source.
    Scoring details are in the private notes (KE-M/docs/highlight_score.md); do not write them in public files or the page.
    **Channel emotes:** CHZZK stock emotes are already classified. If the output has `emotesTodo` (channel emotes used 3+ times with no class yet), classify each one yourself from its name (and `with`, the text sent next to it) into `laugh`, `wow` (surprise, awe), `shy` (embarrassed, confused), `cute` or `none`, save them with `python3 cloud/emotes.py save <channelId> '{"<name>": "<class>", ...}'` (`channelId` is in the output), then run step 2 again with `--chats <saved file>` (always pass `--save-chats` on the first run). Unsure names are `none`. Classes are stored per channel in the db (`emotes/<channelId>`) and reused by later runs.
+   **At least 7 items (2027-01-02, user; every platform):** when fewer spans pass, the script fills the list to 7 with the
+   next best ones, marked `weak: true` and "기준보다 약한 후보" in `why` (keep both in the doc). It returns fewer only when
+   the range is too short or the chat too thin for 7 separate spans. In step 4 do not drop an item if that leaves fewer
+   than 7. The request's prompt comes first: when it asks for a number below 7 or only for certain moments, follow it.
+   With fewer than 7 for any other reason, say so in `statusText`, e.g. "후보 4개 · 채팅이 적어 더 찾지 못했습니다".
 3. No audio or transcript step: highlights are scored from chat and clips only (span transcription took about 10 min per VOD and was dropped).
 4. The session reads each item's `samples` (+ transcript) the way CTM's prompt does: rewrite `title` as a 10-15
-   character Korean noun phrase (🔥 spans may quote a chat meme), drop plain chatter, move `s, e` onto speech-run
+   character Korean noun phrase (🔥 spans may quote a chat meme), drop plain chatter (not below 7 items, step 2), move `s, e` onto speech-run
    boundaries (CLAUDE.md cut rules: never mid-sentence, a beat before the setup, end after the reaction), keep `why`,
    `hot`, `id`, `score` (per-row breakdown shown as 상세 점수 in the card: peak, laugh, wow, don, users, f_*, i_*, wf, wi, bonus, situ, situTags, got, need, hits - numbers and family names only). Do not write `samples` into the db (chat text stays out of the page; `level` and `situ` may stay).
 **Range cutting** = `cloud/chzzk_clip.py <vod> <s> <e> <out> [--height 360 | --copy]`: v2/videos gives videoId + inKey,
