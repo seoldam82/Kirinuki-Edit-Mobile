@@ -114,11 +114,11 @@
   "centerY": 1610,
   "topCenterY": 250,
   "gap": 28,
-  "gapToWindow": 52,
-  "stack": 150,
+  "gapToWindow": 42,
+  "stack": 122,
   "logo": {
-   "h": 120,
-   "maxW": 560
+   "h": 100,
+   "maxW": 762
   },
   "platformMark": {
    "font": "titleHeavy",
@@ -147,7 +147,7 @@
    "font": "body",
    "size": 60,
    "fill": "#E6E6E6",
-   "gap": 70
+   "gap": 48
   },
   "group": {
    "font": "title",
@@ -173,7 +173,7 @@
     "color": "$point"
    }
   },
-  "basis": "group word style from 25 gibon-shorts-4 references (heavy gothic, vertical gradient); one hue, no white - lighter group colour at the top to the group colour (fx.groupColor, else the main character colour). Group: three stops (group colour hue-shifted 28 deg and lightened -> group colour -> pale tint 72 % to white, never white) + a soft glow in the group colour, closer to the reference lavender-to-pale feel. No group: the platform wordmark image (logos/chzzk.png = the official English wordmark from the CHZZK brand guide, green; logos/soop.png = the site logo for dark backgrounds), the text mark only if the file is missing; no group and no platform: names alone, larger. Names: BMJUA in the speaker colour softened 15 % to white; edge by contrast: a vivid fill gets a pale edge of its own hue, a pale fill gets a strong edge (the point colour when it is saturated, else the fill darkened). Title and this block sit the same distance (GAP) from the window. Sizes checked on a still"
+  "basis": "group word style from 25 gibon-shorts-4 references (heavy gothic, vertical gradient); one hue, no white - lighter group colour at the top to the group colour (fx.groupColor, else the main character colour). Group: three stops (group colour hue-shifted 28 deg and lightened -> group colour -> pale tint 72 % to white, never white) + a soft glow in the group colour, closer to the reference lavender-to-pale feel. No group: the platform wordmark image (logos/chzzk.png = the official English wordmark from the CHZZK brand guide, green; logos/soop.png = the site logo for dark backgrounds), the text mark only if the file is missing; no group and no platform: names alone, larger. Names: BMJUA in the speaker colour softened 15 % to white; edge by contrast: a vivid fill gets a pale edge of its own hue, a pale fill gets a strong edge (the point colour when it is saturated, else the fill darkened). Spacing under the window measured on one reference (scaled to a 1080 canvas): window to logo 42, logo 100 high and up to 762 wide, logo to names 39, names to date 31, about 100 left under the date; name and date sizes already matched (ink 87 and 42). Checked on a still"
  },
  "brand": {
   "background": null,
@@ -222,7 +222,7 @@
     "dy": -24,
     "scale": 0.04,
     "cycles": 1.5,
-    "basis": "measured on 21 references (480x854 at 30 fps): every caption line tracked frame by frame (ECC affine fit of the caption edge mask against the line's settled frame, 269 lines): 88 of 269 lines (33 %, in 21 of 21 references) enter with a short move that settles on the line's place - median 0.13 s (p25-p75 0.10-0.21), largest offset median 12.5 px at 1920 and 3 % scale; 42 of 88 wobble (two or more turns), 30 drop from above, 25 rise from below, 33 only scale. dy -24 / scale 0.04 sit a little above the median so the move reads at phone size (guess); 140 ms, near the measured median",
+    "basis": "measured on 21 references (480x854 at 30 fps): every caption line tracked frame by frame (ECC affine fit of the caption edge mask against the line's settled frame, 269 lines): 88 of 269 lines (33 %, in 21 of 21 references) enter with a short move that settles on the line's place - median 0.13 s (p25-p75 0.10-0.21), largest offset median 12.5 px at 1920 and 3 % scale; 42 of 88 wobble (two or more turns), 30 drop from above, 25 rise from below, 33 only scale. dy -24 / scale 0.04 / 200 ms sit a little above the median so the move reads at phone size (guess); 140 ms, near the measured median",
     "use": "drops in and wobbles 1.5 times (gibon-shorts 2) - reactions, cute lines, other people"
    },
    "rise": {
