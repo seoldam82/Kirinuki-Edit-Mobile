@@ -1541,7 +1541,7 @@ function renderJobs0() {
     row.onclick = e => { if (e.target.closest("button")) return; openJobs.has(r.id) ? openJobs.delete(r.id) : openJobs.add(r.id); renderJobs(); };
     const acts = el("div", "ja");
     if (go) { const o = el("button", "ghost jo", "열기"); o.onclick = () => { closeLog(); location.hash = go; }; acts.append(o); }
-    if (r.state === "pending" || r.state === "taken") { const c = el("button", "ghost jx", "취소"); c.onclick = async () => { if (!await sheet({title: "작업 취소"})) return; c.disabled = true; try { await db.doc("requests/" + r.id).update({state: "canceled", progress: "취소", updatedAt: Date.now()}); r.state = "canceled"; r.progress = "취소"; renderJobs(); } catch (e) { c.disabled = false; toast("취소하지 못했습니다"); } }; acts.append(c); }
+    if (r.state === "pending" || r.state === "taken") { const c = el("button", "ghost jx", "취소"); c.onclick = async () => { c.disabled = true; try { await db.doc("requests/" + r.id).update({state: "canceled", progress: "취소", updatedAt: Date.now()}); r.state = "canceled"; r.progress = "취소"; renderJobs(); } catch (e) { c.disabled = false; toast("취소하지 못했습니다"); } }; acts.append(c); }
     if ((bad && !stall) || (r.state === "pending" && Date.now() - (r.wokeAt || r.createdAt || 0) > 5 * 60e3)) {
       const w = el("button", "primary", "다시 보내기"); w.onclick = async () => { w.disabled = true; await wake(r.id, r.kind); w.disabled = false; }; acts.append(w); }
     if (acts.children.length) row.append(acts);
