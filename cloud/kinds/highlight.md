@@ -47,7 +47,7 @@ if a clip would not fit, write the error saying how much to free (delete old hig
 
 ## Twitch VODs (2027-01-02)
 
-A highlights doc with `platform: "twitch"` comes from a pasted VOD link (no nickname search yet); `vod` is the Twitch
+A highlights doc with `platform: "twitch"` comes from a pasted VOD link or from the nickname search (cloud/kinds/search.md "Twitch search"); `vod` is the Twitch
 video id. Every step above applies with these differences:
 
 - **find**: `python3 cloud/highlight_find.py <vod> --platform twitch --from <from> --to <to> [--save-chats <f> | --chats <f>]`
