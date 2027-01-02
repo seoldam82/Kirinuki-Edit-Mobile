@@ -216,13 +216,12 @@ header.top h1 small:empty{display:none}
 .tile{display:flex;flex-direction:column;gap:4px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 12px;text-align:left;min-width:0}
 .tile b{font-size:14px;white-space:nowrap}
 .tile svg{width:22px;height:22px;color:var(--accent)} .tile b{font-weight:600} .tile span{font-size:12px;color:var(--dim)}
-.pcards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .pcard{border:2px solid var(--line);background:var(--panel);border-radius:16px;padding:14px 12px;text-align:left;display:flex;flex-direction:column;gap:2px}
 .pcard b{font:400 20px/1.1 var(--display)} .pcard span{font-size:12px;color:var(--dim)}
 .pcard[data-p="chzzk"][aria-pressed="true"]{border-color:var(--p-chzzk);background:color-mix(in srgb,var(--p-chzzk) 14%,var(--panel))}
 .pcard[data-p="soop"][aria-pressed="true"]{border-color:var(--p-soop);background:color-mix(in srgb,var(--p-soop) 14%,var(--panel))}
 .pcard[data-p="chzzk"] b{color:var(--p-chzzk)} .pcard[data-p="soop"] b{color:var(--p-soop)}
-.pcard[hidden]{display:none} .pcards:has(.pcard[data-p="twitch"]:not([hidden])){grid-template-columns:repeat(3,1fr)}
 .pcard[data-p="twitch"][aria-pressed="true"]{border-color:var(--p-twitch);background:color-mix(in srgb,var(--p-twitch) 14%,var(--panel))}
 .pcard[data-p="twitch"] b{color:var(--p-twitch)}
 .swap{align-self:flex-start;border:0;background:none;color:var(--accent);font-size:14px;padding:2px 0;text-decoration:underline;text-underline-offset:3px}
